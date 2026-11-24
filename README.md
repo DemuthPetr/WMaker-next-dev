@@ -1,6 +1,6 @@
-# wlmaker-session
+# WMaker-next-session
 
-Login session and tools for [Wayland Maker (wlmaker)](https://github.com/DemuthPetr/wlmaker),
+Login session and tools for [WMaker-next](https://github.com/DemuthPetr/WMaker-next) (a fork of [wlmaker](https://github.com/phkaeser/wlmaker)),
 a Window Maker-style Wayland compositor, on Arch Linux with Plasma Login Manager / SDDM.
 
 | File | What |
