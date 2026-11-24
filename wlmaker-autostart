@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs once wlmaker is up (Config.plist Autostart).
+
+# D-Bus- and systemd-activated apps (portals, apps started by other apps) need this session's display.
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP
+
+# Starts XDG autostart entries (~/.config/autostart, /etc/xdg/autostart).
+# Manage them in wlmaker-settings or Plasma System Settings -> Autostart.
+command -v dex >/dev/null 2>&1 || exit 0
+exec dex --autostart --environment wlmaker

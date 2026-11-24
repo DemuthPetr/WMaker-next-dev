@@ -1,0 +1,14 @@
+#!/bin/sh
+# Login-manager entry point for Wayland Maker (wlmaker).
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=wlmaker
+export XDG_SESSION_DESKTOP=wlmaker
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM="wayland;xcb"
+export SDL_VIDEODRIVER=wayland
+export _JAVA_AWT_WM_NONREPARENTING=1
+
+if command -v dbus-run-session >/dev/null 2>&1 && [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+    exec dbus-run-session "$HOME/.local/bin/wlmaker" --start_xwayland "$@"
+fi
+exec "$HOME/.local/bin/wlmaker" --start_xwayland "$@"

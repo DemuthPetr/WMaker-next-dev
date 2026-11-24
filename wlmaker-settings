@@ -1,0 +1,624 @@
+#!/usr/bin/env python3
+"""wlmaker-settings: dock launchers, autostart apps and the generated root menu for wlmaker.
+
+GUI (PyQt6) by default. Headless helpers:
+  wlmaker-settings --import-plasma-dock   replace the dock launchers with Plasma's panel launchers
+  wlmaker-settings --generate-menu        write RootMenu.plist with an Applications menu by category
+"""
+import os
+import re
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wlmaker")
+DATA_HOME = os.environ.get("XDG_DATA_HOME", HOME + "/.local/share")
+ICON_DIR = os.path.join(DATA_HOME, "wlmaker", "icons")
+STATE_FILE = os.path.join(CONFIG_DIR, "State.plist")
+ROOT_MENU_FILE = os.path.join(CONFIG_DIR, "RootMenu.plist")
+AUTOSTART_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "autostart")
+PLASMA_APPLETS = os.path.join(HOME, ".config", "plasma-org.kde.plasma.desktop-appletsrc")
+DEFAULT_STATE = os.path.join(HOME, "Projekty", "wlmaker", "etc", "State.plist")
+ICON_PX = 112   # wlmaker scales to the tile's 56 px content; 2x stays sharp on scaled outputs.
+
+
+# == GNUstep-style text plist (the subset wlmaker's libbase reads) ==========
+
+class PlistError(Exception):
+    pass
+
+
+def plist_loads(text):
+    pos = 0
+    n = len(text)
+
+    def skip():
+        nonlocal pos
+        while pos < n:
+            if text[pos].isspace():
+                pos += 1
+            elif text.startswith("//", pos):
+                end = text.find("\n", pos)
+                pos = n if end < 0 else end + 1
+            else:
+                return
+
+    def value():
+        nonlocal pos
+        skip()
+        if pos >= n:
+            raise PlistError("unexpected end")
+        c = text[pos]
+        if c == "{":
+            pos += 1
+            d = {}
+            while True:
+                skip()
+                if text[pos] == "}":
+                    pos += 1
+                    return d
+                k = value()
+                skip()
+                if text[pos] != "=":
+                    raise PlistError("expected '=' at %d" % pos)
+                pos += 1
+                d[k] = value()
+                skip()
+                if text[pos] != ";":
+                    raise PlistError("expected ';' at %d" % pos)
+                pos += 1
+        if c == "(":
+            pos += 1
+            a = []
+            while True:
+                skip()
+                if text[pos] == ")":
+                    pos += 1
+                    return a
+                a.append(value())
+                skip()
+                if text[pos] == ",":
+                    pos += 1
+                elif text[pos] != ")":
+                    raise PlistError("expected ',' or ')' at %d" % pos)
+        if c == '"':
+            pos += 1
+            out = []
+            while text[pos] != '"':
+                if text[pos] == "\\":
+                    pos += 1
+                out.append(text[pos])
+                pos += 1
+            pos += 1
+            return "".join(out)
+        m = re.compile(r"[a-zA-Z0-9_.$]+").match(text, pos)
+        if not m:
+            raise PlistError("unexpected %r at %d" % (c, pos))
+        pos = m.end()
+        return m.group(0)
+
+    v = value()
+    skip()
+    return v
+
+
+def _plist_str(s):
+    if re.fullmatch(r"[a-zA-Z0-9_.$]+", s):
+        return s
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def plist_dumps(v, indent=0):
+    pad = "  " * indent
+    inner = "  " * (indent + 1)
+    if isinstance(v, dict):
+        lines = ["{"]
+        for k, x in v.items():
+            lines.append("%s%s = %s;" % (inner, _plist_str(k), plist_dumps(x, indent + 1)))
+        lines.append(pad + "}")
+        return "\n".join(lines)
+    if isinstance(v, list):
+        if not v:
+            return "()"
+        return "(\n" + ",\n".join(inner + plist_dumps(x, indent + 1) for x in v) + "\n" + pad + ")"
+    return _plist_str(str(v))
+
+
+def write_atomic(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+# == Desktop entries ========================================================
+
+FIELD_CODES = re.compile(r"%[fFuUdDnNickvm]")
+
+
+def data_dirs():
+    dirs = [DATA_HOME] + os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
+    for extra in (HOME + "/.local/share/flatpak/exports/share", "/var/lib/flatpak/exports/share"):
+        if extra not in dirs:
+            dirs.append(extra)
+    return [d for d in dirs if d]
+
+
+def parse_desktop(path):
+    entry = {}
+    group = None
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("["):
+                    group = line
+                elif group == "[Desktop Entry]" and "=" in line and not line.startswith("#"):
+                    k, v = line.split("=", 1)
+                    entry[k.strip()] = v.strip()
+    except OSError:
+        return None
+    entry["_path"] = path
+    entry["_id"] = os.path.basename(path)
+    return entry
+
+
+def localized(entry, key):
+    lang = os.environ.get("LANG", "").split(".")[0]
+    for k in (key + "[" + lang + "]", key + "[" + lang.split("_")[0] + "]", key):
+        if k in entry:
+            return entry[k]
+    return ""
+
+
+def shown(entry):
+    if entry.get("Type") != "Application" or entry.get("NoDisplay") == "true" or entry.get("Hidden") == "true":
+        return False
+    only = [x for x in entry.get("OnlyShowIn", "").split(";") if x]
+    return not only or "wlmaker" in only
+
+
+def all_apps():
+    """desktop id -> entry, first match in XDG order wins."""
+    apps = {}
+    for d in data_dirs():
+        root = os.path.join(d, "applications")
+        if not os.path.isdir(root):
+            continue
+        for dirpath, _, files in os.walk(root):
+            for name in files:
+                if not name.endswith(".desktop"):
+                    continue
+                rel = os.path.relpath(os.path.join(dirpath, name), root).replace("/", "-")
+                if rel in apps:
+                    continue
+                e = parse_desktop(os.path.join(dirpath, name))
+                if e:
+                    e["_id"] = rel
+                    apps[rel] = e
+    return apps
+
+
+def exec_command(entry):
+    """Command line without field codes (dock launchers and menus can't pass files)."""
+    cmd = FIELD_CODES.sub("", entry.get("Exec", "")).replace("@@u", "").replace("@@", "")
+    return " ".join(cmd.split())
+
+
+def launch_command(entry):
+    # dex runs the entry as the desktop does (Path, Terminal, quoting), so no shell quoting ends up in the plist.
+    return "/usr/bin/dex " + entry["_path"]
+
+
+# == Icons ==================================================================
+
+def use_desktop_icon_theme():
+    """Outside Plasma Qt loads no KDE platform theme, so set the icon theme from kdeglobals ourselves."""
+    from PyQt6.QtGui import QIcon
+
+    theme = "breeze"
+    try:
+        with open(os.path.join(HOME, ".config", "kdeglobals")) as f:
+            group = None
+            for line in f:
+                line = line.strip()
+                if line.startswith("["):
+                    group = line
+                elif group == "[Icons]" and line.startswith("Theme="):
+                    theme = line.split("=", 1)[1]
+    except OSError:
+        pass
+    QIcon.setThemeSearchPaths(QIcon.themeSearchPaths() + [os.path.join(d, "icons") for d in data_dirs()])
+    QIcon.setFallbackSearchPaths(QIcon.fallbackSearchPaths() + [os.path.join(d, "pixmaps") for d in data_dirs()])
+    if not QIcon.themeName() or QIcon.themeName() == "hicolor":
+        QIcon.setThemeName(theme)
+
+
+def render_icon(entry, size=ICON_PX):
+    """Renders the entry's icon into wlmaker's icon dir, returns the file name relative to it."""
+    from PyQt6.QtCore import QSize
+    from PyQt6.QtGui import QIcon
+
+    name = entry.get("Icon", "")
+    icon = QIcon(name) if name.startswith("/") else QIcon.fromTheme(name)
+    if icon.isNull():
+        icon = QIcon.fromTheme("application-x-executable")
+    fname = re.sub(r"[^A-Za-z0-9_.-]", "_", entry["_id"].removesuffix(".desktop")) + ".png"
+    os.makedirs(ICON_DIR, exist_ok=True)
+    icon.pixmap(QSize(size, size)).save(os.path.join(ICON_DIR, fname), "PNG")
+    return fname
+
+
+# == Dock (State.plist) =====================================================
+
+def load_state():
+    for path in (STATE_FILE, DEFAULT_STATE):
+        try:
+            with open(path) as f:
+                return plist_loads(f.read())
+        except (OSError, PlistError):
+            continue
+    return {"Dock": {"Output": {"Name": "*"}, "Edge": "RIGHT", "Anchor": "TOP", "Launchers": []},
+            "Clip": {"Output": {"Name": "*"}, "Edge": "BOTTOM", "Anchor": "RIGHT"},
+            "Workspaces": [{"Name": "Main"}, {"Name": "Second"}, {"Name": "Third"}]}
+
+
+def save_dock(launchers):
+    """launchers: list of {CommandLine, Icon}."""
+    state = load_state()
+    state.setdefault("Dock", {})["Launchers"] = launchers
+    write_atomic(STATE_FILE, "// Written by wlmaker-settings. Restart wlmaker to apply.\n" + plist_dumps(state) + "\n")
+
+
+def dock_launchers():
+    return list(load_state().get("Dock", {}).get("Launchers", []))
+
+
+def plasma_panel_ids():
+    """Desktop ids of the launchers pinned in Plasma's task manager(s), in panel order."""
+    ids = []
+    try:
+        with open(PLASMA_APPLETS) as f:
+            for line in f:
+                if not line.startswith("launchers="):
+                    continue
+                for item in line.strip().split("=", 1)[1].split(","):
+                    if item.startswith("applications:"):
+                        ids.append(item.split(":", 1)[1])
+                    elif item == "preferred://browser":
+                        out = subprocess.run(["xdg-settings", "get", "default-web-browser"],
+                                             capture_output=True, text=True).stdout.strip()
+                        if out:
+                            ids.append(out)
+                    elif item.startswith("file://"):
+                        ids.append(item[len("file://"):])
+    except OSError:
+        pass
+    seen = []
+    for i in ids:
+        if i not in seen:
+            seen.append(i)
+    return seen
+
+
+def entries_for_ids(ids, apps=None):
+    apps = apps if apps is not None else all_apps()
+    out = []
+    for i in ids:
+        e = apps.get(i) or (parse_desktop(i) if i.startswith("/") else None)
+        if e:
+            out.append(e)
+    return out
+
+
+def launcher_for(entry):
+    return {"CommandLine": launch_command(entry), "Icon": render_icon(entry)}
+
+
+# == Root menu ==============================================================
+
+CATEGORIES = [
+    ("Accessories", ("Utility",)),
+    ("Development", ("Development",)),
+    ("Education", ("Education", "Science")),
+    ("Games", ("Game",)),
+    ("Graphics", ("Graphics",)),
+    ("Internet", ("Network",)),
+    ("Multimedia", ("AudioVideo", "Audio", "Video")),
+    ("Office", ("Office",)),
+    ("Settings", ("Settings",)),
+    ("System", ("System",)),
+]
+
+
+def generate_menu(apps=None):
+    apps = apps if apps is not None else all_apps()
+    groups = {name: [] for name, _ in CATEGORIES}
+    groups["Other"] = []
+    for e in apps.values():
+        if not shown(e) or not exec_command(e):
+            continue
+        cats = e.get("Categories", "").split(";")
+        target = next((name for name, keys in CATEGORIES if any(k in cats for k in keys)), "Other")
+        groups[target].append(e)
+
+    applications = ["Applications"]
+    for name in [c for c, _ in CATEGORIES] + ["Other"]:
+        items = sorted(groups[name], key=lambda e: localized(e, "Name").lower())
+        if items:
+            applications.append([name] + [[localized(e, "Name") or e["_id"], "Execute", launch_command(e)]
+                                          for e in items])
+
+    menu = ["Root Menu",
+            ["Run...", "ShellExecute", "fuzzel"],
+            ["Terminal", "LaunchTerminal"],
+            applications,
+            ["wlmaker Settings", "Execute", os.path.join(HOME, ".local/bin/wlmaker-settings")],
+            ["Outputs...",
+             ["Magnify", "OutputMagnify"],
+             ["Reduce", "OutputReduce"],
+             ["Save State", "OutputSaveState"],
+             ["Reduce brightness", "ShellExecute", "brightnessctl set 5%-"],
+             ["Increase brightness", "ShellExecute", "brightnessctl set +5%"]],
+            ["Workspaces...",
+             ["New", "WorkspaceAdd"],
+             ["Destroy Last", "WorkspaceDestroyLast"],
+             ["Go To Previous", "WorkspacePrevious"],
+             ["Go To Next", "WorkspaceNext"]],
+            ["Lock", "LockScreen"],
+            ["Exit", "Quit"]]
+    write_atomic(ROOT_MENU_FILE, "// Written by wlmaker-settings (Root menu tab). Restart wlmaker to apply.\n"
+                 + plist_dumps(menu) + "\n")
+    return sum(len(g) for g in groups.values())
+
+
+# == Autostart ==============================================================
+
+def autostart_entries():
+    """Entries in the user's autostart dir, with an 'enabled' flag."""
+    out = []
+    if os.path.isdir(AUTOSTART_DIR):
+        for name in sorted(os.listdir(AUTOSTART_DIR)):
+            if name.endswith(".desktop"):
+                e = parse_desktop(os.path.join(AUTOSTART_DIR, name))
+                if e:
+                    e["_enabled"] = e.get("Hidden") != "true" and e.get("X-GNOME-Autostart-enabled") != "false"
+                    out.append(e)
+    return out
+
+
+def set_desktop_key(path, key, value):
+    with open(path, encoding="utf-8", errors="replace") as f:
+        lines = f.read().splitlines()
+    group, start, end, found = None, None, len(lines), False
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if s.startswith("["):
+            if group == "[Desktop Entry]":
+                end = i
+                break
+            group = s
+            if s == "[Desktop Entry]":
+                start = i
+        elif group == "[Desktop Entry]" and s.split("=", 1)[0].strip() == key:
+            lines[i] = "%s=%s" % (key, value)
+            found = True
+    if not found and start is not None:
+        lines.insert(end, "%s=%s" % (key, value))
+    write_atomic(path, "\n".join(lines) + "\n")
+
+
+def add_autostart(entry):
+    os.makedirs(AUTOSTART_DIR, exist_ok=True)
+    dest = os.path.join(AUTOSTART_DIR, entry["_id"])
+    with open(entry["_path"], encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    write_atomic(dest, text)
+    set_desktop_key(dest, "Hidden", "false")
+
+
+# == GUI ====================================================================
+
+def run_gui():
+    from PyQt6.QtCore import Qt, QSize
+    from PyQt6.QtGui import QIcon
+    from PyQt6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLineEdit,
+                                 QListWidget, QListWidgetItem, QMessageBox, QPushButton, QTabWidget,
+                                 QVBoxLayout, QWidget)
+
+    app = QApplication(sys.argv)
+    app.setApplicationName("wlmaker-settings")
+    app.setDesktopFileName("wlmaker-settings")
+    use_desktop_icon_theme()
+    apps = all_apps()
+
+    def entry_icon(e):
+        name = e.get("Icon", "")
+        return QIcon(name) if name.startswith("/") else QIcon.fromTheme(name, QIcon.fromTheme("application-x-executable"))
+
+    def pick_app(parent, title):
+        dlg = QDialog(parent)
+        dlg.setWindowTitle(title)
+        dlg.resize(420, 520)
+        lay = QVBoxLayout(dlg)
+        search = QLineEdit(placeholderText="Search applications")
+        lst = QListWidget()
+        lst.setIconSize(QSize(24, 24))
+        for e in sorted((e for e in apps.values() if shown(e)), key=lambda e: localized(e, "Name").lower()):
+            it = QListWidgetItem(entry_icon(e), localized(e, "Name") or e["_id"])
+            it.setData(Qt.ItemDataRole.UserRole, e["_id"])
+            it.setToolTip(e["_id"])
+            lst.addItem(it)
+        search.textChanged.connect(lambda t: [lst.item(i).setHidden(t.lower() not in lst.item(i).text().lower())
+                                              for i in range(lst.count())])
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dlg.accept)
+        buttons.rejected.connect(dlg.reject)
+        lst.itemDoubleClicked.connect(lambda _: dlg.accept())
+        lay.addWidget(search)
+        lay.addWidget(lst)
+        lay.addWidget(buttons)
+        search.setFocus()
+        if dlg.exec() and lst.currentItem():
+            return apps[lst.currentItem().data(Qt.ItemDataRole.UserRole)]
+        return None
+
+    win = QTabWidget()
+    win.setWindowTitle("wlmaker Settings")
+    win.resize(660, 500)
+
+    # -- Dock ---------------------------------------------------------------
+    dock = QWidget()
+    dl = QVBoxLayout(dock)
+    dl.addWidget(QLabel("Launchers in the dock, top to bottom. Restart wlmaker to apply."))
+    dock_list = QListWidget()
+    dock_list.setIconSize(QSize(40, 40))
+    dock_list.setDragDropMode(QListWidget.DragDropMode.InternalMove)
+
+    def dock_item(launcher, label=None):
+        cmd = launcher.get("CommandLine", "")
+        if label is None:
+            path = cmd.split(" ", 1)[1] if cmd.startswith("/usr/bin/dex ") else ""
+            e = parse_desktop(path) if path else None
+            label = localized(e, "Name") if e else cmd
+        it = QListWidgetItem(QIcon(os.path.join(ICON_DIR, launcher.get("Icon", ""))), label)
+        it.setData(Qt.ItemDataRole.UserRole, dict(launcher))
+        it.setToolTip(cmd)
+        dock_list.addItem(it)
+
+    for l in dock_launchers():
+        dock_item(l)
+
+    def add_dock():
+        e = pick_app(win, "Add to dock")
+        if e:
+            dock_item(launcher_for(e), localized(e, "Name"))
+
+    def import_plasma():
+        entries = entries_for_ids(plasma_panel_ids(), apps)
+        if not entries:
+            QMessageBox.information(win, "Plasma panel", "No launchers found in Plasma's panel.")
+            return
+        dock_list.clear()
+        for e in entries:
+            dock_item(launcher_for(e), localized(e, "Name"))
+
+    def move(delta):
+        row = dock_list.currentRow()
+        if row < 0 or not 0 <= row + delta < dock_list.count():
+            return
+        it = dock_list.takeItem(row)
+        dock_list.insertItem(row + delta, it)
+        dock_list.setCurrentRow(row + delta)
+
+    def save():
+        save_dock([dock_list.item(i).data(Qt.ItemDataRole.UserRole) for i in range(dock_list.count())])
+        QMessageBox.information(win, "Dock", "Saved to %s.\nRestart wlmaker to apply." % STATE_FILE)
+
+    row = QHBoxLayout()
+    for text, fn in (("Add...", add_dock), ("Remove", lambda: dock_list.takeItem(dock_list.currentRow())),
+                     ("Up", lambda: move(-1)), ("Down", lambda: move(1)),
+                     ("From Plasma panel", import_plasma), ("Save", save)):
+        b = QPushButton(text)
+        b.clicked.connect(fn)
+        row.addWidget(b)
+    dl.addWidget(dock_list)
+    dl.addLayout(row)
+    win.addTab(dock, "Dock")
+
+    # -- Autostart ----------------------------------------------------------
+    auto = QWidget()
+    al = QVBoxLayout(auto)
+    al.addWidget(QLabel("Apps started at login (~/.config/autostart). Shared with Plasma."))
+    auto_list = QListWidget()
+    auto_list.setIconSize(QSize(24, 24))
+
+    def fill_auto():
+        auto_list.blockSignals(True)
+        auto_list.clear()
+        for e in autostart_entries():
+            it = QListWidgetItem(entry_icon(e), localized(e, "Name") or e["_id"])
+            it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            it.setCheckState(Qt.CheckState.Checked if e["_enabled"] else Qt.CheckState.Unchecked)
+            it.setData(Qt.ItemDataRole.UserRole, e["_path"])
+            it.setToolTip(e.get("Exec", ""))
+            auto_list.addItem(it)
+        auto_list.blockSignals(False)
+
+    def toggled(it):
+        on = it.checkState() == Qt.CheckState.Checked
+        path = it.data(Qt.ItemDataRole.UserRole)
+        set_desktop_key(path, "Hidden", "false" if on else "true")
+        if parse_desktop(path).get("X-GNOME-Autostart-enabled"):
+            set_desktop_key(path, "X-GNOME-Autostart-enabled", "true" if on else "false")
+
+    def add_auto():
+        e = pick_app(win, "Start at login")
+        if e:
+            add_autostart(e)
+            fill_auto()
+
+    def remove_auto():
+        it = auto_list.currentItem()
+        if it and QMessageBox.question(win, "Autostart", "Remove %s from autostart?" % it.text()) \
+                == QMessageBox.StandardButton.Yes:
+            os.remove(it.data(Qt.ItemDataRole.UserRole))
+            fill_auto()
+
+    auto_list.itemChanged.connect(toggled)
+    fill_auto()
+    row = QHBoxLayout()
+    for text, fn in (("Add...", add_auto), ("Remove", remove_auto),
+                     ("Plasma Autostart settings...",
+                      lambda: subprocess.Popen(["kcmshell6", "kcm_autostart"], start_new_session=True))):
+        b = QPushButton(text)
+        b.clicked.connect(fn)
+        row.addWidget(b)
+    al.addWidget(auto_list)
+    al.addLayout(row)
+    win.addTab(auto, "Autostart")
+
+    # -- Root menu ----------------------------------------------------------
+    menu = QWidget()
+    ml = QVBoxLayout(menu)
+    info = QLabel("Right-click the desktop (or F12) for the root menu.\n"
+                  "Its Applications submenu is generated from installed apps, by category,\n"
+                  "like Window Maker's wmgenmenu. Regenerate after installing apps.")
+    gen = QPushButton("Regenerate Applications menu")
+
+    def regen():
+        count = generate_menu(all_apps())
+        QMessageBox.information(win, "Root menu", "Wrote %d apps to %s.\nRestart wlmaker to apply." % (count, ROOT_MENU_FILE))
+
+    gen.clicked.connect(regen)
+    ml.addWidget(info)
+    ml.addWidget(gen)
+    ml.addStretch()
+    win.addTab(menu, "Root menu")
+
+    win.show()
+    return app.exec()
+
+
+def main():
+    args = sys.argv[1:]
+    if "--import-plasma-dock" in args or "--generate-menu" in args:
+        from PyQt6.QtWidgets import QApplication
+        _app = QApplication(["wlmaker-settings", "-platform", "offscreen"])  # icon theme lookup needs a QGuiApplication
+        use_desktop_icon_theme()
+        apps = all_apps()
+        if "--import-plasma-dock" in args:
+            entries = entries_for_ids(plasma_panel_ids(), apps)
+            save_dock([launcher_for(e) for e in entries])
+            print("Dock: %d launchers -> %s" % (len(entries), STATE_FILE))
+            for e in entries:
+                print("  " + localized(e, "Name"))
+        if "--generate-menu" in args:
+            print("Root menu: %d apps -> %s" % (generate_menu(apps), ROOT_MENU_FILE))
+        return 0
+    return run_gui()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
