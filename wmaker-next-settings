@@ -45,6 +45,8 @@ AUTOSTART_ORDER = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.confi
 DESKTOP_ENV = "wlmaker"   # As wlmaker-autostart tells dex: --environment wlmaker.
 PLASMA_APPLETS = os.path.join(HOME, ".config", "plasma-org.kde.plasma.desktop-appletsrc")
 DEFAULT_STATE = os.path.join(HOME, "Projekty", "wlmaker", "etc", "State.plist")
+# The Panel section (top bar, notifications) is hidden for now; panel.ini still applies.
+SHOW_PANEL_SECTION = False
 ICON_PX = 112   # wlmaker scales to the tile's 56 px content; 2x stays sharp on scaled outputs.
 
 
@@ -1281,7 +1283,8 @@ def run_gui():
         bf_.addRow("Direction:", dir_cb)
         pll.addWidget(box)
         pane_widgets[key] = (edge_cb, dir_cb)
-    pll.addWidget(caption("The top bar (clock, taskbar, app menu) is placed in the Panel section."))
+    if SHOW_PANEL_SECTION:
+        pll.addWidget(caption("The top bar (clock, taskbar, app menu) is placed in the Panel section."))
     pll.addStretch()
 
     def save_placement():
@@ -1362,7 +1365,8 @@ def run_gui():
         subprocess.run(["pkill", "-x", "wmaker-next-pan"], check=False)
         subprocess.Popen([panel], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    sections.append(("Panel", ("configure-toolbars", "preferences-desktop"), panel, save_panel))
+    if SHOW_PANEL_SECTION:
+        sections.append(("Panel", ("configure-toolbars", "preferences-desktop"), panel, save_panel))
 
     # -- Effects --------------------------------------------------------------
     eff = load_effects()
