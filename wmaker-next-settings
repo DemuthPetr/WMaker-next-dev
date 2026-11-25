@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """wmaker-next-settings: WMaker-Next preferences, in the spirit of Window Maker's WPrefs.
 
-Dock (launchers, lines, order, size), placement of the dock, clip and mini-windows, panel bar
-and notifications, window effects, themes, the Alt+Tab switcher, autostart apps and the
+Dock launchers; the panes (dock, clip, mini-windows, system tray): placement, icon size,
+lines, order and sorting; window effects, themes, the Alt+Tab switcher, autostart apps and the
 generated root menu. Themes: installed ones, classic Window Maker imports, and a browser for
 Window Maker themes on opendesktop.org (download, preview, apply). Saving applies the changes
 to the running wlmaker (SIGHUP).
@@ -315,7 +315,8 @@ def write_state(state):
 # Panes placed along a screen edge: (State.plist key, label, default edge, default anchor).
 PANES = (("Dock", "Dock (launchers)", "RIGHT", "TOP"),
          ("Clip", "Clip (workspaces)", "BOTTOM", "RIGHT"),
-         ("IconArea", "Mini-windows (minimized)", "BOTTOM", "LEFT"))
+         ("IconArea", "Mini-windows (minimized)", "BOTTOM", "LEFT"),
+         ("Tray", "System tray (apps running in the background)", "TOP", "LEFT"))
 EDGES = ("LEFT", "RIGHT", "TOP", "BOTTOM")
 
 
@@ -326,7 +327,20 @@ def directions(edge):
     return (("LEFT", "Rightward, from the left"), ("RIGHT", "Leftward, from the right"))
 
 
-def pane_positions():
+# Sort orders a pane offers (the first is its default); the Clip holds one tile.
+PANE_SORTS = {"Dock": (("Manual", "As listed (and as dragged)"), ("Added", "Date added")),
+              "Clip": (),
+              "IconArea": (("Minimized", "As minimized"), ("Name", "Window title"),
+                           ("Application", "Application")),
+              "Tray": (("Manual", "As the apps appeared"), ("Name", "Name"))}
+
+
+def _bool(v, default):
+    return default if v is None else str(v).lower() in ("true", "yes", "1")
+
+
+def pane_options():
+    """{key: {Edge, Anchor, Lines, Order, TileSize, Sort[, Enabled, ShowPassive]}} of each pane."""
     state = load_state()
     out = {}
     for key, _, edge, anchor in PANES:
@@ -335,24 +349,37 @@ def pane_positions():
         a = d.get("Anchor", anchor)
         if a not in [x for x, _ in directions(e)]:
             a = directions(e)[0][0]
-        out[key] = (e, a)
+
+        def num(k, default, lo, hi):
+            try:
+                return min(max(int(d.get(k, default)), lo), hi)
+            except (TypeError, ValueError):
+                return default
+        sorts = [s for s, _ in PANE_SORTS[key]]
+        o = {"Edge": e, "Anchor": a, "Lines": num("Lines", 1, 1, 3),
+             "Order": d.get("Order") if d.get("Order") in ("Snake", "Straight") else "Snake",
+             "TileSize": num("TileSize", 0, 0, 256),
+             "Sort": (d.get("Sort") if d.get("Sort") in sorts else sorts[0]) if sorts else None}
+        if key == "Tray":
+            o["Enabled"] = _bool(d.get("Enabled"), True)
+            o["ShowPassive"] = _bool(d.get("ShowPassive"), False)
+        out[key] = o
     return out
 
 
-def save_pane_positions(positions):
-    """positions: {key: (edge, anchor)}."""
+def save_pane_options(options):
+    """options: as pane_options(). wlmaker and the tray (panel) apply them live."""
     state = load_state()
-    for key, (edge, anchor) in positions.items():
+    for key, o in options.items():
         d = state.setdefault(key, {})
-        d["Edge"] = edge
-        d["Anchor"] = anchor
+        for k, v in o.items():
+            if v is None or (k == "TileSize" and not v):
+                d.pop(k, None)   # The theme's tile size; no sort for the clip.
+            elif isinstance(v, bool):
+                d[k] = "True" if v else "False"
+            else:
+                d[k] = str(v)
     write_state(state)
-
-
-def dock_options():
-    dock = load_state().get("Dock", {})
-    return {"Lines": int(dock.get("Lines", 1)), "Order": dock.get("Order", "Snake"),
-            "Sort": dock.get("Sort", "Manual"), "TileSize": int(dock.get("TileSize", 0) or 0)}
 
 
 def dock_launchers():
@@ -1083,7 +1110,7 @@ def run_gui():
     from PyQt6.QtGui import QColor, QDesktopServices, QFont, QIcon, QPainter, QPalette, QPixmap
     from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
     from PyQt6.QtWidgets import (QApplication, QButtonGroup, QScrollArea, QCheckBox, QComboBox, QDialog,
-                                 QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
+                                 QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QGridLayout,
                                  QGroupBox, QHeaderView,
                                  QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                  QMessageBox, QPushButton, QSpinBox, QSplitter, QStackedWidget,
@@ -1219,79 +1246,94 @@ def run_gui():
     left.addLayout(row)
     dl.addLayout(left, 3)
 
-    opts = dock_options()
-    layout_box = QGroupBox("Layout")
-    form = QFormLayout(layout_box)
-    lines = QSpinBox()
-    lines.setRange(1, 3)
-    lines.setValue(opts["Lines"])
-    lines.setToolTip("Columns of a dock at a side edge, rows at the top or bottom.")
-    order = QComboBox()
-    order.addItems(["Snake", "Straight"])
-    order.setCurrentText(opts["Order"] if opts["Order"] in ("Snake", "Straight") else "Snake")
-    sort = QComboBox()
-    sort.addItems(["Manual", "Added"])
-    sort.setCurrentText(opts["Sort"] if opts["Sort"] in ("Manual", "Added") else "Manual")
-    sort.setToolTip("Manual: as listed (and as dragged). Added: by the date a launcher was added.")
-    tile = QSpinBox()
-    tile.setRange(0, 128)
-    tile.setSingleStep(4)
-    tile.setSpecialValueText("Theme (64)")
-    tile.setValue(opts["TileSize"])
-    tile.setSuffix(" px")
-    form.addRow("Lines:", lines)
-    form.addRow("Order:", order)
-    form.addRow("Sort by:", sort)
-    form.addRow("Icon size:", tile)
-    right = QVBoxLayout()
-    right.addWidget(layout_box)
-    right.addStretch()
-    dl.addLayout(right, 2)
+    dl.addWidget(caption("Icon size, lines, order and sorting: Panes section."), 0)
 
     def save_dock_section():
-        save_dock([dock_list.item(i).data(Qt.ItemDataRole.UserRole) for i in range(dock_list.count())],
-                  {"Lines": lines.value(), "Order": order.currentText(), "Sort": sort.currentText(),
-                   "TileSize": tile.value() or None})
+        save_dock([dock_list.item(i).data(Qt.ItemDataRole.UserRole) for i in range(dock_list.count())])
     sections.append(("Dock", ("applications-other", "preferences-desktop-icons"), dock, save_dock_section))
 
-    # -- Placement: dock, clip, mini-windows ------------------------------------
-    placement = QWidget()
-    pll = QVBoxLayout(placement)
-    pll.addWidget(caption("Where each pane sits, and which way its icons run. With several "
-                          "lines (Dock section), lines stack away from the screen edge."))
-    positions = pane_positions()
+    # -- Panes: dock, clip, mini-windows, tray ----------------------------------
+    panes = QWidget()
+    pnl = QVBoxLayout(panes)
+    pnl.addWidget(caption("Each pane: where it sits, which way its icons run, their size, and "
+                          "how many lines. Lines stack away from the screen edge; in snake "
+                          "order, every other line runs back."))
+    grid = QGridLayout()
+    pnl.addLayout(grid)
+    pnl.addStretch()
+    popts = pane_options()
     pane_widgets = {}
-    for key, label, _, _ in PANES:
+    for n, (key, label, _, _) in enumerate(PANES):
+        o = popts[key]
         box = QGroupBox(label)
         bf_ = QFormLayout(box)
-        edge_cb = QComboBox()
+        w = {}
+        if key == "Tray":
+            w["Enabled"] = QCheckBox("Show the system tray")
+            w["Enabled"].setChecked(o["Enabled"])
+            bf_.addRow("", w["Enabled"])
+        edge_cb, dir_cb = QComboBox(), QComboBox()
         for e in EDGES:
             edge_cb.addItem(e.title() + " edge", e)
-        dir_cb = QComboBox()
 
         def fill_directions(_=None, edge_cb=edge_cb, dir_cb=dir_cb, keep=None):
             want = keep or dir_cb.currentData()
             dir_cb.clear()
             for anchor, text in directions(edge_cb.currentData()):
                 dir_cb.addItem(text, anchor)
-            i = dir_cb.findData(want)
-            dir_cb.setCurrentIndex(max(i, 0))
-        edge_cb.setCurrentIndex(edge_cb.findData(positions[key][0]))
-        fill_directions(keep=positions[key][1])
+            dir_cb.setCurrentIndex(max(dir_cb.findData(want), 0))
+        edge_cb.setCurrentIndex(edge_cb.findData(o["Edge"]))
+        fill_directions(keep=o["Anchor"])
         edge_cb.currentIndexChanged.connect(fill_directions)
+        size = QSpinBox()
+        size.setRange(0, 128)
+        size.setSingleStep(4)
+        size.setSuffix(" px")
+        size.setSpecialValueText("Default (48)" if key == "Tray" else "Theme (64)")
+        size.setValue(o["TileSize"] if o["TileSize"] >= 16 else 0)
+        lines_sb = QSpinBox()
+        lines_sb.setRange(1, 3)
+        lines_sb.setValue(o["Lines"])
+        order_cb = QComboBox()
+        order_cb.addItems(["Snake", "Straight"])
+        order_cb.setCurrentText(o["Order"])
+        sort_cb = QComboBox()
+        for value, text in PANE_SORTS[key]:
+            sort_cb.addItem(text, value)
+        if PANE_SORTS[key]:
+            sort_cb.setCurrentIndex(max(sort_cb.findData(o["Sort"]), 0))
+        else:
+            sort_cb.addItem("(one tile)")
+            sort_cb.setEnabled(False)
         bf_.addRow("Position:", edge_cb)
         bf_.addRow("Direction:", dir_cb)
-        pll.addWidget(box)
-        pane_widgets[key] = (edge_cb, dir_cb)
-    if SHOW_PANEL_SECTION:
-        pll.addWidget(caption("The top bar (clock, taskbar, app menu) is placed in the Panel section."))
-    pll.addStretch()
+        bf_.addRow("Icon size:", size)
+        bf_.addRow("Lines:", lines_sb)
+        bf_.addRow("Order:", order_cb)
+        bf_.addRow("Sort by:", sort_cb)
+        if key == "Tray":
+            w["ShowPassive"] = QCheckBox("Also idle icons (nothing to report)")
+            w["ShowPassive"].setChecked(o["ShowPassive"])
+            bf_.addRow("", w["ShowPassive"])
+        w.update({"Edge": edge_cb, "Anchor": dir_cb, "TileSize": size, "Lines": lines_sb,
+                  "Order": order_cb, "Sort": sort_cb})
+        pane_widgets[key] = w
+        grid.addWidget(box, n // 2, n % 2)
 
-    def save_placement():
-        save_pane_positions({k: (e.currentData(), d.currentData())
-                             for k, (e, d) in pane_widgets.items()})
-    sections.append(("Placement", ("transform-move", "preferences-desktop-display"),
-                     placement, save_placement))
+    def save_panes():
+        opts = {}
+        for key, w in pane_widgets.items():
+            o = {"Edge": w["Edge"].currentData(), "Anchor": w["Anchor"].currentData(),
+                 "TileSize": w["TileSize"].value(), "Lines": w["Lines"].value(),
+                 "Order": w["Order"].currentText(),
+                 "Sort": w["Sort"].currentData() if PANE_SORTS[key] else None}
+            for extra in ("Enabled", "ShowPassive"):
+                if extra in w:
+                    o[extra] = w[extra].isChecked()
+            opts[key] = o
+        save_pane_options(opts)
+    sections.append(("Panes", ("transform-move", "preferences-desktop-display"),
+                     panes, save_panes))
 
     # -- Panel --------------------------------------------------------------
     ini = QSettings(PANEL_INI, QSettings.Format.IniFormat)
@@ -1520,13 +1562,13 @@ def run_gui():
     search = QLineEdit()
     search.setPlaceholderText("Search themes by name, author or description")
     search.setClearButtonEnabled(True)
-    sort = QComboBox()
+    store_sort = QComboBox()
     for text, _, _ in STORE_SORTS:
-        sort.addItem(text)
+        store_sort.addItem(text)
     reload_btn = QPushButton("Refresh")
     top.addWidget(search, 1)
     top.addWidget(QLabel("Sort:"))
-    top.addWidget(sort)
+    top.addWidget(store_sort)
     top.addWidget(reload_btn)
     bl.addLayout(top)
 
@@ -1837,10 +1879,10 @@ def run_gui():
         """Clicked header: Show the matching preset, if any."""
         want = (column, order == Qt.SortOrder.DescendingOrder)
         i = next((i for i, (_, c, d) in enumerate(STORE_SORTS) if (c, d) == want), -1)
-        sort.blockSignals(True)
-        sort.setCurrentIndex(i)
-        sort.blockSignals(False)
-    sort.currentIndexChanged.connect(sort_preset)
+        store_sort.blockSignals(True)
+        store_sort.setCurrentIndex(i)
+        store_sort.blockSignals(False)
+    store_sort.currentIndexChanged.connect(sort_preset)
     tree.header().sortIndicatorChanged.connect(header_sorted)
     reload_btn.clicked.connect(load_store)
     page_btn.clicked.connect(lambda: store["item"] and QDesktopServices.openUrl(QUrl(store["item"]["page"])))
