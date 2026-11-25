@@ -6,7 +6,9 @@ dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT
 
 # Panel (clock, taskbar) and the notification server. Started first: apps
 # block on notification calls while no server answers.
-command -v wmaker-next-panel >/dev/null 2>&1 && wmaker-next-panel &
+PANEL="$HOME/.local/bin/wmaker-next-panel"
+[ -x "$PANEL" ] || PANEL=$(command -v wmaker-next-panel)
+[ -n "$PANEL" ] && "$PANEL" &
 
 # Starts XDG autostart entries (~/.config/autostart, /etc/xdg/autostart).
 # Manage them in wmaker-next-settings or Plasma System Settings -> Autostart.

@@ -10,6 +10,7 @@ GUI (PyQt6) by default. Headless helpers:
 """
 import os
 import re
+import shutil
 import time
 import subprocess
 import sys
@@ -736,9 +737,15 @@ def run_gui():
         ini.setValue("Notifications/Corner", corner.currentText())
         ini.setValue("Notifications/TimeoutMs", timeout.value() * 1000)
         ini.sync()
-        # The panel reads its configuration at start: restart it.
+        # The panel reads its configuration at start: restart it. By full
+        # path: the session's PATH may lack ~/.local/bin.
+        panel = os.path.join(HOME, ".local", "bin", "wmaker-next-panel")
+        if not os.access(panel, os.X_OK):
+            panel = shutil.which("wmaker-next-panel")
+        if not panel:
+            raise RuntimeError("Saved, but wmaker-next-panel was not found to restart.")
         subprocess.run(["pkill", "-x", "wmaker-next-pan"], check=False)
-        subprocess.Popen(["wmaker-next-panel"], start_new_session=True,
+        subprocess.Popen([panel], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     sections.append(("Panel", ("configure-toolbars", "preferences-desktop"), panel, save_panel))
 
