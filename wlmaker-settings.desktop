@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=wlmaker Settings
-Comment=Dock launchers, autostart apps and root menu for Wayland Maker
-Exec=/home/petr/.local/bin/wlmaker-settings
-Icon=wlmaker
-Categories=Settings;
-OnlyShowIn=wlmaker;

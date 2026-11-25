@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""wlmaker-settings: dock launchers, autostart apps and the generated root menu for wlmaker.
+"""wmaker-next-settings: WMaker-Next preferences, in the spirit of Window Maker's WPrefs.
+
+Dock (launchers, lines, order, size), panel bar and notifications, window effects, the
+Alt+Tab switcher, autostart apps and the generated root menu.
 
 GUI (PyQt6) by default. Headless helpers:
-  wlmaker-settings --import-plasma-dock   replace the dock launchers with Plasma's panel launchers
-  wlmaker-settings --generate-menu        write RootMenu.plist with an Applications menu by category
+  wmaker-next-settings --import-plasma-dock   replace the dock launchers with Plasma's panel launchers
+  wmaker-next-settings --generate-menu        write RootMenu.plist with an Applications menu by category
 """
 import os
 import re
+import time
 import subprocess
 import sys
 
@@ -15,6 +19,8 @@ CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), 
 DATA_HOME = os.environ.get("XDG_DATA_HOME", HOME + "/.local/share")
 ICON_DIR = os.path.join(DATA_HOME, "wlmaker", "icons")
 STATE_FILE = os.path.join(CONFIG_DIR, "State.plist")
+CONFIG_FILE = os.path.join(CONFIG_DIR, "Config.plist")
+PANEL_INI = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wmaker-next", "panel.ini")
 ROOT_MENU_FILE = os.path.join(CONFIG_DIR, "RootMenu.plist")
 AUTOSTART_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "autostart")
 PLASMA_APPLETS = os.path.join(HOME, ".config", "plasma-org.kde.plasma.desktop-appletsrc")
@@ -264,11 +270,23 @@ def load_state():
             "Workspaces": [{"Name": "Main"}, {"Name": "Second"}, {"Name": "Third"}]}
 
 
-def save_dock(launchers):
-    """launchers: list of {CommandLine, Icon}."""
+def save_dock(launchers, options=None):
+    """launchers: list of {CommandLine|Action, Icon, Added}. options: Lines, Order, Sort, TileSize."""
     state = load_state()
-    state.setdefault("Dock", {})["Launchers"] = launchers
-    write_atomic(STATE_FILE, "// Written by wlmaker-settings. Restart wlmaker to apply.\n" + plist_dumps(state) + "\n")
+    dock = state.setdefault("Dock", {})
+    for key, value in (options or {}).items():
+        if value is None:
+            dock.pop(key, None)
+        else:
+            dock[key] = str(value)
+    dock["Launchers"] = launchers
+    write_atomic(STATE_FILE, "// Written by wmaker-next-settings. Restart wlmaker to apply.\n" + plist_dumps(state) + "\n")
+
+
+def dock_options():
+    dock = load_state().get("Dock", {})
+    return {"Lines": int(dock.get("Lines", 1)), "Order": dock.get("Order", "Snake"),
+            "Sort": dock.get("Sort", "Manual"), "TileSize": int(dock.get("TileSize", 0) or 0)}
 
 
 def dock_launchers():
@@ -313,7 +331,12 @@ def entries_for_ids(ids, apps=None):
 
 
 def launcher_for(entry):
-    return {"CommandLine": launch_command(entry), "Icon": render_icon(entry)}
+    # "Added" orders the dock when sorting by date added.
+    return {"CommandLine": launch_command(entry), "Icon": render_icon(entry),
+            "Added": str(int(time.time()))}
+
+
+SHOW_DESKTOP_LAUNCHER = {"Action": "ShowDesktop", "Icon": "show-desktop-56x56.png"}
 
 
 # == Root menu ==============================================================
@@ -354,7 +377,7 @@ def generate_menu(apps=None):
             ["Run...", "ShellExecute", "fuzzel"],
             ["Terminal", "LaunchTerminal"],
             applications,
-            ["wlmaker Settings", "Execute", os.path.join(HOME, ".local/bin/wlmaker-settings")],
+            ["WMaker-Next Settings", "Execute", os.path.join(HOME, ".local/bin/wmaker-next-settings")],
             ["Outputs...",
              ["Magnify", "OutputMagnify"],
              ["Reduce", "OutputReduce"],
@@ -368,7 +391,7 @@ def generate_menu(apps=None):
              ["Go To Next", "WorkspaceNext"]],
             ["Lock", "LockScreen"],
             ["Exit", "Quit"]]
-    write_atomic(ROOT_MENU_FILE, "// Written by wlmaker-settings (Root menu tab). Restart wlmaker to apply.\n"
+    write_atomic(ROOT_MENU_FILE, "// Written by wmaker-next-settings (Menu). Restart wlmaker to apply.\n"
                  + plist_dumps(menu) + "\n")
     return sum(len(g) for g in groups.values())
 
@@ -418,19 +441,96 @@ def add_autostart(entry):
     set_desktop_key(dest, "Hidden", "false")
 
 
+# == Effects (Config.plist) =================================================
+
+EFFECTS_DEFAULTS = {"ActiveOpacity": "1.0", "InactiveOpacity": "1.0", "AnimateMinimize": "False",
+                    "AnimateMap": "False", "DurationMs": "180"}
+
+
+def config_text():
+    try:
+        with open(CONFIG_FILE) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def load_effects():
+    effects = dict(EFFECTS_DEFAULTS)
+    try:
+        cfg = plist_loads(config_text())
+        effects.update({k: str(v) for k, v in cfg.get("Effects", {}).items()})
+    except (PlistError, AttributeError, IndexError):
+        pass
+    return effects
+
+
+def _find_dict_block(text, key):
+    """Span of `key = { ... };` at any depth, or None."""
+    m = re.search(r"(^|\n)([ \t]*)" + re.escape(key) + r"\s*=\s*\{", text)
+    if not m:
+        return None
+    depth, i = 0, m.end() - 1
+    while i < len(text):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                end = text.index(";", i) + 1
+                return m.end(2), end
+        i += 1
+    return None
+
+
+def save_effects(effects):
+    text = config_text()
+    if not text.strip():
+        return False
+    block = "Effects = {\n" + "".join("        %s = %s;\n" % (k, v) for k, v in effects.items()) + "    };"
+    span = _find_dict_block(text, "Effects")
+    if span:
+        text = text[:span[0]] + block + text[span[1]:]
+    else:
+        i = text.index("{")
+        text = text[:i + 1] + "\n    // Look & feel, see wmaker-next-settings.\n    " + block + text[i + 1:]
+    plist_loads(text)  # Refuse to write something wlmaker can't read.
+    write_atomic(CONFIG_FILE, text)
+    return True
+
+
 # == GUI ====================================================================
 
 def run_gui():
-    from PyQt6.QtCore import Qt, QSize
-    from PyQt6.QtGui import QIcon
-    from PyQt6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QLineEdit,
-                                 QListWidget, QListWidgetItem, QMessageBox, QPushButton, QTabWidget,
+    from PyQt6.QtCore import QSettings, QSize, Qt
+    from PyQt6.QtGui import QColor, QFont, QIcon, QPalette
+    from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog,
+                                 QDialogButtonBox, QDoubleSpinBox, QFormLayout, QFrame, QGroupBox,
+                                 QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+                                 QMessageBox, QPushButton, QSpinBox, QStackedWidget, QToolButton,
                                  QVBoxLayout, QWidget)
 
     app = QApplication(sys.argv)
-    app.setApplicationName("wlmaker-settings")
-    app.setDesktopFileName("wlmaker-settings")
+    app.setApplicationName("wmaker-next-settings")
+    app.setDesktopFileName("wmaker-next-settings")
     use_desktop_icon_theme()
+
+    # Window Maker look: Fusion with the classic grey palette and Helvetica.
+    app.setStyle("Fusion")
+    pal = QPalette()
+    grey, dark = QColor(0xae, 0xaa, 0xae), QColor(0x52, 0x55, 0x52)
+    for role, color in ((QPalette.ColorRole.Window, grey), (QPalette.ColorRole.Button, grey),
+                        (QPalette.ColorRole.Base, QColor(0xff, 0xff, 0xff)),
+                        (QPalette.ColorRole.AlternateBase, QColor(0xe0, 0xe0, 0xe0)),
+                        (QPalette.ColorRole.Highlight, dark),
+                        (QPalette.ColorRole.HighlightedText, QColor(0xff, 0xff, 0xff)),
+                        (QPalette.ColorRole.WindowText, QColor(0, 0, 0)),
+                        (QPalette.ColorRole.ButtonText, QColor(0, 0, 0)),
+                        (QPalette.ColorRole.Text, QColor(0, 0, 0))):
+        pal.setColor(role, color)
+    app.setPalette(pal)
+    app.setFont(QFont("Helvetica", 10))
+
     apps = all_apps()
 
     def entry_icon(e):
@@ -464,73 +564,247 @@ def run_gui():
             return apps[lst.currentItem().data(Qt.ItemDataRole.UserRole)]
         return None
 
-    win = QTabWidget()
-    win.setWindowTitle("wlmaker Settings")
-    win.resize(660, 500)
+    def caption(text):
+        label = QLabel(text)
+        label.setWordWrap(True)
+        return label
 
-    # -- Dock ---------------------------------------------------------------
+    # Each section: (title, icon names, widget, save function or None).
+    sections = []
+
+    # -- Dock -----------------------------------------------------------------
     dock = QWidget()
-    dl = QVBoxLayout(dock)
-    dl.addWidget(QLabel("Launchers in the dock, top to bottom. Restart wlmaker to apply."))
+    dl = QHBoxLayout(dock)
+    left = QVBoxLayout()
+    left.addWidget(caption("Launchers, from the anchor of the dock. Drag tiles in the dock "
+                           "itself to reorder them, too."))
     dock_list = QListWidget()
-    dock_list.setIconSize(QSize(40, 40))
+    dock_list.setIconSize(QSize(36, 36))
     dock_list.setDragDropMode(QListWidget.DragDropMode.InternalMove)
 
     def dock_item(launcher, label=None):
         cmd = launcher.get("CommandLine", "")
         if label is None:
-            path = cmd.split(" ", 1)[1] if cmd.startswith("/usr/bin/dex ") else ""
-            e = parse_desktop(path) if path else None
-            label = localized(e, "Name") if e else cmd
+            if launcher.get("Action") == "ShowDesktop":
+                label = "Show Desktop"
+            else:
+                path = cmd.split(" ", 1)[1] if cmd.startswith("/usr/bin/dex ") else ""
+                e = parse_desktop(path) if path else None
+                label = localized(e, "Name") if e else cmd
         it = QListWidgetItem(QIcon(os.path.join(ICON_DIR, launcher.get("Icon", ""))), label)
         it.setData(Qt.ItemDataRole.UserRole, dict(launcher))
-        it.setToolTip(cmd)
+        it.setToolTip(cmd or launcher.get("Action", ""))
         dock_list.addItem(it)
 
-    for l in dock_launchers():
-        dock_item(l)
+    for launcher in dock_launchers():
+        dock_item(launcher)
+    left.addWidget(dock_list)
+    row = QHBoxLayout()
 
     def add_dock():
-        e = pick_app(win, "Add to dock")
+        e = pick_app(dock, "Add to dock")
         if e:
             dock_item(launcher_for(e), localized(e, "Name"))
+
+    def add_show_desktop():
+        if not any(dock_list.item(i).data(Qt.ItemDataRole.UserRole).get("Action") == "ShowDesktop"
+                   for i in range(dock_list.count())):
+            dock_item(dict(SHOW_DESKTOP_LAUNCHER, Added=str(int(time.time()))))
 
     def import_plasma():
         entries = entries_for_ids(plasma_panel_ids(), apps)
         if not entries:
-            QMessageBox.information(win, "Plasma panel", "No launchers found in Plasma's panel.")
+            QMessageBox.information(dock, "Plasma panel", "No launchers found in Plasma's panel.")
             return
         dock_list.clear()
         for e in entries:
             dock_item(launcher_for(e), localized(e, "Name"))
 
     def move(delta):
-        row = dock_list.currentRow()
-        if row < 0 or not 0 <= row + delta < dock_list.count():
+        r_ = dock_list.currentRow()
+        if r_ < 0 or not 0 <= r_ + delta < dock_list.count():
             return
-        it = dock_list.takeItem(row)
-        dock_list.insertItem(row + delta, it)
-        dock_list.setCurrentRow(row + delta)
+        it = dock_list.takeItem(r_)
+        dock_list.insertItem(r_ + delta, it)
+        dock_list.setCurrentRow(r_ + delta)
 
-    def save():
-        save_dock([dock_list.item(i).data(Qt.ItemDataRole.UserRole) for i in range(dock_list.count())])
-        QMessageBox.information(win, "Dock", "Saved to %s.\nRestart wlmaker to apply." % STATE_FILE)
-
-    row = QHBoxLayout()
-    for text, fn in (("Add...", add_dock), ("Remove", lambda: dock_list.takeItem(dock_list.currentRow())),
+    for text, fn in (("Add...", add_dock), ("Show Desktop", add_show_desktop),
+                     ("Remove", lambda: dock_list.takeItem(dock_list.currentRow())),
                      ("Up", lambda: move(-1)), ("Down", lambda: move(1)),
-                     ("From Plasma panel", import_plasma), ("Save", save)):
+                     ("From Plasma", import_plasma)):
         b = QPushButton(text)
         b.clicked.connect(fn)
         row.addWidget(b)
-    dl.addWidget(dock_list)
-    dl.addLayout(row)
-    win.addTab(dock, "Dock")
+    left.addLayout(row)
+    dl.addLayout(left, 3)
 
-    # -- Autostart ----------------------------------------------------------
+    opts = dock_options()
+    layout_box = QGroupBox("Layout")
+    form = QFormLayout(layout_box)
+    lines = QSpinBox()
+    lines.setRange(1, 3)
+    lines.setValue(opts["Lines"])
+    lines.setToolTip("Columns of a dock at a side edge, rows at the top or bottom.")
+    order = QComboBox()
+    order.addItems(["Snake", "Straight"])
+    order.setCurrentText(opts["Order"] if opts["Order"] in ("Snake", "Straight") else "Snake")
+    sort = QComboBox()
+    sort.addItems(["Manual", "Added"])
+    sort.setCurrentText(opts["Sort"] if opts["Sort"] in ("Manual", "Added") else "Manual")
+    sort.setToolTip("Manual: as listed (and as dragged). Added: by the date a launcher was added.")
+    tile = QSpinBox()
+    tile.setRange(0, 128)
+    tile.setSingleStep(4)
+    tile.setSpecialValueText("Theme (64)")
+    tile.setValue(opts["TileSize"])
+    tile.setSuffix(" px")
+    form.addRow("Lines:", lines)
+    form.addRow("Order:", order)
+    form.addRow("Sort by:", sort)
+    form.addRow("Icon size:", tile)
+    right = QVBoxLayout()
+    right.addWidget(layout_box)
+    right.addStretch()
+    dl.addLayout(right, 2)
+
+    def save_dock_section():
+        save_dock([dock_list.item(i).data(Qt.ItemDataRole.UserRole) for i in range(dock_list.count())],
+                  {"Lines": lines.value(), "Order": order.currentText(), "Sort": sort.currentText(),
+                   "TileSize": tile.value() or None})
+    sections.append(("Dock", ("applications-other", "preferences-desktop-icons"), dock, save_dock_section))
+
+    # -- Panel --------------------------------------------------------------
+    ini = QSettings(PANEL_INI, QSettings.Format.IniFormat)
+    panel = QWidget()
+    pl = QVBoxLayout(panel)
+    bar_box = QGroupBox("Bar")
+    bf = QFormLayout(bar_box)
+    position = QComboBox()
+    position.addItems(["top", "bottom", "none"])
+    position.setCurrentText(str(ini.value("Bar/Position", "top")))
+    height = QSpinBox()
+    height.setRange(14, 96)
+    height.setValue(int(ini.value("Bar/Height", 22)))
+    height.setSuffix(" px")
+    clock = QLineEdit(str(ini.value("Bar/ClockFormat", "ddd d. M.  HH:mm")))
+    clock.setToolTip("Qt date/time format, eg. 'ddd d. M. HH:mm' or 'HH:mm:ss'.")
+    taskbar = QCheckBox("Show taskbar (window buttons)")
+    taskbar.setChecked(str(ini.value("Bar/ShowTaskbar", "true")).lower() == "true")
+    button_width = QSpinBox()
+    button_width.setRange(60, 600)
+    button_width.setValue(int(ini.value("Bar/TaskbarButtonWidth", 180)))
+    button_width.setSuffix(" px")
+    show_desktop = QCheckBox("Show Desktop button")
+    show_desktop.setChecked(str(ini.value("Bar/ShowDesktopButton", "true")).lower() == "true")
+    bf.addRow("Position:", position)
+    bf.addRow("Height:", height)
+    bf.addRow("Clock format:", clock)
+    bf.addRow("", taskbar)
+    bf.addRow("Button width:", button_width)
+    bf.addRow("", show_desktop)
+    note_box = QGroupBox("Notifications")
+    nf = QFormLayout(note_box)
+    notifications = QCheckBox("Show notifications")
+    notifications.setChecked(str(ini.value("Notifications/Enabled", "true")).lower() == "true")
+    corner = QComboBox()
+    corner.addItems(["top-right", "top-left", "bottom-right", "bottom-left"])
+    corner.setCurrentText(str(ini.value("Notifications/Corner", "top-right")))
+    timeout = QSpinBox()
+    timeout.setRange(1, 120)
+    timeout.setValue(int(int(ini.value("Notifications/TimeoutMs", 6000)) / 1000))
+    timeout.setSuffix(" s")
+    nf.addRow("", notifications)
+    nf.addRow("Corner:", corner)
+    nf.addRow("Timeout:", timeout)
+    pl.addWidget(bar_box)
+    pl.addWidget(note_box)
+    pl.addStretch()
+
+    def save_panel():
+        ini.setValue("Bar/Position", position.currentText())
+        ini.setValue("Bar/Height", height.value())
+        ini.setValue("Bar/ClockFormat", clock.text())
+        ini.setValue("Bar/ShowTaskbar", taskbar.isChecked())
+        ini.setValue("Bar/TaskbarButtonWidth", button_width.value())
+        ini.setValue("Bar/ShowDesktopButton", show_desktop.isChecked())
+        ini.setValue("Notifications/Enabled", notifications.isChecked())
+        ini.setValue("Notifications/Corner", corner.currentText())
+        ini.setValue("Notifications/TimeoutMs", timeout.value() * 1000)
+        ini.sync()
+        # The panel reads its configuration at start: restart it.
+        subprocess.run(["pkill", "-x", "wmaker-next-pan"], check=False)
+        subprocess.Popen(["wmaker-next-panel"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sections.append(("Panel", ("configure-toolbars", "preferences-desktop"), panel, save_panel))
+
+    # -- Effects --------------------------------------------------------------
+    eff = load_effects()
+    effects = QWidget()
+    el = QVBoxLayout(effects)
+    look_box = QGroupBox("Transparency")
+    lf = QFormLayout(look_box)
+
+    def opacity_box(value):
+        b = QDoubleSpinBox()
+        b.setRange(0.1, 1.0)
+        b.setSingleStep(0.05)
+        b.setDecimals(2)
+        b.setValue(float(value))
+        return b
+    active_opacity = opacity_box(eff["ActiveOpacity"])
+    inactive_opacity = opacity_box(eff["InactiveOpacity"])
+    lf.addRow("Active window:", active_opacity)
+    lf.addRow("Other windows:", inactive_opacity)
+    anim_box = QGroupBox("Animations")
+    af = QFormLayout(anim_box)
+    anim_min = QCheckBox("Minimize and restore (fade and slide)")
+    anim_min.setChecked(eff["AnimateMinimize"].lower() in ("true", "yes", "1"))
+    anim_map = QCheckBox("New windows fade in")
+    anim_map.setChecked(eff["AnimateMap"].lower() in ("true", "yes", "1"))
+    duration = QSpinBox()
+    duration.setRange(0, 2000)
+    duration.setSingleStep(20)
+    duration.setValue(int(eff["DurationMs"]))
+    duration.setSuffix(" ms")
+    af.addRow("", anim_min)
+    af.addRow("", anim_map)
+    af.addRow("Duration:", duration)
+    el.addWidget(look_box)
+    el.addWidget(anim_box)
+    el.addWidget(caption("Applies after restarting wlmaker (log out and in)."))
+    el.addStretch()
+
+    def save_effects_section():
+        if not save_effects({"ActiveOpacity": "%.2f" % active_opacity.value(),
+                             "InactiveOpacity": "%.2f" % inactive_opacity.value(),
+                             "AnimateMinimize": "True" if anim_min.isChecked() else "False",
+                             "AnimateMap": "True" if anim_map.isChecked() else "False",
+                             "DurationMs": str(duration.value())}):
+            raise RuntimeError("No %s to update." % CONFIG_FILE)
+    sections.append(("Effects", ("preferences-desktop-effects", "preferences-desktop-theme"),
+                     effects, save_effects_section))
+
+    # -- Switcher (Alt+Tab) ---------------------------------------------------
+    switcher = QWidget()
+    sl = QVBoxLayout(switcher)
+    style_box = QGroupBox("Alt+Tab switcher")
+    sf = QFormLayout(style_box)
+    style = QComboBox()
+    style.addItem("Application icons")
+    style.addItem("Window thumbnails (coming later)")
+    style.model().item(1).setEnabled(False)
+    sf.addRow("Show:", style)
+    sl.addWidget(style_box)
+    sl.addWidget(caption("Alt+Tab cycles the windows of the current workspace, skipping "
+                         "minimized ones. Minimized windows: double-click their mini-window, "
+                         "or use the window list (middle-click the desktop, or Super+W)."))
+    sl.addStretch()
+    sections.append(("Switcher", ("preferences-system-windows", "window"), switcher, None))
+
+    # -- Autostart ------------------------------------------------------------
     auto = QWidget()
     al = QVBoxLayout(auto)
-    al.addWidget(QLabel("Apps started at login (~/.config/autostart). Shared with Plasma."))
+    al.addWidget(caption("Apps started at login (~/.config/autostart). Shared with Plasma."))
     auto_list = QListWidget()
     auto_list.setIconSize(QSize(24, 24))
 
@@ -554,14 +828,14 @@ def run_gui():
             set_desktop_key(path, "X-GNOME-Autostart-enabled", "true" if on else "false")
 
     def add_auto():
-        e = pick_app(win, "Start at login")
+        e = pick_app(auto, "Start at login")
         if e:
             add_autostart(e)
             fill_auto()
 
     def remove_auto():
         it = auto_list.currentItem()
-        if it and QMessageBox.question(win, "Autostart", "Remove %s from autostart?" % it.text()) \
+        if it and QMessageBox.question(auto, "Autostart", "Remove %s from autostart?" % it.text()) \
                 == QMessageBox.StandardButton.Yes:
             os.remove(it.data(Qt.ItemDataRole.UserRole))
             fill_auto()
@@ -569,34 +843,109 @@ def run_gui():
     auto_list.itemChanged.connect(toggled)
     fill_auto()
     row = QHBoxLayout()
-    for text, fn in (("Add...", add_auto), ("Remove", remove_auto),
-                     ("Plasma Autostart settings...",
-                      lambda: subprocess.Popen(["kcmshell6", "kcm_autostart"], start_new_session=True))):
+    for text, fn in (("Add...", add_auto), ("Remove", remove_auto)):
         b = QPushButton(text)
         b.clicked.connect(fn)
         row.addWidget(b)
+    row.addStretch()
     al.addWidget(auto_list)
     al.addLayout(row)
-    win.addTab(auto, "Autostart")
+    sections.append(("Autostart", ("system-run", "preferences-system-session"), auto, None))
 
-    # -- Root menu ----------------------------------------------------------
+    # -- Root menu ------------------------------------------------------------
     menu = QWidget()
     ml = QVBoxLayout(menu)
-    info = QLabel("Right-click the desktop (or F12) for the root menu.\n"
-                  "Its Applications submenu is generated from installed apps, by category,\n"
-                  "like Window Maker's wmgenmenu. Regenerate after installing apps.")
+    ml.addWidget(caption("Right-click the desktop (or F12) for the root menu. Its Applications "
+                         "submenu is generated from installed apps, by category, like Window "
+                         "Maker's wmgenmenu. Regenerate it after installing apps."))
     gen = QPushButton("Regenerate Applications menu")
 
     def regen():
         count = generate_menu(all_apps())
-        QMessageBox.information(win, "Root menu", "Wrote %d apps to %s.\nRestart wlmaker to apply." % (count, ROOT_MENU_FILE))
-
+        QMessageBox.information(menu, "Root menu", "Wrote %d apps to %s.\nRestart wlmaker to apply."
+                                % (count, ROOT_MENU_FILE))
     gen.clicked.connect(regen)
-    ml.addWidget(info)
-    ml.addWidget(gen)
+    ml.addWidget(gen, 0, Qt.AlignmentFlag.AlignLeft)
     ml.addStretch()
-    win.addTab(menu, "Root menu")
+    sections.append(("Menu", ("application-menu", "format-list-unordered"), menu, None))
 
+    # -- The WPrefs frame: icon row on top, section below, buttons at the bottom.
+    win = QWidget()
+    win.setWindowTitle("WMaker-Next Settings")
+    win.resize(760, 560)
+    outer = QVBoxLayout(win)
+    icon_frame = QFrame()
+    icon_frame.setFrameShape(QFrame.Shape.Panel)
+    icon_frame.setFrameShadow(QFrame.Shadow.Sunken)
+    icon_frame.setAutoFillBackground(True)
+    ipal = icon_frame.palette()
+    ipal.setColor(QPalette.ColorRole.Window, QColor(0x52, 0x55, 0x52))
+    icon_frame.setPalette(ipal)
+    icons = QHBoxLayout(icon_frame)
+    icons.setContentsMargins(4, 4, 4, 4)
+    icons.setSpacing(2)
+    title = QLabel()
+    tf = title.font()
+    tf.setBold(True)
+    tf.setPointSize(13)
+    title.setFont(tf)
+    stack = QStackedWidget()
+    stack.setFrameShape(QFrame.Shape.Panel)
+    stack.setFrameShadow(QFrame.Shadow.Raised)
+    group = QButtonGroup(win)
+    for i, (name, icon_names, widget, _) in enumerate(sections):
+        b = QToolButton()
+        icon = QIcon()
+        for n in icon_names:
+            icon = QIcon.fromTheme(n)
+            if not icon.isNull():
+                break
+        b.setIcon(icon)
+        b.setIconSize(QSize(48, 48))
+        b.setFixedSize(QSize(64, 64))
+        b.setCheckable(True)
+        b.setToolTip(name)
+        b.setAutoRaise(False)
+        group.addButton(b, i)
+        icons.addWidget(b)
+        stack.addWidget(widget)
+    icons.addStretch()
+
+    def select(i):
+        stack.setCurrentIndex(i)
+        title.setText(sections[i][0])
+        group.button(i).setChecked(True)
+    group.idClicked.connect(select)
+    select(0)
+
+    def save_all():
+        errors = []
+        for name, _, _, fn in sections:
+            if fn is None:
+                continue
+            try:
+                fn()
+            except Exception as e:  # Keep saving the other sections.
+                errors.append("%s: %s" % (name, e))
+        if errors:
+            QMessageBox.warning(win, "WMaker-Next Settings", "\n".join(errors))
+        else:
+            QMessageBox.information(win, "WMaker-Next Settings",
+                                    "Saved. The panel restarted; dock and effects apply after "
+                                    "restarting wlmaker (log out and in).")
+
+    buttons = QHBoxLayout()
+    buttons.addStretch()
+    save = QPushButton("Save")
+    save.clicked.connect(save_all)
+    close = QPushButton("Close")
+    close.clicked.connect(win.close)
+    buttons.addWidget(save)
+    buttons.addWidget(close)
+    outer.addWidget(icon_frame)
+    outer.addWidget(title)
+    outer.addWidget(stack, 1)
+    outer.addLayout(buttons)
     win.show()
     return app.exec()
 

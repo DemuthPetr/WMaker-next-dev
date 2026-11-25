@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=WMaker-Next Settings
+Comment=Dock, panel, effects, autostart and menu for WMaker-Next (wlmaker)
+Exec=/home/petr/.local/bin/wmaker-next-settings
+Icon=wlmaker
+Categories=Settings;
+OnlyShowIn=wlmaker;

@@ -9,6 +9,6 @@ dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT
 command -v wmaker-next-panel >/dev/null 2>&1 && wmaker-next-panel &
 
 # Starts XDG autostart entries (~/.config/autostart, /etc/xdg/autostart).
-# Manage them in wlmaker-settings or Plasma System Settings -> Autostart.
+# Manage them in wmaker-next-settings or Plasma System Settings -> Autostart.
 command -v dex >/dev/null 2>&1 || exit 0
 exec dex --autostart --environment wlmaker
