@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(wmaker-next-panel LANGUAGES C CXX)
 
-# WMaker-Next panel: clock bar and desktop notifications for the wlmaker
+# WMaker-Next panel: clock bar, desktop notifications and system tray for the wlmaker
 # session. Uses wlr-layer-shell (LayerShellQt), so it docks to a screen edge
 # and its popups never take keyboard focus.
 
@@ -18,7 +18,10 @@ add_executable(wmaker-next-panel
   bar.cpp
   appicons.cpp
   notifications.cpp
-  toplevels.cpp)
+  plist.cpp
+  sni.cpp
+  toplevels.cpp
+  tray.cpp)
 # Taskbar: windows are listed through wlr-foreign-toplevel-management.
 qt6_generate_wayland_protocol_client_sources(wmaker-next-panel
   FILES ${CMAKE_CURRENT_SOURCE_DIR}/protocols/wlr-foreign-toplevel-management-unstable-v1.xml)

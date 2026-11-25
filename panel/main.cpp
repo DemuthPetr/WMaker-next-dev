@@ -1,8 +1,9 @@
-// wmaker-next-panel: clock bar and notification server for WMaker-Next.
+// wmaker-next-panel: clock bar, notification server and system tray for WMaker-Next.
 #include "bar.h"
 #include "config.h"
 #include "notifications.h"
 #include "toplevels.h"
+#include "tray.h"
 
 #include <QApplication>
 #include <QDir>
@@ -56,5 +57,8 @@ int main(int argc, char **argv)
         bar = new Bar(config, &toplevels);
         bar->show();
     }
+
+    // System tray pane (State.plist "Tray"); follows its settings live.
+    TrayController tray;
     return app.exec();
 }
