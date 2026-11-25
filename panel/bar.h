@@ -24,6 +24,9 @@ protected:
 private:
     QRect clockRect() const;
     QRect showDesktopRect() const;
+    QRect appMenuRect() const;
+    Toplevel *activeToplevel() const;
+    void showAppMenu(Toplevel *toplevel, const QPoint &globalPos);
     QList<QPair<QRect, Toplevel *>> taskButtons() const;
     void toggleShowDesktop();
     void showWindowMenu(Toplevel *toplevel, const QPoint &globalPos);

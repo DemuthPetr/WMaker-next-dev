@@ -77,6 +77,29 @@ QRect Bar::showDesktopRect() const
     return QRect(kGap, kGap, height() - 2 * kGap, height() - 2 * kGap);
 }
 
+Toplevel *Bar::activeToplevel() const
+{
+    if (!m_toplevels) return nullptr;
+    for (Toplevel *t : m_toplevels->toplevels()) {
+        if (t->isActivated() && !t->isMinimized()) return t;
+    }
+    return nullptr;
+}
+
+QRect Bar::appMenuRect() const
+{
+    if (!m_config.appMenu) return {};
+    QFont bold = font();
+    bold.setBold(true);
+    Toplevel *t = activeToplevel();
+    QString name = t ? appName(t->appId()) : QString();
+    if (name.isEmpty() && t) name = t->appId();
+    if (name.isEmpty()) name = tr("Desktop");
+    const int left = showDesktopRect().isNull() ? kGap : showDesktopRect().right() + 1 + 2 * kGap;
+    const int w = qMin(QFontMetrics(bold).horizontalAdvance(name + "  ▾") + 16, 260);
+    return QRect(left, kGap, w, height() - 2 * kGap);
+}
+
 QList<QPair<QRect, Toplevel *>> Bar::taskButtons() const
 {
     QList<QPair<QRect, Toplevel *>> buttons;
@@ -84,6 +107,7 @@ QList<QPair<QRect, Toplevel *>> Bar::taskButtons() const
     const auto list = m_toplevels->toplevels();
     if (list.isEmpty()) return buttons;
     int left = showDesktopRect().isNull() ? kGap : showDesktopRect().right() + 1 + 2 * kGap;
+    if (!appMenuRect().isNull()) left = appMenuRect().right() + 1 + 2 * kGap;
     const int right = clockRect().left() - kGap;
     const int available = right - left;
     if (available <= 0) return buttons;
@@ -119,6 +143,22 @@ void Bar::paintEvent(QPaintEvent *)
         bevel(p, b, m_config.background, !m_shownDesktop.isEmpty());
         QIcon icon = QIcon::fromTheme("user-desktop", QIcon::fromTheme("desktop"));
         icon.paint(&p, b.adjusted(kGap, kGap, -kGap, -kGap));
+    }
+
+    // App menu: The active application's name, as on a menu bar.
+    if (!appMenuRect().isNull()) {
+        QRect a = appMenuRect();
+        Toplevel *t = activeToplevel();
+        QString name = t ? appName(t->appId()) : QString();
+        if (name.isEmpty() && t) name = t->appId();
+        if (name.isEmpty()) name = tr("Desktop");
+        QFont bold = font();
+        bold.setBold(true);
+        p.setFont(bold);
+        p.setPen(m_config.text);
+        p.drawText(a.adjusted(8, 0, -4, 0), Qt::AlignVCenter | Qt::AlignLeft,
+                   QFontMetrics(bold).elidedText(name + "  ▾", Qt::ElideRight, a.width() - 12));
+        p.setFont(font());
     }
 
     // Task buttons: icon and title; the active one sunken.
@@ -157,6 +197,12 @@ void Bar::mouseReleaseEvent(QMouseEvent *event)
         toggleShowDesktop();
         return;
     }
+    if (appMenuRect().contains(pos)) {
+        if (Toplevel *t = activeToplevel()) {
+            showAppMenu(t, mapToGlobal(appMenuRect().bottomLeft()));
+        }
+        return;
+    }
     for (const auto &[b, t] : taskButtons()) {
         if (!b.contains(pos)) continue;
         if (event->button() == Qt::LeftButton) {
@@ -191,6 +237,46 @@ void Bar::toggleShowDesktop()
         m_shownDesktop.clear();
     }
     QWidget::update();
+}
+
+void Bar::showAppMenu(Toplevel *toplevel, const QPoint &globalPos)
+{
+    QPointer<Toplevel> t(toplevel);
+    const QString appId = toplevel->appId();
+    QString name = appName(appId);
+    if (name.isEmpty()) name = appId;
+    auto *menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    menu->addSection(appIcon(appId), name);
+    menu->addAction(tr("Minimize Window"), this, [t] { if (t) t->setMinimizedState(true); });
+    menu->addAction(t->isMaximized() ? tr("Unmaximize Window") : tr("Maximize Window"), this,
+                    [t] { if (t) t->setMaximizedState(!t->isMaximized()); });
+    menu->addAction(tr("Close Window"), this, [t] { if (t) t->closeWindow(); });
+    menu->addSeparator();
+    // Application-wide, as Window Maker's Hide and an application's Quit.
+    auto sameApp = [this, appId] {
+        QList<QPointer<Toplevel>> list;
+        if (m_toplevels) {
+            for (Toplevel *o : m_toplevels->toplevels()) {
+                if (o->appId() == appId) list.append(o);
+            }
+        }
+        return list;
+    };
+    menu->addAction(tr("Hide %1").arg(name), this, [sameApp] {
+        for (const auto &o : sameApp()) if (o) o->setMinimizedState(true);
+    });
+    menu->addAction(tr("Hide Others"), this, [this, appId] {
+        if (!m_toplevels) return;
+        for (Toplevel *o : m_toplevels->toplevels()) {
+            if (o->appId() != appId && !o->isMinimized()) o->setMinimizedState(true);
+        }
+    });
+    menu->addSeparator();
+    menu->addAction(tr("Quit %1").arg(name), this, [sameApp] {
+        for (const auto &o : sameApp()) if (o) o->closeWindow();
+    });
+    menu->popup(globalPos);
 }
 
 void Bar::showWindowMenu(Toplevel *toplevel, const QPoint &globalPos)
