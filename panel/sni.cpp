@@ -14,6 +14,7 @@
 #include <QPointer>
 #include <QTimer>
 #include <QWidget>
+#include <QWindow>
 
 #include <cstdio>
 
@@ -243,25 +244,25 @@ void SniItem::call(const QString &method, const QVariantList &args,
             });
 }
 
-void SniItem::showMenu(const QPoint &pos, QWidget *menuParent)
+void SniItem::showMenu(const QPoint &pos, QWidget *menuParent, const MenuAnchor &anchor)
 {
     if (!m_menuPath.isEmpty() && m_menuPath != "/" && m_menuPath != "/NO_DBUSMENU") {
-        dbusmenu::popup(m_service, m_menuPath, pos, menuParent);
+        dbusmenu::popup(m_service, m_menuPath, pos, menuParent, anchor);
     } else {
         call("ContextMenu", {pos.x(), pos.y()});
     }
 }
 
-void SniItem::activate(const QPoint &pos, QWidget *menuParent)
+void SniItem::activate(const QPoint &pos, QWidget *menuParent, const MenuAnchor &anchor)
 {
     if (m_itemIsMenu) {
-        showMenu(pos, menuParent);
+        showMenu(pos, menuParent, anchor);
         return;
     }
     QPointer<QWidget> parent(menuParent);
-    call("Activate", {pos.x(), pos.y()}, [this, pos, parent](const QDBusMessage &reply) {
+    call("Activate", {pos.x(), pos.y()}, [this, pos, parent, anchor](const QDBusMessage &reply) {
         // No Activate (eg. libappindicator): its menu is what a click shows.
-        if (reply.type() == QDBusMessage::ErrorMessage && parent) showMenu(pos, parent);
+        if (reply.type() == QDBusMessage::ErrorMessage && parent) showMenu(pos, parent, anchor);
     });
 }
 
@@ -270,9 +271,9 @@ void SniItem::secondaryActivate(const QPoint &pos)
     call("SecondaryActivate", {pos.x(), pos.y()});
 }
 
-void SniItem::contextMenu(const QPoint &pos, QWidget *menuParent)
+void SniItem::contextMenu(const QPoint &pos, QWidget *menuParent, const MenuAnchor &anchor)
 {
-    showMenu(pos, menuParent);
+    showMenu(pos, menuParent, anchor);
 }
 
 void SniItem::scroll(int delta, Qt::Orientation orientation)
@@ -466,7 +467,8 @@ void build(QMenu *menu, const Node &node, const QString &service, const QString 
 }
 }  // namespace
 
-void popup(const QString &service, const QString &path, const QPoint &pos, QWidget *parent)
+void popup(const QString &service, const QString &path, const QPoint &pos, QWidget *parent,
+           const MenuAnchor &anchor)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
     QDBusMessage about = QDBusMessage::createMethodCall(service, path, kMenuIface, "AboutToShow");
@@ -478,7 +480,7 @@ void popup(const QString &service, const QString &path, const QPoint &pos, QWidg
     auto *w = new QDBusPendingCallWatcher(bus.asyncCall(get), parent);
     QPointer<QWidget> p(parent);
     QObject::connect(w, &QDBusPendingCallWatcher::finished, w,
-                     [service, path, pos, p](QDBusPendingCallWatcher *w) {
+                     [service, path, pos, p, anchor](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         const QDBusMessage reply = w->reply();
         if (!p || reply.type() != QDBusMessage::ReplyMessage || reply.arguments().size() < 2) {
@@ -498,6 +500,16 @@ void popup(const QString &service, const QString &path, const QPoint &pos, QWidg
             }
             fprintf(stderr, "tray test: menu %s\n", qPrintable(labels.join(" | ")));
             if (!menu->actions().isEmpty()) menu->actions().first()->trigger();
+        }
+        if (anchor.isValid()) {
+            // xdg-positioner hints (Qt Wayland): Beside the tile, away from
+            // the screen edge; slide or flip if it still doesn't fit.
+            menu->winId();
+            QWindow *w = menu->windowHandle();
+            w->setProperty("_q_waylandPopupAnchorRect", anchor.rect);
+            w->setProperty("_q_waylandPopupAnchor", QVariant::fromValue(anchor.anchor));
+            w->setProperty("_q_waylandPopupGravity", QVariant::fromValue(anchor.gravity));
+            w->setProperty("_q_waylandPopupConstraintAdjustment", 1u | 2u | 4u | 8u);
         }
         menu->popup(pos);
     });

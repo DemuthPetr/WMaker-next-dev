@@ -9,8 +9,19 @@
 #include <QList>
 #include <QObject>
 #include <QPoint>
+#include <QRect>
 #include <QSet>
 #include <QStringList>
+
+// Where a menu opens: Beside `rect` (the clicked tile, in the parent window),
+// on its `anchor` side, growing towards `gravity`; the compositor may still
+// slide or flip it to stay on screen. Without it, the menu opens at the pointer.
+struct MenuAnchor {
+    QRect rect;
+    Qt::Edges anchor;
+    Qt::Edges gravity;
+    bool isValid() const { return rect.isValid(); }
+};
 
 class QDBusServiceWatcher;
 class QMenu;
@@ -63,9 +74,9 @@ public:
     QIcon icon() const;
     bool loaded() const { return m_loaded; }
 
-    void activate(const QPoint &pos, QWidget *menuParent);           // left click
+    void activate(const QPoint &pos, QWidget *menuParent, const MenuAnchor &anchor = {});
     void secondaryActivate(const QPoint &pos);                        // middle click
-    void contextMenu(const QPoint &pos, QWidget *menuParent);         // right click
+    void contextMenu(const QPoint &pos, QWidget *menuParent, const MenuAnchor &anchor = {});
     void scroll(int delta, Qt::Orientation orientation);
 
 Q_SIGNALS:
@@ -78,7 +89,7 @@ private:
     void refresh();
     void call(const QString &method, const QVariantList &args,
               std::function<void(const QDBusMessage &)> onReply = {});
-    void showMenu(const QPoint &pos, QWidget *menuParent);
+    void showMenu(const QPoint &pos, QWidget *menuParent, const MenuAnchor &anchor);
 
     QString m_service, m_path;
     bool m_loaded = false, m_refreshPending = false;
@@ -116,5 +127,6 @@ private:
 
 // com.canonical.dbusmenu: an app's tray menu, shown as a QMenu.
 namespace dbusmenu {
-void popup(const QString &service, const QString &path, const QPoint &pos, QWidget *parent);
+void popup(const QString &service, const QString &path, const QPoint &pos, QWidget *parent,
+           const MenuAnchor &anchor = {});
 }

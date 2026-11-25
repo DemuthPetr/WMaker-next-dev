@@ -13,6 +13,7 @@ class QFileSystemWatcher;
 class QTimer;
 class SniHost;
 class SniItem;
+struct MenuAnchor;
 
 struct TrayConfig {
     bool enabled = true;
@@ -53,6 +54,8 @@ private:
     QRect tileRect(int index, int count) const;
     QSize layoutSize(int count) const;
     SniItem *itemAt(const QPoint &pos) const;
+    int indexAt(const QPoint &pos) const;
+    struct MenuAnchor menuAnchor(int index) const;
 
     TrayConfig m_config;
     SniHost *m_host;

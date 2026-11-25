@@ -182,8 +182,8 @@ void TrayWindow::relayout()
             QTimer::singleShot(delay, this, [this, what] {
                 if (m_shown.isEmpty()) return;
                 const QPoint at = mapToGlobal(tileRect(0, m_shown.size()).center());
-                if (what == "activate") m_shown.first()->activate(at, this);
-                if (what == "menu") m_shown.first()->contextMenu(at, this);
+                if (what == "activate") m_shown.first()->activate(at, this, menuAnchor(0));
+                if (what == "menu") m_shown.first()->contextMenu(at, this, menuAnchor(0));
             });
             delay += 1200;
         }
@@ -217,12 +217,39 @@ QRect TrayWindow::tileRect(int index, int count) const
     return horizontal ? QRect(along * s, across * s, s, s) : QRect(across * s, along * s, s, s);
 }
 
-SniItem *TrayWindow::itemAt(const QPoint &pos) const
+int TrayWindow::indexAt(const QPoint &pos) const
 {
     for (int i = 0; i < m_shown.size(); ++i) {
-        if (tileRect(i, m_shown.size()).contains(pos)) return m_shown.at(i);
+        if (tileRect(i, m_shown.size()).contains(pos)) return i;
     }
-    return nullptr;
+    return -1;
+}
+
+SniItem *TrayWindow::itemAt(const QPoint &pos) const
+{
+    const int i = indexAt(pos);
+    return i < 0 ? nullptr : m_shown.at(i);
+}
+
+MenuAnchor TrayWindow::menuAnchor(int index) const
+{
+    // Menus open away from the screen edge, lined up with the tile.
+    MenuAnchor a;
+    a.rect = tileRect(index, m_shown.size());
+    if (m_config.edge == "BOTTOM") {
+        a.anchor = Qt::TopEdge | Qt::LeftEdge;
+        a.gravity = Qt::TopEdge | Qt::RightEdge;
+    } else if (m_config.edge == "TOP") {
+        a.anchor = Qt::BottomEdge | Qt::LeftEdge;
+        a.gravity = Qt::BottomEdge | Qt::RightEdge;
+    } else if (m_config.edge == "LEFT") {
+        a.anchor = Qt::RightEdge | Qt::TopEdge;
+        a.gravity = Qt::RightEdge | Qt::BottomEdge;
+    } else {
+        a.anchor = Qt::LeftEdge | Qt::TopEdge;
+        a.gravity = Qt::LeftEdge | Qt::BottomEdge;
+    }
+    return a;
 }
 
 void TrayWindow::paintEvent(QPaintEvent *)
@@ -272,13 +299,14 @@ void TrayWindow::paintEvent(QPaintEvent *)
 
 void TrayWindow::mouseReleaseEvent(QMouseEvent *event)
 {
-    SniItem *item = itemAt(event->position().toPoint());
-    if (!item) return;
+    const int index = indexAt(event->position().toPoint());
+    if (index < 0) return;
+    SniItem *item = m_shown.at(index);
     const QPoint global = event->globalPosition().toPoint();
     switch (event->button()) {
-    case Qt::LeftButton: item->activate(global, this); break;
+    case Qt::LeftButton: item->activate(global, this, menuAnchor(index)); break;
     case Qt::MiddleButton: item->secondaryActivate(global); break;
-    case Qt::RightButton: item->contextMenu(global, this); break;
+    case Qt::RightButton: item->contextMenu(global, this, menuAnchor(index)); break;
     default: break;
     }
 }
