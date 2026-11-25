@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
 """wmaker-next-settings: WMaker-Next preferences, in the spirit of Window Maker's WPrefs.
 
-Dock (launchers, lines, order, size), panel bar and notifications, window effects, the
-Alt+Tab switcher, autostart apps and the generated root menu.
+Dock (launchers, lines, order, size), placement of the dock, clip and mini-windows, panel bar
+and notifications, window effects, themes, the Alt+Tab switcher, autostart apps and the
+generated root menu. Saving applies the changes to the running wlmaker (SIGHUP).
 
 GUI (PyQt6) by default. Headless helpers:
   wmaker-next-settings --import-plasma-dock   replace the dock launchers with Plasma's panel launchers
   wmaker-next-settings --generate-menu        write RootMenu.plist with an Applications menu by category
+  wmaker-next-settings --theme NAME|FILE      use a theme ("Default" for the built-in one) and apply it
+  wmaker-next-settings --import-theme FILE    convert a Window Maker theme (.style, .themed, tarball)
+  wmaker-next-settings --apply                make the running wlmaker re-read its configuration
 """
 import os
 import re
+import shlex
 import shutil
+import signal
+import tarfile
 import time
 import subprocess
 import sys
@@ -23,6 +30,8 @@ STATE_FILE = os.path.join(CONFIG_DIR, "State.plist")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "Config.plist")
 PANEL_INI = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wmaker-next", "panel.ini")
 ROOT_MENU_FILE = os.path.join(CONFIG_DIR, "RootMenu.plist")
+THEMES_DIR = os.path.join(DATA_HOME, "wlmaker", "Themes")   # Imported themes go here, too.
+SETTINGS_BIN = os.path.join(HOME, ".local", "bin", "wmaker-next-settings")
 AUTOSTART_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "autostart")
 PLASMA_APPLETS = os.path.join(HOME, ".config", "plasma-org.kde.plasma.desktop-appletsrc")
 DEFAULT_STATE = os.path.join(HOME, "Projekty", "wlmaker", "etc", "State.plist")
@@ -44,6 +53,9 @@ def plist_loads(text):
         while pos < n:
             if text[pos].isspace():
                 pos += 1
+            elif text.startswith("/*", pos):
+                end = text.find("*/", pos + 2)
+                pos = n if end < 0 else end + 2
             elif text.startswith("//", pos):
                 end = text.find("\n", pos)
                 pos = n if end < 0 else end + 1
@@ -98,7 +110,7 @@ def plist_loads(text):
                 pos += 1
             pos += 1
             return "".join(out)
-        m = re.compile(r"[a-zA-Z0-9_.$]+").match(text, pos)
+        m = re.compile(r"[a-zA-Z0-9_.$+\-/:#]+").match(text, pos)
         if not m:
             raise PlistError("unexpected %r at %d" % (c, pos))
         pos = m.end()
@@ -281,7 +293,48 @@ def save_dock(launchers, options=None):
         else:
             dock[key] = str(value)
     dock["Launchers"] = launchers
-    write_atomic(STATE_FILE, "// Written by wmaker-next-settings. Restart wlmaker to apply.\n" + plist_dumps(state) + "\n")
+    write_state(state)
+
+
+def write_state(state):
+    write_atomic(STATE_FILE, "// Written by wmaker-next-settings.\n" + plist_dumps(state) + "\n")
+
+
+# Panes placed along a screen edge: (State.plist key, label, default edge, default anchor).
+PANES = (("Dock", "Dock (launchers)", "RIGHT", "TOP"),
+         ("Clip", "Clip (workspaces)", "BOTTOM", "RIGHT"),
+         ("IconArea", "Mini-windows (minimized)", "BOTTOM", "LEFT"))
+EDGES = ("LEFT", "RIGHT", "TOP", "BOTTOM")
+
+
+def directions(edge):
+    """(anchor, label) pairs valid along `edge`: tiles fill from the anchor."""
+    if edge in ("LEFT", "RIGHT"):
+        return (("TOP", "Downward, from the top"), ("BOTTOM", "Upward, from the bottom"))
+    return (("LEFT", "Rightward, from the left"), ("RIGHT", "Leftward, from the right"))
+
+
+def pane_positions():
+    state = load_state()
+    out = {}
+    for key, _, edge, anchor in PANES:
+        d = state.get(key, {})
+        e = d.get("Edge", edge) if d.get("Edge", edge) in EDGES else edge
+        a = d.get("Anchor", anchor)
+        if a not in [x for x, _ in directions(e)]:
+            a = directions(e)[0][0]
+        out[key] = (e, a)
+    return out
+
+
+def save_pane_positions(positions):
+    """positions: {key: (edge, anchor)}."""
+    state = load_state()
+    for key, (edge, anchor) in positions.items():
+        d = state.setdefault(key, {})
+        d["Edge"] = edge
+        d["Anchor"] = anchor
+    write_state(state)
 
 
 def dock_options():
@@ -392,7 +445,11 @@ def generate_menu(apps=None):
              ["Go To Next", "WorkspaceNext"]],
             ["Lock", "LockScreen"],
             ["Exit", "Quit"]]
-    write_atomic(ROOT_MENU_FILE, "// Written by wmaker-next-settings (Menu). Restart wlmaker to apply.\n"
+    themes = ["Themes", ["Default", "ShellExecute", "%s --theme Default" % shlex.quote(SETTINGS_BIN)]]
+    themes += [[name, "ShellExecute", "%s --theme %s" % (shlex.quote(SETTINGS_BIN), shlex.quote(path))]
+               for name, path in available_themes() if name != "Default"]
+    menu.insert(-2, themes)
+    write_atomic(ROOT_MENU_FILE, "// Written by wmaker-next-settings (Menu).\n"
                  + plist_dumps(menu) + "\n")
     return sum(len(g) for g in groups.values())
 
@@ -500,13 +557,294 @@ def save_effects(effects):
     return True
 
 
+# == Themes =================================================================
+
+def theme_dirs():
+    return [THEMES_DIR] + [os.path.join(d, "wlmaker", "Themes") for d in
+                           os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if d]
+
+
+def theme_name(path):
+    try:
+        with open(path) as f:
+            name = plist_loads(f.read()).get("Name")
+        if name:
+            return re.sub(r"\s+[Tt]heme$", "", str(name))
+    except (OSError, PlistError, AttributeError, IndexError):
+        pass
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+def available_themes():
+    """[(name, path)]: Default first, then by name. A user's theme hides a same-named system one."""
+    seen, out = set(), []
+    for d in theme_dirs():
+        if not os.path.isdir(d):
+            continue
+        for f in sorted(os.listdir(d)):
+            if f.endswith(".plist") and f not in seen:
+                seen.add(f)
+                out.append((theme_name(os.path.join(d, f)), os.path.join(d, f)))
+    out.sort(key=lambda t: (t[0] != "Default", t[0].lower()))
+    return out
+
+
+def current_theme():
+    m = re.search(r'^[ \t]*ThemeFile\s*=\s*"?([^";\n]*)"?\s*;', config_text(), re.M)
+    return m.group(1) if m else None
+
+
+def save_theme(path):
+    """Sets Config.plist's ThemeFile; None for the built-in default theme."""
+    text = config_text()
+    if not text.strip():
+        raise RuntimeError("No %s to write the theme into." % CONFIG_FILE)
+    text = re.sub(r'^[ \t]*ThemeFile\s*=.*;[ \t]*\n', "", text, flags=re.M)
+    if path:
+        i = text.index("{")
+        text = text[:i + 1] + '\n    ThemeFile = %s;' % _plist_str(path) + text[i + 1:]
+    plist_loads(text)  # Refuse to write something wlmaker can't read.
+    write_atomic(CONFIG_FILE, text)
+
+
+def _wlmaker_pids():
+    uid, out = os.getuid(), []
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            with open("/proc/%s/comm" % pid) as f:
+                if f.read().strip() != "wlmaker":
+                    continue
+            if os.stat("/proc/" + pid).st_uid == uid:
+                out.append(int(pid))
+        except OSError:
+            continue
+    return out
+
+
+def _handles_sighup(pid):
+    """A wlmaker that reloads on SIGHUP has it blocked (signalfd); older ones would die from it."""
+    try:
+        with open("/proc/%d/status" % pid) as f:
+            for line in f:
+                if line.startswith("SigBlk:"):
+                    return bool(int(line.split()[1], 16) & (1 << (signal.SIGHUP - 1)))
+    except OSError:
+        pass
+    return False
+
+
+def apply_live():
+    """Makes running wlmakers re-read configuration and state. Returns (applied, too_old)."""
+    applied = too_old = 0
+    for pid in _wlmaker_pids():
+        if _handles_sighup(pid):
+            os.kill(pid, signal.SIGHUP)
+            applied += 1
+        else:
+            too_old += 1
+    return applied, too_old
+
+
+def apply_message():
+    applied, too_old = apply_live()
+    if too_old and not applied:
+        return "Saved. The running wlmaker predates live reload: log out and in once to apply."
+    if not applied:
+        return "Saved. (wlmaker isn't running; applies at the next login.)"
+    return "Saved and applied."
+
+
+# -- Window Maker themes ------------------------------------------------------
+# A WM theme is a "style" plist (in Foo.themed/, or Foo.style), using textures
+# like (solid, black), (hgradient, c1, c2), (tpixmap, file, color). Converted to
+# a wlmaker theme: Based on the Default theme, with WM's colors and fonts.
+
+def _wm_color(v):
+    from PyQt6.QtGui import QColor
+    if not isinstance(v, str):
+        return None
+    v = v.strip()
+    m = re.fullmatch(r"rgb:([0-9a-fA-F]{1,4})/([0-9a-fA-F]{1,4})/([0-9a-fA-F]{1,4})", v)
+    if m:
+        r, g, b = (int(x, 16) * 255 // (16 ** len(x) - 1) for x in m.groups())
+        return "argb32:ff%02x%02x%02x" % (r, g, b)
+    m = re.fullmatch(r"gr[ae]y(\d{1,3})", v, re.I)
+    if m:
+        x = round(min(int(m.group(1)), 100) * 2.55)
+        return "argb32:ff%02x%02x%02x" % (x, x, x)
+    c = QColor(re.sub(r"\s+", "", v).lower())
+    if not c.isValid():
+        return None
+    return "argb32:ff%02x%02x%02x" % (c.red(), c.green(), c.blue())
+
+
+def _wm_texture_colors(tex):
+    """(kind, [colors]) of a WM texture: kind solid, h, v or d."""
+    if isinstance(tex, str):
+        tex = [tex]
+    if not isinstance(tex, list) or not tex:
+        return None, []
+    t = str(tex[0]).lower()
+    args = [_wm_color(x) for x in tex[1:]]
+    if t == "solid":
+        return "solid", [c for c in args[:1] if c]
+    if t.endswith("pixmap"):            # (tpixmap, file, color): the color only.
+        return "solid", [c for c in args[1:2] if c]
+    if t.startswith("t") and t.endswith("gradient"):   # (thgradient, file, opacity, c1, c2)
+        return t[1], [c for c in args[2:] if c]
+    if t == "igradient":                # (igradient, c1, c2, t1, t2, c3, c4)
+        return "v", [c for c in (args[0], args[1]) if c]
+    if t.endswith("gradient"):          # [m]{h,v,d}gradient, c1, c2, ...
+        return t[-9], [c for c in args if c]
+    return None, []
+
+
+def _wm_fill(tex):
+    kind, colors = _wm_texture_colors(tex)
+    if not colors:
+        return None
+    if kind == "solid" or len(colors) == 1:
+        return {"Color": colors[0], "Type": "SOLID"}
+    return {"From": colors[0], "To": colors[-1],
+            "Type": {"h": "HGRADIENT", "v": "VGRADIENT"}.get(kind, "DGRADIENT")}
+
+
+def _wm_font(spec, default):
+    """Fontconfig ("Sans:bold:pixelsize=12") or XLFD ("-*-helvetica-bold-r-*-*-12-*") font."""
+    if not isinstance(spec, str) or not spec.strip():
+        return default
+    font = dict(default)
+    spec = spec.split(",")[0].strip()
+    if spec.startswith("-"):
+        f = spec.split("-")
+        if len(f) > 3 and f[2] not in ("*", ""):
+            font["Face"] = f[2].title()
+        if len(f) > 3:
+            font["Weight"] = "Bold" if f[3].lower() in ("bold", "demibold", "black") else "Normal"
+        if len(f) > 7 and f[7].isdigit() and int(f[7]) > 0:
+            font["Size"] = str(min(max(int(f[7]), 8), 24))
+        return font
+    parts = spec.split(":")
+    face = re.sub(r"-\d+(\.\d+)?$", "", parts[0]).strip()
+    if face:
+        font["Face"] = face
+    font["Weight"] = "Normal"
+    for p in parts[1:]:
+        k, _, v = p.partition("=")
+        k, v = k.strip().lower(), v.strip().lower()
+        if k == "bold" or (k == "weight" and (v == "bold" or (v.isdigit() and int(v) >= 180))):
+            font["Weight"] = "Bold"
+        elif k == "pixelsize" and re.fullmatch(r"\d+(\.\d+)?", v):
+            font["Size"] = str(min(max(round(float(v)), 8), 24))
+        elif k == "size" and re.fullmatch(r"\d+(\.\d+)?", v):
+            font["Size"] = str(min(max(round(float(v) * 4 / 3), 8), 24))
+    m = re.search(r"-(\d+(\.\d+)?)$", parts[0])
+    if m:
+        font["Size"] = str(min(max(round(float(m.group(1)) * 4 / 3), 8), 24))
+    return font
+
+
+def _default_theme():
+    for name, path in available_themes():
+        if os.path.basename(path) == "Default.plist":
+            with open(path) as f:
+                return plist_loads(f.read())
+    with open(os.path.join(HOME, "Projekty", "wlmaker", "share", "Themes", "Default.plist")) as f:
+        return plist_loads(f.read())
+
+
+def convert_wm_style(style, name):
+    """wlmaker theme (dict) from a Window Maker style (dict)."""
+    t = _default_theme()
+    t["Name"] = name
+    win, tb = t["Window"], t["Window"]["TitleBar"]
+    item = t["Menu"]["Item"]
+
+    def put(d, key, value):
+        if value is not None:
+            d[key] = value
+
+    bg = _wm_texture_colors(style.get("WorkspaceBack"))[1]
+    put(t, "BackgroundColor", bg[0] if bg else None)
+    put(tb, "FocussedFill", _wm_fill(style.get("FTitleBack")))
+    put(tb, "FocussedTextColor", _wm_color(style.get("FTitleColor")))
+    put(tb, "BlurredFill", _wm_fill(style.get("UTitleBack")))
+    put(tb, "BlurredTextColor", _wm_color(style.get("UTitleColor")))
+    tb["Font"] = _wm_font(style.get("WindowTitleFont"), tb["Font"])
+    put(win["ResizeBar"], "Fill", _wm_fill(style.get("ResizebarBack")))
+    border = _wm_color(style.get("FrameBorderColor"))
+    if border:
+        win["Border"]["Color"] = win["Margin"]["Color"] = border
+        tb["Margin"]["Color"] = border
+    put(item, "Fill", _wm_fill(style.get("MenuTextBack")))
+    hl = _wm_color(style.get("HighlightColor"))
+    put(item, "HighlightedFill", {"Color": hl, "Type": "SOLID"} if hl else None)
+    put(item, "EnabledTextColor", _wm_color(style.get("MenuTextColor")))
+    put(item, "HighlightedTextColor", _wm_color(style.get("HighlightTextColor")))
+    put(item, "DisabledTextColor", _wm_color(style.get("MenuDisabledColor")))
+    item["Font"] = _wm_font(style.get("MenuTextFont"), item["Font"])
+    put(t["Tile"], "Fill", _wm_fill(style.get("IconBack")))
+    put(t["Clip"], "TextColor", _wm_color(style.get("ClipTitleColor")))
+    t["Clip"]["Font"] = _wm_font(style.get("ClipTitleFont"), t["Clip"]["Font"])
+    return t
+
+
+def read_wm_style(path):
+    """(style dict, name) from a .style file, a .themed dir (or its style file), or a tarball."""
+    def name_of(p):
+        base = os.path.basename(p.rstrip("/"))
+        if base == "style":
+            base = os.path.basename(os.path.dirname(p.rstrip("/")))
+        return re.sub(r"\.(themed|style|theme)$", "", base) or "Imported"
+
+    if os.path.isdir(path):
+        return read_wm_style(os.path.join(path, "style"))
+    if tarfile.is_tarfile(path):
+        with tarfile.open(path) as tar:
+            members = [m for m in tar.getmembers() if m.isfile() and (
+                m.name.endswith(".themed/style") or m.name.endswith(".style"))]
+            if not members:
+                raise RuntimeError("No Window Maker style found in %s." % path)
+            m = members[0]
+            text = tar.extractfile(m).read().decode("utf-8", "replace")
+            return plist_loads(text), name_of(m.name)
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return plist_loads(f.read()), name_of(path)
+
+
+def import_wm_theme(path):
+    """Converts a Window Maker theme into THEMES_DIR. Returns the new theme's path."""
+    style, name = read_wm_style(path)
+    if not isinstance(style, dict):
+        raise RuntimeError("%s is not a Window Maker style." % path)
+    theme = convert_wm_style(style, name)
+    dest = os.path.join(THEMES_DIR, re.sub(r"[^A-Za-z0-9_.+-]", "_", name) + ".plist")
+    write_atomic(dest, "// Converted from Window Maker theme %s by wmaker-next-settings.\n" % path
+                 + plist_dumps(theme) + "\n")
+    return dest
+
+
+def resolve_theme(arg):
+    if arg.lower() == "default":
+        return None
+    if os.path.isfile(arg):
+        return os.path.abspath(arg)
+    for name, path in available_themes():
+        if arg.lower() in (name.lower(), os.path.splitext(os.path.basename(path))[0].lower()):
+            return path
+    raise RuntimeError("No theme %r. Themes: %s" % (arg, ", ".join(n for n, _ in available_themes())))
+
+
 # == GUI ====================================================================
 
 def run_gui():
     from PyQt6.QtCore import QSettings, QSize, Qt
-    from PyQt6.QtGui import QColor, QFont, QIcon, QPalette
+    from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPixmap
     from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog,
-                                 QDialogButtonBox, QDoubleSpinBox, QFormLayout, QFrame, QGroupBox,
+                                 QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
+                                 QGroupBox,
                                  QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                  QMessageBox, QPushButton, QSpinBox, QStackedWidget, QToolButton,
                                  QVBoxLayout, QWidget)
@@ -675,6 +1013,44 @@ def run_gui():
                    "TileSize": tile.value() or None})
     sections.append(("Dock", ("applications-other", "preferences-desktop-icons"), dock, save_dock_section))
 
+    # -- Placement: dock, clip, mini-windows ------------------------------------
+    placement = QWidget()
+    pll = QVBoxLayout(placement)
+    pll.addWidget(caption("Where each pane sits, and which way its icons run. With several "
+                          "lines (Dock section), lines stack away from the screen edge."))
+    positions = pane_positions()
+    pane_widgets = {}
+    for key, label, _, _ in PANES:
+        box = QGroupBox(label)
+        bf_ = QFormLayout(box)
+        edge_cb = QComboBox()
+        for e in EDGES:
+            edge_cb.addItem(e.title() + " edge", e)
+        dir_cb = QComboBox()
+
+        def fill_directions(_=None, edge_cb=edge_cb, dir_cb=dir_cb, keep=None):
+            want = keep or dir_cb.currentData()
+            dir_cb.clear()
+            for anchor, text in directions(edge_cb.currentData()):
+                dir_cb.addItem(text, anchor)
+            i = dir_cb.findData(want)
+            dir_cb.setCurrentIndex(max(i, 0))
+        edge_cb.setCurrentIndex(edge_cb.findData(positions[key][0]))
+        fill_directions(keep=positions[key][1])
+        edge_cb.currentIndexChanged.connect(fill_directions)
+        bf_.addRow("Position:", edge_cb)
+        bf_.addRow("Direction:", dir_cb)
+        pll.addWidget(box)
+        pane_widgets[key] = (edge_cb, dir_cb)
+    pll.addWidget(caption("The top bar (clock, taskbar, app menu) is placed in the Panel section."))
+    pll.addStretch()
+
+    def save_placement():
+        save_pane_positions({k: (e.currentData(), d.currentData())
+                             for k, (e, d) in pane_widgets.items()})
+    sections.append(("Placement", ("transform-move", "preferences-desktop-display"),
+                     placement, save_placement))
+
     # -- Panel --------------------------------------------------------------
     ini = QSettings(PANEL_INI, QSettings.Format.IniFormat)
     panel = QWidget()
@@ -783,7 +1159,6 @@ def run_gui():
     af.addRow("Duration:", duration)
     el.addWidget(look_box)
     el.addWidget(anim_box)
-    el.addWidget(caption("Applies after restarting wlmaker (log out and in)."))
     el.addStretch()
 
     def save_effects_section():
@@ -795,6 +1170,84 @@ def run_gui():
             raise RuntimeError("No %s to update." % CONFIG_FILE)
     sections.append(("Effects", ("preferences-desktop-effects", "preferences-desktop-theme"),
                      effects, save_effects_section))
+
+    # -- Themes ---------------------------------------------------------------
+    themes_page = QWidget()
+    thl = QVBoxLayout(themes_page)
+    thl.addWidget(caption("Window Maker-style themes: title bars, menus, tiles, background. "
+                          "Import classic Window Maker themes (.style, Foo.themed/style or a "
+                          "theme tarball); their colors, gradients and fonts are converted."))
+    theme_list = QListWidget()
+    theme_list.setIconSize(QSize(96, 32))
+
+    def swatch(path):
+        """Focused title bar, menu item, highlight and tile colors of a theme."""
+        pm = QPixmap(96, 32)
+        pm.fill(QColor("#777777"))
+        try:
+            with open(path) as f:
+                t = plist_loads(f.read())
+        except (OSError, PlistError):
+            return QIcon(pm)
+
+        def col(fill):
+            if isinstance(fill, dict):
+                fill = fill.get("Color") or fill.get("From")
+            if isinstance(fill, str) and fill.startswith("argb32:"):
+                return QColor("#" + fill[9:15])
+            return QColor("#777777")
+        win = t.get("Window", {}).get("TitleBar", {})
+        item = t.get("Menu", {}).get("Item", {})
+        p = QPainter(pm)
+        p.fillRect(0, 0, 96, 32, col(t.get("BackgroundColor")))
+        p.fillRect(2, 2, 60, 12, col(win.get("FocussedFill")))
+        p.setPen(col(win.get("FocussedTextColor")))
+        p.drawText(5, 12, "Title")
+        p.fillRect(2, 16, 60, 7, col(item.get("Fill")))
+        p.fillRect(2, 23, 60, 7, col(item.get("HighlightedFill")))
+        p.fillRect(66, 2, 28, 28, col(t.get("Tile", {}).get("Fill")))
+        p.end()
+        return QIcon(pm)
+
+    def fill_themes(select=None):
+        select = select if select is not None else (theme_list.currentItem().data(Qt.ItemDataRole.UserRole)
+                                                    if theme_list.currentItem() else current_theme())
+        theme_list.clear()
+        for name, path in available_themes():
+            it = QListWidgetItem(swatch(path), name)
+            # The built-in default is "no ThemeFile".
+            it.setData(Qt.ItemDataRole.UserRole, None if os.path.basename(path) == "Default.plist"
+                       and name == "Default" else path)
+            it.setToolTip(path)
+            theme_list.addItem(it)
+            if it.data(Qt.ItemDataRole.UserRole) == select:
+                theme_list.setCurrentItem(it)
+        if theme_list.currentItem() is None and theme_list.count():
+            theme_list.setCurrentRow(0)
+    fill_themes(current_theme())
+    thl.addWidget(theme_list, 1)
+
+    def import_theme():
+        path, _ = QFileDialog.getOpenFileName(
+            themes_page, "Import Window Maker theme", HOME,
+            "Window Maker themes (style *.style *.tar.gz *.tgz *.tar.bz2 *.tar.xz *.tar);;All files (*)")
+        if not path:
+            return
+        try:
+            fill_themes(import_wm_theme(path))
+        except Exception as e:
+            QMessageBox.warning(themes_page, "Import theme", "Could not import %s:\n%s" % (path, e))
+    imp = QPushButton("Import Window Maker theme...")
+    imp.clicked.connect(import_theme)
+    thl.addWidget(imp, 0, Qt.AlignmentFlag.AlignLeft)
+
+    def save_themes_section():
+        it = theme_list.currentItem()
+        chosen = it.data(Qt.ItemDataRole.UserRole) if it else None
+        if chosen != current_theme():
+            save_theme(chosen)
+    sections.append(("Themes", ("preferences-desktop-theme", "preferences-desktop-color"),
+                     themes_page, save_themes_section))
 
     # -- Switcher (Alt+Tab) ---------------------------------------------------
     switcher = QWidget()
@@ -874,8 +1327,8 @@ def run_gui():
 
     def regen():
         count = generate_menu(all_apps())
-        QMessageBox.information(menu, "Root menu", "Wrote %d apps to %s.\nRestart wlmaker to apply."
-                                % (count, ROOT_MENU_FILE))
+        QMessageBox.information(menu, "Root menu", "Wrote %d apps to %s.\n%s"
+                                % (count, ROOT_MENU_FILE, apply_message()))
     gen.clicked.connect(regen)
     ml.addWidget(gen, 0, Qt.AlignmentFlag.AlignLeft)
     ml.addStretch()
@@ -939,14 +1392,13 @@ def run_gui():
                 fn()
             except Exception as e:  # Keep saving the other sections.
                 errors.append("%s: %s" % (name, e))
+        status.setText(apply_message())
         if errors:
             QMessageBox.warning(win, "WMaker-Next Settings", "\n".join(errors))
-        else:
-            QMessageBox.information(win, "WMaker-Next Settings",
-                                    "Saved. The panel restarted; dock and effects apply after "
-                                    "restarting wlmaker (log out and in).")
 
     buttons = QHBoxLayout()
+    status = QLabel()
+    buttons.addWidget(status)
     buttons.addStretch()
     save = QPushButton("Save")
     save.clicked.connect(save_all)
@@ -964,6 +1416,18 @@ def run_gui():
 
 def main():
     args = sys.argv[1:]
+    if "--theme" in args or "--import-theme" in args or "--apply" in args:
+        try:
+            if "--import-theme" in args:
+                path = import_wm_theme(args[args.index("--import-theme") + 1])
+                print("Imported theme -> %s" % path)
+            if "--theme" in args:
+                save_theme(resolve_theme(args[args.index("--theme") + 1]))
+            print(apply_message())
+        except (IndexError, OSError, PlistError, RuntimeError) as e:
+            print("wmaker-next-settings: %s" % e, file=sys.stderr)
+            return 1
+        return 0
     if "--import-plasma-dock" in args or "--generate-menu" in args:
         from PyQt6.QtWidgets import QApplication
         _app = QApplication(["wlmaker-settings", "-platform", "offscreen"])  # icon theme lookup needs a QGuiApplication
