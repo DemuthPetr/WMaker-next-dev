@@ -2,6 +2,7 @@
 #include "bar.h"
 #include "config.h"
 #include "notifications.h"
+#include "toplevels.h"
 
 #include <QApplication>
 #include <QDir>
@@ -47,9 +48,12 @@ int main(int argc, char **argv)
                              "not serving notifications.\n");
     }
 
+    // Window list for the taskbar; inactive if the compositor lacks it.
+    ToplevelManager toplevels;
+
     Bar *bar = nullptr;
     if (config.position == "top" || config.position == "bottom") {
-        bar = new Bar(config);
+        bar = new Bar(config, &toplevels);
         bar->show();
     }
     return app.exec();

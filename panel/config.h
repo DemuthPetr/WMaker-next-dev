@@ -11,6 +11,7 @@ struct PanelConfig {
     QString clockFormat = "ddd d. M.  HH:mm";
     bool showTaskbar = true;         // window buttons (needs foreign-toplevel)
     int taskbarButtonWidth = 180;
+    bool showDesktopButton = true;   // left of the taskbar
 
     // Notifications
     bool notifications = true;

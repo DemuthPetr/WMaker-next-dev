@@ -21,6 +21,7 @@ PanelConfig PanelConfig::load()
     c.clockFormat = s.value("ClockFormat", c.clockFormat).toString();
     c.showTaskbar = s.value("ShowTaskbar", c.showTaskbar).toBool();
     c.taskbarButtonWidth = qBound(60, s.value("TaskbarButtonWidth", c.taskbarButtonWidth).toInt(), 600);
+    c.showDesktopButton = s.value("ShowDesktopButton", c.showDesktopButton).toBool();
     s.endGroup();
     s.beginGroup("Notifications");
     c.notifications = s.value("Enabled", c.notifications).toBool();
@@ -49,6 +50,7 @@ void PanelConfig::save() const
     s.setValue("ClockFormat", clockFormat);
     s.setValue("ShowTaskbar", showTaskbar);
     s.setValue("TaskbarButtonWidth", taskbarButtonWidth);
+    s.setValue("ShowDesktopButton", showDesktopButton);
     s.endGroup();
     s.beginGroup("Notifications");
     s.setValue("Enabled", notifications);
