@@ -3,7 +3,9 @@
 
 Dock (launchers, lines, order, size), placement of the dock, clip and mini-windows, panel bar
 and notifications, window effects, themes, the Alt+Tab switcher, autostart apps and the
-generated root menu. Saving applies the changes to the running wlmaker (SIGHUP).
+generated root menu. Themes: installed ones, classic Window Maker imports, and a browser for
+Window Maker themes on opendesktop.org (download, preview, apply). Saving applies the changes
+to the running wlmaker (SIGHUP).
 
 GUI (PyQt6) by default. Headless helpers:
   wmaker-next-settings --import-plasma-dock   replace the dock launchers with Plasma's panel launchers
@@ -15,9 +17,13 @@ GUI (PyQt6) by default. Headless helpers:
 import os
 import re
 import shlex
+import hashlib
+import html
+import json
 import shutil
 import signal
 import tarfile
+import zipfile
 import time
 import subprocess
 import sys
@@ -801,26 +807,43 @@ def read_wm_style(path):
 
     if os.path.isdir(path):
         return read_wm_style(os.path.join(path, "style"))
+    if zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as z:
+            names = [n for n in z.namelist() if n.endswith(".themed/style") or n.endswith(".style")
+                     or os.path.basename(n) == "style"]
+            if not names:
+                raise RuntimeError("No Window Maker style found in %s." % path)
+            text = z.read(names[0])[:_STYLE_MAX].decode("utf-8", "replace")
+            return plist_loads(text), name_of(names[0])
     if tarfile.is_tarfile(path):
         with tarfile.open(path) as tar:
             members = [m for m in tar.getmembers() if m.isfile() and (
-                m.name.endswith(".themed/style") or m.name.endswith(".style"))]
+                m.name.endswith(".themed/style") or m.name.endswith(".style")
+                or os.path.basename(m.name) == "style")]
             if not members:
                 raise RuntimeError("No Window Maker style found in %s." % path)
             m = members[0]
-            text = tar.extractfile(m).read().decode("utf-8", "replace")
+            text = tar.extractfile(m).read(_STYLE_MAX).decode("utf-8", "replace")
             return plist_loads(text), name_of(m.name)
     with open(path, encoding="utf-8", errors="replace") as f:
-        return plist_loads(f.read()), name_of(path)
+        return plist_loads(f.read(_STYLE_MAX)), name_of(path)
 
 
-def import_wm_theme(path):
-    """Converts a Window Maker theme into THEMES_DIR. Returns the new theme's path."""
-    style, name = read_wm_style(path)
+_STYLE_MAX = 1 << 20   # A style is a few KB; don't read more from an archive member.
+
+
+def import_wm_theme(path, name=None, dest_dir=THEMES_DIR):
+    """Converts a Window Maker theme into `dest_dir`. Returns the new theme's path."""
+    try:
+        style, found_name = read_wm_style(path)
+    except (PlistError, IndexError, RecursionError, UnicodeError, tarfile.TarError,
+            zipfile.BadZipFile, EOFError, ValueError) as e:
+        raise RuntimeError("Not a Window Maker theme (%s)." % e)
+    name = name or found_name
     if not isinstance(style, dict):
         raise RuntimeError("%s is not a Window Maker style." % path)
     theme = convert_wm_style(style, name)
-    dest = os.path.join(THEMES_DIR, re.sub(r"[^A-Za-z0-9_.+-]", "_", name) + ".plist")
+    dest = os.path.join(dest_dir, re.sub(r"[^A-Za-z0-9_.+-]", "_", name) + ".plist")
     write_atomic(dest, "// Converted from Window Maker theme %s by wmaker-next-settings.\n" % path
                  + plist_dumps(theme) + "\n")
     return dest
@@ -837,17 +860,135 @@ def resolve_theme(arg):
     raise RuntimeError("No theme %r. Themes: %s" % (arg, ", ".join(n for n, _ in available_themes())))
 
 
+# == Theme store: Window Maker themes on opendesktop.org (OCS API) ===========
+
+STORE_API = os.environ.get("WMAKER_NEXT_STORE_API", "https://api.opendesktop.org/ocs/v1")
+STORE_CATEGORY = "144"     # "Window-Maker Themes"
+STORE_CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "wmaker-next", "store")
+STORE_MAX_DOWNLOAD = 64 << 20
+STORE_SORTS = (("Latest", "changed"), ("Top rated", "score"), ("Most downloaded", "downloads"),
+               ("Name", "name"))
+
+
+def store_list_url():
+    return "%s/content/data?categories=%s&sortmode=new&pagesize=100&page=0&format=json" % (
+        STORE_API, STORE_CATEGORY)
+
+
+def _plain(text):
+    text = re.sub(r"<br\s*/?>|</p>", "\n", text or "", flags=re.I)
+    return html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+
+
+def store_parse(data):
+    """Items of an OCS content/data reply (JSON bytes), as plain dicts."""
+    reply = json.loads(data)
+    if reply.get("status") != "ok":
+        raise RuntimeError(reply.get("message") or "The theme store replied with an error.")
+    items = []
+    for x in reply.get("data") or []:
+        files = []
+        for i in range(1, 20):
+            link = x.get("downloadlink%d" % i)
+            if not link:
+                continue
+            files.append({"name": x.get("downloadname%d" % i) or "theme",
+                          "link": link,
+                          "md5": x.get("downloadmd5sum%d" % i) or "",
+                          "version": x.get("download_version%d" % i) or "",
+                          "size_kb": int(x.get("downloadsize%d" % i) or 0)})
+        previews = []
+        for i in range(1, 20):
+            u = x.get("previewpic%d" % i)
+            if u and u not in previews:
+                previews.append(u)
+        items.append({"id": str(x.get("id")), "name": str(x.get("name") or "?"),
+                      "author": str(x.get("personid") or ""),
+                      "score": int(x.get("score") or 0),
+                      "downloads": int(x.get("downloads") or 0),
+                      "changed": str(x.get("changed") or ""),
+                      "version": str(x.get("version") or ""),
+                      "description": _plain(x.get("description") or x.get("summary")),
+                      "page": x.get("detailpage") or "",
+                      "previews": previews, "files": files})
+    return items
+
+
+def _store_dir(item):
+    return os.path.join(STORE_CACHE, re.sub(r"[^0-9A-Za-z]", "_", item["id"]))
+
+
+def store_downloaded(item):
+    """meta of the downloaded file of `item` ({file, md5, version, name}), or None."""
+    try:
+        with open(os.path.join(_store_dir(item), "meta.json")) as f:
+            meta = json.load(f)
+        if os.path.isfile(os.path.join(_store_dir(item), meta["file"])):
+            return meta
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def store_is_current(item, f):
+    """Whether file `f` of `item` is downloaded already, in this very version."""
+    meta = store_downloaded(item)
+    if not meta or meta.get("name") != f["name"]:
+        return False
+    if f["md5"]:
+        return meta.get("md5") == f["md5"]
+    return meta.get("version") == f["version"] and meta.get("changed") == item["changed"]
+
+
+def store_save(item, f, data):
+    """Stores downloaded `data` of file `f`. Verifies the md5 when the store gives one."""
+    if f["md5"] and hashlib.md5(data).hexdigest() != f["md5"].lower():
+        raise RuntimeError("Download of %s is corrupt (checksum mismatch)." % f["name"])
+    d = _store_dir(item)
+    os.makedirs(d, exist_ok=True)
+    fname = "download"   # Fixed name: never a path from the store.
+    with open(os.path.join(d, fname + ".tmp"), "wb") as out:
+        out.write(data)
+    os.replace(os.path.join(d, fname + ".tmp"), os.path.join(d, fname))
+    write_atomic(os.path.join(d, "meta.json"), json.dumps({
+        "file": fname, "name": f["name"], "md5": f["md5"], "version": f["version"],
+        "changed": item["changed"], "title": item["name"]}))
+
+
+def _store_theme_name(item):
+    return re.sub(r"\.themed$", "", item["name"].strip(), flags=re.I) or "Imported"
+
+
+def store_preview_theme(item):
+    """Converts the downloaded theme into the cache, for trying it. Returns its path."""
+    meta = store_downloaded(item)
+    if not meta:
+        raise RuntimeError("Not downloaded.")
+    return import_wm_theme(os.path.join(_store_dir(item), meta["file"]),
+                           name=_store_theme_name(item), dest_dir=_store_dir(item))
+
+
+def store_install_theme(item):
+    """Converts the downloaded theme into THEMES_DIR. Returns its path."""
+    meta = store_downloaded(item)
+    if not meta:
+        raise RuntimeError("Not downloaded.")
+    return import_wm_theme(os.path.join(_store_dir(item), meta["file"]), name=_store_theme_name(item))
+
+
 # == GUI ====================================================================
 
 def run_gui():
-    from PyQt6.QtCore import QSettings, QSize, Qt
-    from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPixmap
+    from PyQt6.QtCore import QSettings, QSize, Qt, QUrl
+    from PyQt6.QtGui import QColor, QDesktopServices, QFont, QIcon, QPainter, QPalette, QPixmap
+    from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
     from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog,
                                  QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
-                                 QGroupBox,
+                                 QGroupBox, QHeaderView,
                                  QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                                 QMessageBox, QPushButton, QSpinBox, QStackedWidget, QToolButton,
-                                 QVBoxLayout, QWidget)
+                                 QMessageBox, QPushButton, QSpinBox, QSplitter, QStackedWidget,
+                                 QTabWidget, QTextBrowser, QToolButton, QTreeWidget,
+                                 QTreeWidgetItem, QVBoxLayout, QWidget)
 
     app = QApplication(sys.argv)
     app.setApplicationName("wmaker-next-settings")
@@ -1172,8 +1313,9 @@ def run_gui():
                      effects, save_effects_section))
 
     # -- Themes ---------------------------------------------------------------
-    themes_page = QWidget()
-    thl = QVBoxLayout(themes_page)
+    themes_page = QTabWidget()
+    installed_tab = QWidget()
+    thl = QVBoxLayout(installed_tab)
     thl.addWidget(caption("Window Maker-style themes: title bars, menus, tiles, background. "
                           "Import classic Window Maker themes (.style, Foo.themed/style or a "
                           "theme tarball); their colors, gradients and fonts are converted."))
@@ -1241,7 +1383,343 @@ def run_gui():
     imp.clicked.connect(import_theme)
     thl.addWidget(imp, 0, Qt.AlignmentFlag.AlignLeft)
 
+    themes_page.addTab(installed_tab, "Installed")
+
+    # -- Themes: Get new themes from opendesktop.org --------------------------
+    nam = QNetworkAccessManager(app)
+    replies = set()   # Keeps pending replies alive.
+
+    def fetch(url, done):
+        """GET `url`; calls done(data, error)."""
+        req = QNetworkRequest(QUrl(url))
+        req.setRawHeader(b"User-Agent", b"wmaker-next-settings")
+        req.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
+                         QNetworkRequest.RedirectPolicy.NoLessSafeRedirectPolicy)
+        reply = nam.get(req)
+        replies.add(reply)
+
+        def progress(received, _total):
+            if received > STORE_MAX_DOWNLOAD:
+                reply.abort()
+
+        def finished():
+            replies.discard(reply)
+            ok = reply.error() == QNetworkReply.NetworkError.NoError
+            data = bytes(reply.readAll()) if ok else b""
+            err = None if ok else reply.errorString()
+            reply.deleteLater()
+            done(data, err)
+        reply.downloadProgress.connect(progress)
+        reply.finished.connect(finished)
+
+    browse = QWidget()
+    bl = QVBoxLayout(browse)
+    top = QHBoxLayout()
+    search = QLineEdit()
+    search.setPlaceholderText("Search themes by name, author or description")
+    search.setClearButtonEnabled(True)
+    sort = QComboBox()
+    for text, _ in STORE_SORTS:
+        sort.addItem(text)
+    reload_btn = QPushButton("Refresh")
+    top.addWidget(search, 1)
+    top.addWidget(QLabel("Sort:"))
+    top.addWidget(sort)
+    top.addWidget(reload_btn)
+    bl.addLayout(top)
+
+    split = QSplitter(Qt.Orientation.Horizontal)
+    tree = QTreeWidget()
+    tree.setHeaderLabels(["Name", "Author", "Rating", "Downloads", "Updated"])
+    tree.setRootIsDecorated(False)
+    tree.setAlternatingRowColors(True)
+    tree.header().setStretchLastSection(False)
+    tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+    for c in range(1, 5):
+        tree.header().setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
+    split.addWidget(tree)
+    detail = QWidget()
+    dl_ = QVBoxLayout(detail)
+    d_title = QLabel()
+    d_title.setWordWrap(True)
+    d_meta = QLabel()
+    shot = QLabel("Select a theme.")
+    shot.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    shot.setMinimumSize(360, 240)
+    shot.setFrameShape(QFrame.Shape.StyledPanel)
+    nav = QHBoxLayout()
+    prev_btn, next_btn = QPushButton("<"), QPushButton(">")
+    shot_count = QLabel()
+    nav.addStretch()
+    for w in (prev_btn, shot_count, next_btn):
+        nav.addWidget(w)
+    nav.addStretch()
+    desc = QTextBrowser()
+    desc.setMaximumHeight(90)
+    file_cb = QComboBox()
+    d_status = QLabel()
+    d_status.setWordWrap(True)
+    actions = QHBoxLayout()
+    dl_btn, pv_btn, rv_btn, ap_btn, page_btn = (QPushButton(t) for t in (
+        "Download", "Preview", "Revert", "Apply", "Web page"))
+    dl_btn.setToolTip("Download (again), even when this version is downloaded already.")
+    pv_btn.setToolTip("Try the theme on the desktop now. Downloads it first, if needed.")
+    rv_btn.setToolTip("Back to the theme you had before previewing.")
+    ap_btn.setToolTip("Install the theme and keep using it.")
+    for b in (dl_btn, pv_btn, rv_btn, ap_btn, page_btn):
+        actions.addWidget(b)
+    for w in (d_title, d_meta, shot):
+        dl_.addWidget(w, 1 if w is shot else 0)
+    dl_.addLayout(nav)
+    dl_.addWidget(desc)
+    file_row = QHBoxLayout()
+    file_row.addWidget(QLabel("File:"))
+    file_row.addWidget(file_cb, 1)
+    dl_.addLayout(file_row)
+    dl_.addWidget(d_status)
+    dl_.addLayout(actions)
+    split.addWidget(detail)
+    split.setSizes([330, 430])
+    bl.addWidget(split, 1)
+    themes_page.addTab(browse, "Get new themes")
+
+    store = {"items": [], "item": None, "shot": 0, "loaded": False, "busy": False}
+    preview_state = {}   # "original": the ThemeFile before previewing, while previewing.
+
+    def populate():
+        key = STORE_SORTS[sort.currentIndex()][1]
+        needle = search.text().strip().lower()
+        items = [x for x in store["items"] if not needle or needle in
+                 (x["name"] + " " + x["author"] + " " + x["description"]).lower()]
+        items.sort(key=lambda x: x[key].lower() if key == "name" else x[key],
+                   reverse=key != "name")
+        tree.clear()
+        for x in items:
+            row = QTreeWidgetItem([x["name"], x["author"], "%.1f" % (x["score"] / 10.0),
+                                   str(x["downloads"]), x["changed"][:10]])
+            row.setData(0, Qt.ItemDataRole.UserRole, x["id"])
+            if store_downloaded(x):
+                f = row.font(0)
+                f.setBold(True)
+                row.setFont(0, f)
+                row.setToolTip(0, "Downloaded")
+            tree.addTopLevelItem(row)
+
+    def load_store():
+        store["loaded"] = True
+        d_status.setText("Loading themes from opendesktop.org...")
+        reload_btn.setEnabled(False)
+
+        def done(data, err):
+            reload_btn.setEnabled(True)
+            if err:
+                d_status.setText("Could not load the theme list: %s" % err)
+                return
+            try:
+                store["items"] = store_parse(data)
+            except (ValueError, RuntimeError, TypeError, AttributeError) as e:
+                d_status.setText("Could not read the theme list: %s" % e)
+                return
+            d_status.setText("%d themes." % len(store["items"]))
+            populate()
+        fetch(store_list_url(), done)
+
+    def current_file():
+        x = store["item"]
+        if not x or not x["files"]:
+            return None
+        return x["files"][max(file_cb.currentIndex(), 0)]
+
+    def update_status(text=None):
+        x, f = store["item"], current_file()
+        busy = store["busy"]
+        for b in (dl_btn, pv_btn, ap_btn):
+            b.setEnabled(bool(f) and not busy)
+        rv_btn.setEnabled("original" in preview_state and not busy)
+        if text is not None:
+            d_status.setText(text)
+        elif not x:
+            d_status.setText("")
+        elif not f:
+            d_status.setText("This theme has no file to download.")
+        elif store_is_current(x, f):
+            d_status.setText("Downloaded%s." % (" (version %s)" % f["version"] if f["version"] else ""))
+        elif store_downloaded(x):
+            d_status.setText("An older or different version is downloaded; Preview and Apply "
+                             "download this one first.")
+        else:
+            d_status.setText("Not downloaded yet.")
+
+    def shot_cache(url):
+        return os.path.join(STORE_CACHE, "previews", hashlib.sha1(url.encode()).hexdigest())
+
+    def show_shot():
+        x = store["item"]
+        urls = x["previews"] if x else []
+        prev_btn.setEnabled(len(urls) > 1)
+        next_btn.setEnabled(len(urls) > 1)
+        shot_count.setText("%d / %d" % (store["shot"] + 1, len(urls)) if urls else "")
+        if not urls:
+            shot.setPixmap(QPixmap())
+            shot.setText("No screenshots.")
+            return
+        url = urls[store["shot"]]
+
+        def put(data):
+            if store["item"] is not x or x["previews"][store["shot"]] != url:
+                return   # Moved on meanwhile.
+            pm = QPixmap()
+            if not data or not pm.loadFromData(data):
+                shot.setPixmap(QPixmap())
+                shot.setText("Screenshot unavailable.")
+                return
+            shot.setPixmap(pm.scaled(shot.size(), Qt.AspectRatioMode.KeepAspectRatio,
+                                     Qt.TransformationMode.SmoothTransformation))
+        cached = shot_cache(url)
+        if os.path.isfile(cached):
+            with open(cached, "rb") as fh:
+                put(fh.read())
+            return
+        shot.setPixmap(QPixmap())
+        shot.setText("Loading screenshot...")
+
+        def done(data, err):
+            if not err and data:
+                os.makedirs(os.path.dirname(cached), exist_ok=True)
+                with open(cached, "wb") as fh:
+                    fh.write(data)
+            put(None if err else data)
+        fetch(url, done)
+
+    def step_shot(delta):
+        x = store["item"]
+        if x and x["previews"]:
+            store["shot"] = (store["shot"] + delta) % len(x["previews"])
+            show_shot()
+    prev_btn.clicked.connect(lambda: step_shot(-1))
+    next_btn.clicked.connect(lambda: step_shot(1))
+
+    def select_item():
+        row = tree.currentItem()
+        x = None
+        if row:
+            x = next((i for i in store["items"] if i["id"] == row.data(0, Qt.ItemDataRole.UserRole)),
+                     None)
+        store["item"], store["shot"] = x, 0
+        file_cb.clear()
+        if not x:
+            d_title.setText("")
+            d_meta.setText("")
+            desc.setPlainText("")
+            show_shot()
+            update_status()
+            return
+        d_title.setText("<b style='font-size:14pt'>%s</b>" % html.escape(x["name"]))
+        stars = round(x["score"] / 20.0)
+        d_meta.setText("by <b>%s</b> &nbsp; %s %.1f/10 &nbsp; %d downloads &nbsp; updated %s" % (
+            html.escape(x["author"]), "★" * stars + "☆" * (5 - stars),
+            x["score"] / 10.0, x["downloads"], x["changed"][:10]))
+        desc.setPlainText(x["description"])
+        for f in x["files"]:
+            file_cb.addItem("%s%s%s" % (f["name"], " - version %s" % f["version"] if f["version"] else "",
+                                         " (%d KB)" % f["size_kb"] if f["size_kb"] else ""))
+        page_btn.setEnabled(bool(x["page"]))
+        show_shot()
+        update_status()
+    tree.currentItemChanged.connect(lambda *_: select_item())
+    file_cb.currentIndexChanged.connect(lambda *_: update_status())
+    search.textChanged.connect(lambda *_: populate())
+    sort.currentIndexChanged.connect(lambda *_: populate())
+    reload_btn.clicked.connect(load_store)
+    page_btn.clicked.connect(lambda: store["item"] and QDesktopServices.openUrl(QUrl(store["item"]["page"])))
+
+    def download(then=None):
+        x, f = store["item"], current_file()
+        if not f:
+            return
+        store["busy"] = True
+        update_status("Downloading %s..." % f["name"])
+
+        def done(data, err):
+            store["busy"] = False
+            if err:
+                update_status("Download failed: %s" % err)
+                return
+            try:
+                store_save(x, f, data)
+            except (OSError, RuntimeError) as e:
+                update_status(str(e))
+                return
+            populate_keep()
+            update_status()
+            if then and store["item"] is x:
+                then()
+        fetch(f["link"], done)
+
+    def populate_keep():
+        """Re-populates (bold = downloaded), keeping the selection."""
+        x = store["item"]
+        tree.blockSignals(True)
+        populate()
+        for i in range(tree.topLevelItemCount()):
+            if x and tree.topLevelItem(i).data(0, Qt.ItemDataRole.UserRole) == x["id"]:
+                tree.setCurrentItem(tree.topLevelItem(i))
+        tree.blockSignals(False)
+
+    def ensure_downloaded(then):
+        x, f = store["item"], current_file()
+        if f and store_is_current(x, f):
+            then()
+        else:
+            download(then)
+
+    def preview():
+        def go():
+            try:
+                path = store_preview_theme(store["item"])
+                if "original" not in preview_state:
+                    preview_state["original"] = current_theme()
+                save_theme(path)
+            except (OSError, RuntimeError, PlistError) as e:
+                update_status("Can't preview: %s" % e)
+                return
+            update_status("Previewing. " + apply_message().replace("Saved and applied.", "")
+                          + " Revert, or Apply to keep it.")
+        ensure_downloaded(go)
+
+    def revert():
+        if "original" not in preview_state:
+            return
+        try:
+            save_theme(preview_state.pop("original"))
+        except (OSError, RuntimeError) as e:
+            update_status("Can't revert: %s" % e)
+            return
+        update_status("Reverted. " + apply_message().replace("Saved and applied.", ""))
+
+    def apply_store_theme():
+        def go():
+            try:
+                path = store_install_theme(store["item"])
+                save_theme(path)
+            except (OSError, RuntimeError, PlistError) as e:
+                update_status("Can't apply: %s" % e)
+                return
+            preview_state.clear()
+            fill_themes(path)
+            update_status("Installed as %s. %s" % (os.path.basename(path), apply_message()))
+        ensure_downloaded(go)
+    dl_btn.clicked.connect(lambda: download())
+    pv_btn.clicked.connect(preview)
+    rv_btn.clicked.connect(revert)
+    ap_btn.clicked.connect(apply_store_theme)
+    app.aboutToQuit.connect(revert)   # A preview not applied doesn't outlive the window.
+    themes_page.currentChanged.connect(
+        lambda i: themes_page.widget(i) is browse and not store["loaded"] and load_store())
+    update_status()
+
     def save_themes_section():
+        preview_state.clear()   # Saving decides the theme; a preview is over.
         it = theme_list.currentItem()
         chosen = it.data(Qt.ItemDataRole.UserRole) if it else None
         if chosen != current_theme():
@@ -1337,7 +1815,7 @@ def run_gui():
     # -- The WPrefs frame: icon row on top, section below, buttons at the bottom.
     win = QWidget()
     win.setWindowTitle("WMaker-Next Settings")
-    win.resize(760, 560)
+    win.resize(900, 660)
     outer = QVBoxLayout(win)
     icon_frame = QFrame()
     icon_frame.setFrameShape(QFrame.Shape.Panel)
