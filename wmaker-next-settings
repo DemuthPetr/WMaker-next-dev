@@ -866,13 +866,19 @@ STORE_API = os.environ.get("WMAKER_NEXT_STORE_API", "https://api.opendesktop.org
 STORE_CATEGORY = "144"     # "Window-Maker Themes"
 STORE_CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "wmaker-next", "store")
 STORE_MAX_DOWNLOAD = 64 << 20
-STORE_SORTS = (("Latest", "changed"), ("Top rated", "score"), ("Most downloaded", "downloads"),
-               ("Name", "name"))
+# Sort presets: (label, list column, descending). Columns: Name, Author, Rating, Downloads, Updated.
+STORE_SORTS = (("Latest", 4, True), ("Top rated", 2, True), ("Most downloaded", 3, True),
+               ("Name", 0, False))
 
 
 def store_list_url():
     return "%s/content/data?categories=%s&sortmode=new&pagesize=100&page=0&format=json" % (
         STORE_API, STORE_CATEGORY)
+
+
+def store_original_url(url):
+    """The uploaded screenshot, not the store's resized (cache/WxH-N/) copy."""
+    return re.sub(r"/cache/\d+x\d+(-\d+)?/", "/", url, count=1)
 
 
 def _plain(text):
@@ -982,7 +988,7 @@ def run_gui():
     from PyQt6.QtCore import QSettings, QSize, Qt, QUrl
     from PyQt6.QtGui import QColor, QDesktopServices, QFont, QIcon, QPainter, QPalette, QPixmap
     from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
-    from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog,
+    from PyQt6.QtWidgets import (QApplication, QButtonGroup, QScrollArea, QCheckBox, QComboBox, QDialog,
                                  QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
                                  QGroupBox, QHeaderView,
                                  QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
@@ -1419,7 +1425,7 @@ def run_gui():
     search.setPlaceholderText("Search themes by name, author or description")
     search.setClearButtonEnabled(True)
     sort = QComboBox()
-    for text, _ in STORE_SORTS:
+    for text, _, _ in STORE_SORTS:
         sort.addItem(text)
     reload_btn = QPushButton("Refresh")
     top.addWidget(search, 1)
@@ -1433,6 +1439,8 @@ def run_gui():
     tree.setHeaderLabels(["Name", "Author", "Rating", "Downloads", "Updated"])
     tree.setRootIsDecorated(False)
     tree.setAlternatingRowColors(True)
+    tree.setSortingEnabled(True)
+    tree.sortByColumn(STORE_SORTS[0][1], Qt.SortOrder.DescendingOrder)
     tree.header().setStretchLastSection(False)
     tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
     for c in range(1, 5):
@@ -1447,6 +1455,8 @@ def run_gui():
     shot.setAlignment(Qt.AlignmentFlag.AlignCenter)
     shot.setMinimumSize(360, 240)
     shot.setFrameShape(QFrame.Shape.StyledPanel)
+    shot.setCursor(Qt.CursorShape.PointingHandCursor)
+    shot.setToolTip("Click to view the screenshot in full size.")
     nav = QHBoxLayout()
     prev_btn, next_btn = QPushButton("<"), QPushButton(">")
     shot_count = QLabel()
@@ -1486,17 +1496,29 @@ def run_gui():
     store = {"items": [], "item": None, "shot": 0, "loaded": False, "busy": False}
     preview_state = {}   # "original": the ThemeFile before previewing, while previewing.
 
+    sort_role = Qt.ItemDataRole.UserRole + 1
+
+    class StoreRow(QTreeWidgetItem):
+        """Sorts by the values (numbers, dates), not the shown text."""
+        def __lt__(self, other):
+            c = self.treeWidget().sortColumn() if self.treeWidget() else 0
+            a, b = self.data(c, sort_role), other.data(c, sort_role)
+            if a == b:
+                return self.data(0, sort_role) < other.data(0, sort_role)
+            return a < b
+
     def populate():
-        key = STORE_SORTS[sort.currentIndex()][1]
         needle = search.text().strip().lower()
         items = [x for x in store["items"] if not needle or needle in
                  (x["name"] + " " + x["author"] + " " + x["description"]).lower()]
-        items.sort(key=lambda x: x[key].lower() if key == "name" else x[key],
-                   reverse=key != "name")
+        tree.setSortingEnabled(False)
         tree.clear()
         for x in items:
-            row = QTreeWidgetItem([x["name"], x["author"], "%.1f" % (x["score"] / 10.0),
-                                   str(x["downloads"]), x["changed"][:10]])
+            row = StoreRow([x["name"], x["author"], "%.1f" % (x["score"] / 10.0),
+                            str(x["downloads"]), x["changed"][:10]])
+            for c, v in enumerate((x["name"].lower(), x["author"].lower(), x["score"],
+                                   x["downloads"], x["changed"])):
+                row.setData(c, sort_role, v)
             row.setData(0, Qt.ItemDataRole.UserRole, x["id"])
             if store_downloaded(x):
                 f = row.font(0)
@@ -1504,6 +1526,7 @@ def run_gui():
                 row.setFont(0, f)
                 row.setToolTip(0, "Downloaded")
             tree.addTopLevelItem(row)
+        tree.setSortingEnabled(True)
 
     def load_store():
         store["loaded"] = True
@@ -1553,6 +1576,28 @@ def run_gui():
     def shot_cache(url):
         return os.path.join(STORE_CACHE, "previews", hashlib.sha1(url.encode()).hexdigest())
 
+    def load_image(urls, done):
+        """Fetches the first of `urls` that works (cached on disk); done(data or None)."""
+        if not urls:
+            done(None)
+            return
+        url, rest = urls[0], urls[1:]
+        cached = shot_cache(url)
+        if os.path.isfile(cached):
+            with open(cached, "rb") as fh:
+                done(fh.read())
+            return
+
+        def fetched(data, err):
+            if err or not data:
+                load_image(rest, done)
+                return
+            os.makedirs(os.path.dirname(cached), exist_ok=True)
+            with open(cached, "wb") as fh:
+                fh.write(data)
+            done(data)
+        fetch(url, fetched)
+
     def show_shot():
         x = store["item"]
         urls = x["previews"] if x else []
@@ -1575,21 +1620,78 @@ def run_gui():
                 return
             shot.setPixmap(pm.scaled(shot.size(), Qt.AspectRatioMode.KeepAspectRatio,
                                      Qt.TransformationMode.SmoothTransformation))
-        cached = shot_cache(url)
-        if os.path.isfile(cached):
-            with open(cached, "rb") as fh:
-                put(fh.read())
-            return
         shot.setPixmap(QPixmap())
         shot.setText("Loading screenshot...")
+        load_image([url], put)
 
-        def done(data, err):
-            if not err and data:
-                os.makedirs(os.path.dirname(cached), exist_ok=True)
-                with open(cached, "wb") as fh:
-                    fh.write(data)
-            put(None if err else data)
-        fetch(url, done)
+    def view_full_size():
+        """The screenshot as uploaded, 1:1, scrollable; arrows step through them."""
+        x = store["item"]
+        if not x or not x["previews"]:
+            return
+        dlg = QDialog(win)
+        dlg.setWindowTitle(x["name"])
+        lay = QVBoxLayout(dlg)
+        area = QScrollArea()
+        area.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        img = QLabel("Loading...")
+        img.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        area.setWidget(img)
+        area.setWidgetResizable(True)
+        lay.addWidget(area, 1)
+        row = QHBoxLayout()
+        b_prev, b_next, b_close = QPushButton("<"), QPushButton(">"), QPushButton("Close")
+        info = QLabel()
+        row.addWidget(b_prev)
+        row.addWidget(info)
+        row.addWidget(b_next)
+        row.addStretch()
+        row.addWidget(b_close)
+        lay.addLayout(row)
+        b_prev.setEnabled(len(x["previews"]) > 1)
+        b_next.setEnabled(len(x["previews"]) > 1)
+        b_close.clicked.connect(dlg.close)
+        state = {"i": store["shot"]}
+
+        def show():
+            i = state["i"]
+            url = x["previews"][i]
+            img.setPixmap(QPixmap())
+            img.setText("Loading...")
+
+            def put(data):
+                if state["i"] != i:
+                    return
+                pm = QPixmap()
+                if not data or not pm.loadFromData(data):
+                    img.setText("Screenshot unavailable.")
+                    return
+                img.setPixmap(pm)
+                info.setText("%d / %d  -  %d x %d" % (i + 1, len(x["previews"]),
+                                                      pm.width(), pm.height()))
+                # Fit the window to the picture, within the screen.
+                avail = dlg.screen().availableGeometry()
+                dlg.resize(min(pm.width() + 40, avail.width() - 40),
+                           min(pm.height() + 80, avail.height() - 60))
+            load_image([store_original_url(url), url], put)
+
+        def step(delta):
+            state["i"] = (state["i"] + delta) % len(x["previews"])
+            show()
+        b_prev.clicked.connect(lambda: step(-1))
+        b_next.clicked.connect(lambda: step(1))
+
+        def key(e):
+            if e.key() == Qt.Key.Key_Left:
+                step(-1)
+            elif e.key() == Qt.Key.Key_Right:
+                step(1)
+            else:
+                QDialog.keyPressEvent(dlg, e)
+        dlg.keyPressEvent = key
+        show()
+        dlg.exec()
+    shot.mousePressEvent = lambda e: view_full_size()
 
     def step_shot(delta):
         x = store["item"]
@@ -1629,7 +1731,21 @@ def run_gui():
     tree.currentItemChanged.connect(lambda *_: select_item())
     file_cb.currentIndexChanged.connect(lambda *_: update_status())
     search.textChanged.connect(lambda *_: populate())
-    sort.currentIndexChanged.connect(lambda *_: populate())
+    def sort_preset(i):
+        if i >= 0:
+            _, column, descending = STORE_SORTS[i]
+            tree.sortByColumn(column, Qt.SortOrder.DescendingOrder if descending
+                              else Qt.SortOrder.AscendingOrder)
+
+    def header_sorted(column, order):
+        """Clicked header: Show the matching preset, if any."""
+        want = (column, order == Qt.SortOrder.DescendingOrder)
+        i = next((i for i, (_, c, d) in enumerate(STORE_SORTS) if (c, d) == want), -1)
+        sort.blockSignals(True)
+        sort.setCurrentIndex(i)
+        sort.blockSignals(False)
+    sort.currentIndexChanged.connect(sort_preset)
+    tree.header().sortIndicatorChanged.connect(header_sorted)
     reload_btn.clicked.connect(load_store)
     page_btn.clicked.connect(lambda: store["item"] and QDesktopServices.openUrl(QUrl(store["item"]["page"])))
 
