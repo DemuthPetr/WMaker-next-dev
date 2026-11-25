@@ -514,6 +514,7 @@ def run_gui():
     app.setApplicationName("wmaker-next-settings")
     app.setDesktopFileName("wmaker-next-settings")
     use_desktop_icon_theme()
+    app.setWindowIcon(QIcon.fromTheme("wmaker-next-settings"))
 
     # Window Maker look: Fusion with the classic grey palette and Helvetica.
     app.setStyle("Fusion")
