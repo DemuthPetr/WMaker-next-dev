@@ -1,0 +1,56 @@
+// wmaker-next-panel: clock bar and notification server for WMaker-Next.
+#include "bar.h"
+#include "config.h"
+#include "notifications.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QIcon>
+#include <QSettings>
+#include <QTextStream>
+#include <cstdio>
+
+namespace {
+// Outside Plasma Qt loads no KDE platform theme: take the icon theme from
+// kdeglobals ourselves, so notification icons resolve.
+void useDesktopIconTheme()
+{
+    QSettings kde(QDir::homePath() + "/.config/kdeglobals", QSettings::IniFormat);
+    QString theme = kde.value("Icons/Theme", "breeze").toString();
+    QStringList paths = QIcon::themeSearchPaths();
+    paths << QDir::homePath() + "/.local/share/icons"
+          << "/var/lib/flatpak/exports/share/icons"
+          << QDir::homePath() + "/.local/share/flatpak/exports/share/icons";
+    QIcon::setThemeSearchPaths(paths);
+    if (QIcon::themeName().isEmpty() || QIcon::themeName() == "hicolor") {
+        QIcon::setThemeName(theme);
+    }
+    QIcon::setFallbackThemeName("breeze");
+}
+}  // namespace
+
+int main(int argc, char **argv)
+{
+    QApplication app(argc, argv);
+    app.setApplicationName("wmaker-next-panel");
+    app.setDesktopFileName("wmaker-next-panel");
+    app.setQuitOnLastWindowClosed(false);
+    useDesktopIconTheme();
+
+    PanelConfig config = PanelConfig::load();
+    if (!QFile::exists(PanelConfig::path())) config.save();
+
+    NotificationServer server(config);
+    if (config.notifications && !server.registerService()) {
+        std::fprintf(stderr, "wmaker-next-panel: org.freedesktop.Notifications is taken, "
+                             "not serving notifications.\n");
+    }
+
+    Bar *bar = nullptr;
+    if (config.position == "top" || config.position == "bottom") {
+        bar = new Bar(config);
+        bar->show();
+    }
+    return app.exec();
+}

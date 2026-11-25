@@ -10,8 +10,12 @@ a Window Maker-style Wayland compositor, on Arch Linux with Plasma Login Manager
 | `wlmaker-settings` | PyQt6 tool: dock launchers (incl. import from the Plasma panel), autostart apps, generated root menu. `--import-plasma-dock` and `--generate-menu` run headless. |
 | `wlmaker.desktop` | Login screen entry, for `/usr/share/wayland-sessions/`. |
 | `wlmaker-settings.desktop` | Menu entry for the settings tool. |
+| `panel/` | `wmaker-next-panel` (C++/Qt6, layer-shell): clock bar and the desktop notification server. Config: `~/.config/wmaker-next/panel.ini`. |
 
 ## Install
+
+Build the panel: `cmake -S panel -B panel/build -DCMAKE_INSTALL_PREFIX=$HOME/.local && cmake --build panel/build && cmake --install panel/build`.
+
 
 ```bash
 install -m755 wlmaker-session wlmaker-autostart wlmaker-settings ~/.local/bin/
