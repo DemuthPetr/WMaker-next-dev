@@ -10,6 +10,18 @@ PANEL="$HOME/.local/bin/wmaker-next-panel"
 [ -x "$PANEL" ] || PANEL=$(command -v wmaker-next-panel)
 [ -n "$PANEL" ] && "$PANEL" &
 
+# Polkit authentication agent: asks for the password when an app needs root
+# (GParted, partitions, printers, ...). Plasma's is autostarted in KDE only.
+for AGENT in /usr/lib/polkit-kde-authentication-agent-1 \
+             /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 \
+             /usr/libexec/polkit-gnome-authentication-agent-1 \
+             /usr/bin/lxpolkit; do
+    if [ -x "$AGENT" ]; then
+        "$AGENT" &
+        break
+    fi
+done
+
 # Starts XDG autostart entries (~/.config/autostart, /etc/xdg/autostart), in
 # the order (and with the waits) set in wmaker-next-settings -> Autostart.
 # Without it, plain dex (no particular order).
