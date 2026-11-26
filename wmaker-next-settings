@@ -1164,8 +1164,22 @@ ACTIONS = [
     ("WindowFullscreen", "Fullscreen", "Windows"),
     ("WindowShade", "Shade window", "Windows"),
     ("WindowUnshade", "Unshade window", "Windows"),
-    ("WindowRaise", "Raise window (not implemented yet)", "Windows"),
-    ("WindowLower", "Lower window (not implemented yet)", "Windows"),
+    ("WindowRaise", "Raise window", "Windows"),
+    ("WindowLower", "Lower window", "Windows"),
+    ("WindowTileLeft", "Tile window: left half", "Windows"),
+    ("WindowTileRight", "Tile window: right half", "Windows"),
+    ("WindowTileTop", "Tile window: top half", "Windows"),
+    ("WindowTileBottom", "Tile window: bottom half", "Windows"),
+    ("WindowTileTopLeft", "Tile window: top left quarter", "Windows"),
+    ("WindowTileTopRight", "Tile window: top right quarter", "Windows"),
+    ("WindowTileBottomLeft", "Tile window: bottom left quarter", "Windows"),
+    ("WindowTileBottomRight", "Tile window: bottom right quarter", "Windows"),
+    ("WindowUntile", "Restore a tiled window's size", "Windows"),
+    ("WindowCenter", "Center window", "Windows"),
+    ("WindowToggleOnTop", "Keep window on top / normal", "Windows"),
+    ("WindowToggleAtBottom", "Keep window at bottom / normal", "Windows"),
+    ("WindowToggleOmnipresent", "Show window on all workspaces / this one", "Windows"),
+    ("WindowKill", "Kill the application (ends its process)", "Windows"),
     ("HideApplication", "Hide the application", "Applications"),
     ("HideOthers", "Hide other applications", "Applications"),
     ("ShowDesktop", "Show desktop (minimize all / restore)", "Applications"),
@@ -2465,6 +2479,85 @@ def run_gui():
     ml.addWidget(gen, 0, Qt.AlignmentFlag.AlignLeft)
     ml.addStretch()
     sections.append(("Menu", ("application-menu", "format-list-unordered"), menu, None))
+
+    # -- Windows: focus, placement, snapping (Config.plist Windows) -------------
+    wcfg = config_dict().get("Windows") or {}
+    windows_page = QWidget()
+    wpl = QVBoxLayout(windows_page)
+    focus_box = QGroupBox("Focus")
+    ff = QFormLayout(focus_box)
+    focus_cb = QComboBox()
+    for v, t in (("Click", "Click to focus"),
+                 ("Sloppy", "Sloppy: the window under the pointer (the desktop keeps it)"),
+                 ("FollowsMouse", "Focus follows mouse (the desktop takes it away)")):
+        focus_cb.addItem(t, v)
+    focus_cb.setCurrentIndex(max(focus_cb.findData(wcfg.get("FocusMode", "Click")), 0))
+    raise_on = QCheckBox("Raise the focused window, after")
+    raise_ms = QSpinBox()
+    raise_ms.setRange(0, 5000)
+    raise_ms.setSingleStep(100)
+    raise_ms.setSuffix(" ms")
+    delay = plist_num(wcfg.get("RaiseDelay"), -1, int)
+    raise_on.setChecked(delay >= 0)
+    raise_ms.setValue(max(delay, 0) if delay >= 0 else 500)
+    raise_row = QHBoxLayout()
+    raise_row.addWidget(raise_on)
+    raise_row.addWidget(raise_ms)
+    raise_row.addStretch()
+
+    def focus_state():
+        follows = focus_cb.currentData() != "Click"
+        raise_on.setEnabled(follows)
+        raise_ms.setEnabled(follows and raise_on.isChecked())
+    focus_cb.currentIndexChanged.connect(lambda *_: focus_state())
+    raise_on.toggled.connect(lambda *_: focus_state())
+    focus_state()
+    ff.addRow("Mode:", focus_cb)
+    ff.addRow("Auto-raise:", raise_row)
+    place_box = QGroupBox("Placement of new windows")
+    pf = QFormLayout(place_box)
+    place_cb = QComboBox()
+    for v, t in (("Smart", "Smart: a free spot, else cascading"), ("Cascade", "Cascade"),
+                 ("Center", "Centered"), ("UnderPointer", "Under the pointer"), ("Random", "Random")):
+        place_cb.addItem(t, v)
+    place_cb.setCurrentIndex(max(place_cb.findData(wcfg.get("Placement", "Smart")), 0))
+    pf.addRow("Place:", place_cb)
+    snap_box = QGroupBox("Snapping")
+    snf = QFormLayout(snap_box)
+    snap_on = QCheckBox("Dragging a window to a screen edge tiles it to that half, to a corner "
+                        "to that quarter")
+    snap_on.setChecked(plist_bool(wcfg.get("Snapping"), True))
+    snap_top = QCheckBox("Dragging to the top edge maximizes (else: top half)")
+    snap_top.setChecked(plist_bool(wcfg.get("SnapTopMaximizes"), True))
+    snap_d = QSpinBox()
+    snap_d.setRange(1, 100)
+    snap_d.setSuffix(" px")
+    snap_d.setValue(plist_num(wcfg.get("SnapDistance"), 8, int))
+    snap_on.toggled.connect(lambda on: (snap_top.setEnabled(on), snap_d.setEnabled(on)))
+    snap_top.setEnabled(snap_on.isChecked())
+    snap_d.setEnabled(snap_on.isChecked())
+    snf.addRow("", snap_on)
+    snf.addRow("", snap_top)
+    snf.addRow("Edge distance:", snap_d)
+    for b in (focus_box, place_box, snap_box):
+        wpl.addWidget(b)
+    wpl.addWidget(caption("Tiling, centering, keeping a window on top or at the bottom, showing "
+                          "it on all workspaces and Kill are in each window's menu (right-click "
+                          "the title bar), and can get keys in Shortcuts."))
+    wpl.addStretch()
+
+    def save_windows():
+        save_config_entry("Windows", merge_entry(config_dict().get("Windows"), {
+            "FocusMode": focus_cb.currentData(),
+            "RaiseDelay": str(raise_ms.value() if raise_on.isChecked() else -1),
+            "Placement": place_cb.currentData(),
+            "Snapping": "True" if snap_on.isChecked() else "False",
+            "SnapTopMaximizes": "True" if snap_top.isChecked() else "False",
+            "SnapDistance": str(snap_d.value())},
+            {"FocusMode": "Click", "RaiseDelay": "-1", "Placement": "Smart", "Snapping": "True",
+             "SnapTopMaximizes": "True", "SnapDistance": "8"}))
+    sections.append(("Windows", ("preferences-system-windows-actions", "preferences-system-windows",
+                                 "window"), windows_page, save_windows))
 
     # -- Shortcuts: key bindings (Config.plist KeyBindings) ---------------------
     us_keys = UsKeymap()
