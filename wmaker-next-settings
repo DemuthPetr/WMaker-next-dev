@@ -735,6 +735,25 @@ def save_theme(path):
 
 
 def _wlmaker_pids():
+    """This session's wlmaker: The one holding our WAYLAND_DISPLAY's lock file. All of the
+    user's, when not run inside a Wayland session (eg. from a console)."""
+    display = os.environ.get("WAYLAND_DISPLAY")
+    runtime = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
+    lock = os.path.join(runtime, display + ".lock") if display and "/" not in display else None
+    pids = _all_wlmaker_pids()
+    if not lock:
+        return pids
+
+    def holds(pid):
+        try:
+            return any(os.readlink("/proc/%d/fd/%s" % (pid, fd)) == lock
+                       for fd in os.listdir("/proc/%d/fd" % pid))
+        except OSError:
+            return False
+    return [pid for pid in pids if holds(pid)]
+
+
+def _all_wlmaker_pids():
     uid, out = os.getuid(), []
     for pid in os.listdir("/proc"):
         if not pid.isdigit():
@@ -981,6 +1000,305 @@ def resolve_theme(arg):
     raise RuntimeError("No theme %r. Themes: %s" % (arg, ", ".join(n for n, _ in available_themes())))
 
 
+# == Config.plist entries ===================================================
+
+def config_dict():
+    try:
+        d = plist_loads(config_text())
+        return d if isinstance(d, dict) else {}
+    except (PlistError, IndexError, RecursionError):
+        return {}
+
+
+def _find_entry(text, key):
+    """Span (start of key, end after ';') of the top-level `key = ...;` entry, or None."""
+    depth, i, n = 0, 0, len(text)
+    while i < n:
+        c = text[i]
+        if text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j + 1
+            continue
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            continue
+        if c == '"':
+            i += 1
+            while i < n and text[i] != '"':
+                i += 2 if text[i] == "\\" else 1
+            i += 1
+            continue
+        if c in "{(":
+            depth += 1
+        elif c in "})":
+            depth -= 1
+        elif depth == 1 and text.startswith(key, i) and not (text[i - 1].isalnum() or text[i - 1] == "_"):
+            m = re.compile(re.escape(key) + r"\s*=").match(text, i)
+            if m:
+                # Skip the value: up to its ';' at this depth.
+                j, d = m.end(), 0
+                while j < n:
+                    cj = text[j]
+                    if text.startswith("//", j):
+                        j = text.find("\n", j)
+                        j = n if j < 0 else j
+                    elif cj == '"':
+                        j += 1
+                        while j < n and text[j] != '"':
+                            j += 2 if text[j] == "\\" else 1
+                    elif cj in "{(":
+                        d += 1
+                    elif cj in "})":
+                        d -= 1
+                    elif cj == ";" and d == 0:
+                        return i, j + 1
+                    j += 1
+                return None
+        i += 1
+    return None
+
+
+def save_config_entry(key, value):
+    """Sets (None: removes) Config.plist's top-level `key`, keeping the rest of the file."""
+    text = config_text()
+    if not text.strip():
+        raise RuntimeError("No %s to write into." % CONFIG_FILE)
+    try:
+        current = plist_loads(text).get(key)
+    except (PlistError, IndexError, RecursionError, AttributeError):
+        current = None
+    if (value is None and current is None) or (
+            value is not None and current is not None and
+            _plist_normal(current) == _plist_normal(value)):
+        return   # Unchanged: Keep the entry as written, comments included.
+    span = _find_entry(text, key)
+    if value is None:
+        if span:
+            end = span[1] + 1 if text[span[1]:span[1] + 1] == "\n" else span[1]
+            line_start = text.rfind("\n", 0, span[0]) + 1
+            text = text[:line_start] + text[end:] if not text[line_start:span[0]].strip() \
+                else text[:span[0]] + text[span[1]:]
+    else:
+        block = "%s = %s;" % (_plist_str(key), plist_dumps(value, 2))
+        if span:
+            text = text[:span[0]] + block + text[span[1]:]
+        else:
+            i = text.index("{")
+            text = text[:i + 1] + "\n    " + block + text[i + 1:]
+    parsed = plist_loads(text)  # Refuse to write something wlmaker can't read.
+    if value is not None and str(parsed.get(key)) != str(_plist_normal(value)):
+        raise RuntimeError("Could not write %s into %s." % (key, CONFIG_FILE))
+    write_atomic(CONFIG_FILE, text)
+
+
+def _plist_normal(v):
+    """As plist_loads would read `v` back: All scalars become strings."""
+    if isinstance(v, dict):
+        return {str(k): _plist_normal(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_plist_normal(x) for x in v]
+    return str(v)
+
+
+_BOOL_WORDS = {"true": True, "yes": True, "enabled": True, "on": True,
+               "false": False, "no": False, "disabled": False, "off": False}
+
+
+def same_value(a, b):
+    """Whether two plist values mean the same: Eg. Enabled and True, 1 and 1.0."""
+    if a is None or b is None:
+        return a is b
+    if isinstance(a, (dict, list)) or isinstance(b, (dict, list)):
+        return _plist_normal(a) == _plist_normal(b)
+    a, b = str(a), str(b)
+    if a == b:
+        return True
+    if a.lower() in _BOOL_WORDS and b.lower() in _BOOL_WORDS:
+        return _BOOL_WORDS[a.lower()] == _BOOL_WORDS[b.lower()]
+    try:
+        return float(a) == float(b)
+    except ValueError:
+        return False
+
+
+def merge_entry(existing, updates, defaults=None):
+    """`existing` with `updates` applied where they mean something else -- than the existing
+    value, or (for absent keys) than the default. Keeps the file's own spelling otherwise.
+    None if nothing is set at all."""
+    out = dict(existing or {})
+    for k, v in updates.items():
+        old = out.get(k, (defaults or {}).get(k))
+        if not same_value(old, v):
+            out[k] = v
+    return out or None
+
+
+def plist_bool(v, default=False):
+    if v is None:
+        return default
+    return str(v).lower() in ("true", "yes", "enabled", "on", "1")
+
+
+def plist_num(v, default, kind=float):
+    try:
+        return kind(v)
+    except (TypeError, ValueError):
+        return default
+
+
+# -- wlmaker actions, for key bindings and hot corners ----------------------
+# (name, label, group). Arg-taking ones: ShellExecute, Execute (a command),
+# ThemeLoadFromFile (a theme file).
+ACTIONS = [
+    ("RootMenu", "Open the root menu", "Menus"),
+    ("WindowList", "Open the window list", "Menus"),
+    ("TaskNext", "Switch to the next window (Alt+Tab)", "Windows"),
+    ("TaskPrevious", "Switch to the previous window", "Windows"),
+    ("WindowClose", "Close window", "Windows"),
+    ("WindowMinimize", "Minimize window", "Windows"),
+    ("WindowToggleMaximized", "Maximize / restore window", "Windows"),
+    ("WindowMaximize", "Maximize window", "Windows"),
+    ("WindowUnmaximize", "Restore maximized window", "Windows"),
+    ("WindowToggleFullscreen", "Fullscreen on / off", "Windows"),
+    ("WindowFullscreen", "Fullscreen", "Windows"),
+    ("WindowShade", "Shade window", "Windows"),
+    ("WindowUnshade", "Unshade window", "Windows"),
+    ("WindowRaise", "Raise window (not implemented yet)", "Windows"),
+    ("WindowLower", "Lower window (not implemented yet)", "Windows"),
+    ("HideApplication", "Hide the application", "Applications"),
+    ("HideOthers", "Hide other applications", "Applications"),
+    ("ShowDesktop", "Show desktop (minimize all / restore)", "Applications"),
+    ("LaunchTerminal", "Launch a terminal", "Launch"),
+    ("ShellExecute", "Run a shell command...", "Launch"),
+    ("Execute", "Run a program...", "Launch"),
+    ("WorkspaceNext", "Next workspace", "Workspaces"),
+    ("WorkspacePrevious", "Previous workspace", "Workspaces"),
+] + [("Workspace%d" % i, "Switch to workspace %d" % i, "Workspaces") for i in range(1, 11)] + [
+    ("WindowToNextWorkspace", "Move window to the next workspace", "Workspaces"),
+    ("WindowToPreviousWorkspace", "Move window to the previous workspace", "Workspaces"),
+] + [("WindowToWorkspace%d" % i, "Move window to workspace %d" % i, "Workspaces") for i in range(1, 11)] + [
+    ("WorkspaceAdd", "Add a workspace", "Workspaces"),
+    ("WorkspaceDestroyLast", "Remove the last workspace", "Workspaces"),
+    ("LockScreen", "Lock the screen", "Session"),
+    ("InhibitLockBegin", "Keep the screen from locking", "Session"),
+    ("InhibitLockEnd", "Allow the screen to lock again", "Session"),
+    ("Quit", "Log out (quit wlmaker)", "Session"),
+    ("OutputMagnify", "Magnify (larger scale)", "Displays"),
+    ("OutputReduce", "Reduce (smaller scale)", "Displays"),
+    ("OutputSaveState", "Save the display arrangement", "Displays"),
+    ("ThemeLoadFromFile", "Load a theme file...", "Appearance"),
+] + [("SwitchToVT%d" % i, "Switch to console %d" % i, "Session") for i in range(1, 13)]
+ACTION_LABELS = {a: label for a, label, _ in ACTIONS}
+ACTIONS_WITH_ARG = {"ShellExecute": "Command", "Execute": "Program", "ThemeLoadFromFile": "Theme file"}
+MODIFIERS = ("Ctrl", "Alt", "Shift", "Logo", "Mod5")
+
+
+def binding_text(value):
+    """Readable form of a key binding's value: action, or (action, argument)."""
+    if isinstance(value, list):
+        action = value[0] if value else "None"
+        arg = value[1] if len(value) > 1 else ""
+        return "%s: %s" % (ACTION_LABELS.get(action, action).rstrip("."), arg)
+    return ACTION_LABELS.get(str(value), str(value))
+
+
+# -- XKB layouts and options -------------------------------------------------
+
+def xkb_catalog():
+    """{'layout': [(name, description)], 'variant': [(name, layout, description)], 'option': [...]}."""
+    out = {"model": [], "layout": [], "variant": [], "option": []}
+    section = None
+    try:
+        with open("/usr/share/X11/xkb/rules/evdev.lst", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.rstrip("\n")
+                if line.startswith("!"):
+                    section = line[1:].strip()
+                    continue
+                if not line.strip() or section not in out:
+                    continue
+                name, _, desc = line.strip().partition(" ")
+                desc = desc.strip()
+                if section == "variant":
+                    layout, _, desc = desc.partition(": ")
+                    out["variant"].append((name, layout, desc))
+                else:
+                    out[section].append((name, desc))
+    except OSError:
+        pass
+    return out
+
+
+class UsKeymap:
+    """Names keys as wlmaker matches them: By the US layout's keysym (libxkbcommon)."""
+
+    def __init__(self):
+        import ctypes
+        self.ok = False
+        try:
+            self.lib = ctypes.CDLL("libxkbcommon.so.0")
+        except OSError:
+            return
+
+        class Names(ctypes.Structure):
+            _fields_ = [(f, ctypes.c_char_p) for f in ("rules", "model", "layout", "variant", "options")]
+        lib = self.lib
+        lib.xkb_context_new.restype = ctypes.c_void_p
+        lib.xkb_keymap_new_from_names.restype = ctypes.c_void_p
+        lib.xkb_keymap_new_from_names.argtypes = [ctypes.c_void_p, ctypes.POINTER(Names), ctypes.c_int]
+        lib.xkb_state_new.restype = ctypes.c_void_p
+        lib.xkb_state_new.argtypes = [ctypes.c_void_p]
+        lib.xkb_state_key_get_one_sym.restype = ctypes.c_uint32
+        lib.xkb_state_key_get_one_sym.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        lib.xkb_keysym_get_name.argtypes = [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_size_t]
+        ctx = lib.xkb_context_new(0)
+        names = Names(b"evdev", b"pc105", b"us", b"", b"")
+        keymap = lib.xkb_keymap_new_from_names(ctx, ctypes.byref(names), 0)
+        if not keymap:
+            return
+        self.state = lib.xkb_state_new(keymap)
+        self.ctypes = ctypes
+        self.ok = bool(self.state)
+
+    def keysym_name(self, keysym):
+        buf = self.ctypes.create_string_buffer(64)
+        if self.lib.xkb_keysym_get_name(keysym, buf, 64) < 0:
+            return None
+        return buf.value.decode()
+
+    def name_for(self, scan_code, keysym):
+        """Name of the key: Its US-layout keysym (from the xkb keycode), else the keysym itself."""
+        if not self.ok:
+            return None
+        sym = self.lib.xkb_state_key_get_one_sym(self.state, scan_code) if scan_code else 0
+        name = self.keysym_name(sym) if sym else None
+        if not name or name == "NoSymbol":
+            name = self.keysym_name(keysym) if keysym else None
+        if name and len(name) == 1:
+            name = name.upper()
+        return name
+
+
+MODIFIER_KEYSYMS = {"Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "Alt_R", "Meta_L",
+                    "Meta_R", "Super_L", "Super_R", "Hyper_L", "Hyper_R", "ISO_Level3_Shift",
+                    "Caps_Lock", "Num_Lock", "ISO_Level5_Shift", "Mode_switch"}
+
+
+# -- Workspaces (State.plist) ------------------------------------------------
+
+def workspaces():
+    """[{Name, Color?}], as in State.plist."""
+    ws = load_state().get("Workspaces", [])
+    return [w for w in ws if isinstance(w, dict) and w.get("Name")] or [{"Name": "Main"}]
+
+
+def save_workspaces(items):
+    state = load_state()
+    state["Workspaces"] = [{k: v for k, v in w.items() if v} for w in items]
+    write_state(state)
+
+
 # == Theme store: Window Maker themes on opendesktop.org (OCS API) ===========
 
 STORE_API = os.environ.get("WMAKER_NEXT_STORE_API", "https://api.opendesktop.org/ocs/v1")
@@ -1107,11 +1425,12 @@ def store_install_theme(item):
 
 def run_gui():
     from PyQt6.QtCore import QSettings, QSize, Qt, QUrl
-    from PyQt6.QtGui import QColor, QDesktopServices, QFont, QIcon, QPainter, QPalette, QPixmap
+    from PyQt6.QtGui import QColor, QDesktopServices, QFont, QIcon, QKeySequence, QPainter, QPalette, QPixmap
     from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
     from PyQt6.QtWidgets import (QApplication, QButtonGroup, QScrollArea, QCheckBox, QComboBox, QDialog,
                                  QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QGridLayout,
-                                 QGroupBox, QHeaderView,
+                                 QGroupBox, QHeaderView, QColorDialog, QSlider, QTableWidget,
+                                 QTableWidgetItem, QAbstractItemView,
                                  QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                  QMessageBox, QPushButton, QSpinBox, QSplitter, QStackedWidget,
                                  QTabWidget, QTextBrowser, QToolButton, QTreeWidget,
@@ -2146,6 +2465,574 @@ def run_gui():
     ml.addWidget(gen, 0, Qt.AlignmentFlag.AlignLeft)
     ml.addStretch()
     sections.append(("Menu", ("application-menu", "format-list-unordered"), menu, None))
+
+    # -- Shortcuts: key bindings (Config.plist KeyBindings) ---------------------
+    us_keys = UsKeymap()
+
+    class KeyCapture(QPushButton):
+        """Click, then press the key combination: Shows it as wlmaker writes it."""
+
+        def __init__(self, combo=""):
+            super().__init__(combo or "Click to set keys")
+            self.combo = combo
+            self.recording = False
+            self.clicked.connect(self.start)
+
+        def start(self):
+            self.recording = True
+            self.setText("Press the keys... (Esc cancels)")
+            self.grabKeyboard()
+
+        def stop(self):
+            self.recording = False
+            self.releaseKeyboard()
+            self.setText(self.combo or "Click to set keys")
+
+        def event(self, ev):
+            # Tab & Backtab would move the focus away instead.
+            if self.recording and ev.type() == ev.Type.KeyPress:
+                self.key(ev)
+                return True
+            return super().event(ev)
+
+        def key(self, ev):
+            mods = ev.modifiers()
+            name = us_keys.name_for(ev.nativeScanCode(), ev.nativeVirtualKey())
+            if not name:
+                name = QKeySequence(ev.key()).toString() or None
+            if not name or name in MODIFIER_KEYSYMS:
+                return   # Wait for the actual key.
+            if name == "Escape" and not mods & ~Qt.KeyboardModifier.KeypadModifier:
+                self.stop()
+                return
+            parts = []
+            for flag, label in ((Qt.KeyboardModifier.ControlModifier, "Ctrl"),
+                                (Qt.KeyboardModifier.AltModifier, "Alt"),
+                                (Qt.KeyboardModifier.ShiftModifier, "Shift"),
+                                (Qt.KeyboardModifier.MetaModifier, "Logo")):
+                if mods & flag:
+                    parts.append(label)
+            self.combo = "+".join(parts + [name])
+            self.stop()
+
+    def action_combo(with_args=True, current=None):
+        cb = QComboBox()
+        cb.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        cb.setMinimumContentsLength(16)
+        cb.view().setMinimumWidth(340)
+        group = None
+        for name, label, grp in ACTIONS:
+            if not with_args and name in ACTIONS_WITH_ARG:
+                continue
+            if grp != group:
+                if cb.count():
+                    cb.insertSeparator(cb.count())
+                group = grp
+            cb.addItem("%s  [%s]" % (label, grp), name)
+        if current is not None:
+            i = cb.findData(current)
+            if i < 0:
+                cb.addItem(str(current), current)
+                i = cb.count() - 1
+            cb.setCurrentIndex(i)
+        return cb
+
+    shortcuts = QWidget()
+    scl = QVBoxLayout(shortcuts)
+    scl.addWidget(caption("Keyboard shortcuts: a key combination runs an action. Logo is the "
+                          "Windows key. Keys are named as on a US keyboard (eg. Logo+2 is the "
+                          "key with 2 on it, whatever your layout)."))
+    sc_table = QTableWidget(0, 2)
+    sc_table.setHorizontalHeaderLabels(["Keys", "Action"])
+    sc_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+    sc_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+    sc_table.verticalHeader().setVisible(False)
+    sc_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+    sc_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+    sc_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    sc_table.setSortingEnabled(True)
+
+    def sc_set_row(r, combo, value):
+        k = QTableWidgetItem(combo)
+        k.setData(Qt.ItemDataRole.UserRole, value)
+        sc_table.setItem(r, 0, k)
+        sc_table.setItem(r, 1, QTableWidgetItem(binding_text(value)))
+
+    def sc_fill():
+        sc_table.setSortingEnabled(False)
+        sc_table.setRowCount(0)
+        for combo, value in (config_dict().get("KeyBindings") or {}).items():
+            r = sc_table.rowCount()
+            sc_table.insertRow(r)
+            sc_set_row(r, combo, value)
+        sc_table.setSortingEnabled(True)
+        sc_table.sortItems(1)
+    sc_fill()
+
+    def sc_bindings():
+        return {sc_table.item(r, 0).text(): sc_table.item(r, 0).data(Qt.ItemDataRole.UserRole)
+                for r in range(sc_table.rowCount())}
+
+    def sc_edit(row=None):
+        combo = sc_table.item(row, 0).text() if row is not None else ""
+        value = sc_table.item(row, 0).data(Qt.ItemDataRole.UserRole) if row is not None else "RootMenu"
+        action = value[0] if isinstance(value, list) else value
+        arg = value[1] if isinstance(value, list) and len(value) > 1 else ""
+        dlg = QDialog(win)
+        dlg.setWindowTitle("Keyboard shortcut")
+        fl = QFormLayout(dlg)
+        keys = KeyCapture(combo)
+        acts = action_combo(current=action)
+        arg_edit = QLineEdit(arg)
+        arg_label = QLabel()
+
+        def arg_state():
+            a = acts.currentData()
+            arg_edit.setEnabled(a in ACTIONS_WITH_ARG)
+            arg_label.setText((ACTIONS_WITH_ARG.get(a, "Argument")) + ":")
+        acts.currentIndexChanged.connect(lambda *_: arg_state())
+        arg_state()
+        fl.addRow("Keys:", keys)
+        fl.addRow("Action:", acts)
+        fl.addRow(arg_label, arg_edit)
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        fl.addRow(bb)
+        bb.rejected.connect(dlg.reject)
+
+        def accept():
+            if not keys.combo:
+                QMessageBox.warning(dlg, "Keyboard shortcut", "Set the keys first.")
+                return
+            a = acts.currentData()
+            if a in ACTIONS_WITH_ARG and not arg_edit.text().strip():
+                QMessageBox.warning(dlg, "Keyboard shortcut", "This action needs a %s."
+                                    % ACTIONS_WITH_ARG[a].lower())
+                return
+            others = {k.lower(): k for k in sc_bindings() if k != combo}
+            if keys.combo.lower() in others and QMessageBox.question(
+                    dlg, "Keyboard shortcut", "%s is already used for: %s\nReplace it?" % (
+                        keys.combo, binding_text(sc_bindings()[others[keys.combo.lower()]]))) \
+                    != QMessageBox.StandardButton.Yes:
+                return
+            dlg.accept()
+        bb.accepted.connect(accept)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        a = acts.currentData()
+        new_value = [a, arg_edit.text().strip()] if a in ACTIONS_WITH_ARG else a
+        sc_table.setSortingEnabled(False)
+        # Drop the edited row and any row this replaces, then add.
+        for r in reversed(range(sc_table.rowCount())):
+            t = sc_table.item(r, 0).text()
+            if (row is not None and r == row) or t.lower() == keys.combo.lower():
+                sc_table.removeRow(r)
+        r = sc_table.rowCount()
+        sc_table.insertRow(r)
+        sc_set_row(r, keys.combo, new_value)
+        sc_table.setSortingEnabled(True)
+        sc_table.selectRow(sc_table.row(sc_table.item(r, 0)) if sc_table.item(r, 0) else 0)
+
+    def sc_remove():
+        r = sc_table.currentRow()
+        if r >= 0:
+            sc_table.removeRow(r)
+    sc_table.itemDoubleClicked.connect(lambda it: sc_edit(it.row()))
+    scl.addWidget(sc_table, 1)
+    sc_row = QHBoxLayout()
+    for text, fn in (("Add...", lambda: sc_edit()), ("Edit...", lambda: sc_table.currentRow() >= 0 and
+                                                       sc_edit(sc_table.currentRow())),
+                     ("Remove", sc_remove)):
+        b = QPushButton(text)
+        b.clicked.connect(fn)
+        sc_row.addWidget(b)
+    sc_row.addStretch()
+    scl.addLayout(sc_row)
+
+    def save_shortcuts():
+        save_config_entry("KeyBindings", sc_bindings())
+    sections.append(("Shortcuts", ("preferences-desktop-keyboard-shortcuts", "input-keyboard"),
+                     shortcuts, save_shortcuts))
+
+    # -- Input: keyboard, mouse, touchpad, window dragging ----------------------
+    cfg = config_dict()
+    kbd = cfg.get("Keyboard") or {}
+    rmlvo = kbd.get("XkbRMLVO") or {}
+    rep = kbd.get("Repeat") or {}
+    mouse = cfg.get("Mouse") or {}
+    tpad = cfg.get("Touchpad") or {}
+    cursor_cfg = cfg.get("Cursor") or {}
+    xkb = xkb_catalog()
+
+    input_page = QWidget()
+    ipl = QGridLayout(input_page)
+
+    def editable_combo(items, current):
+        """Editable combo of (value, description); the stored value is the text up to '  -'."""
+        cb = QComboBox()
+        cb.setEditable(True)
+        # Long descriptions would widen the window: Show them in the popup only.
+        cb.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        cb.setMinimumContentsLength(18)
+        cb.view().setMinimumWidth(420)
+        for value, desc in items:
+            cb.addItem("%s  -  %s" % (value, desc) if desc else value, value)
+        cb.setEditText(current)
+        return cb
+
+    def combo_value(cb):
+        return cb.currentText().split("  -  ")[0].strip()
+
+    kb_box = QGroupBox("Keyboard")
+    kf = QFormLayout(kb_box)
+    layout_cb = editable_combo(xkb["layout"], str(rmlvo.get("Layout", "us")))
+    layout_cb.setToolTip("Several layouts: comma-separated, eg. 'cz,us'; switch with an option below.")
+    variant_cb = editable_combo([], str(rmlvo.get("Variant", "")))
+
+    def fill_variants():
+        current = variant_cb.currentText()
+        first = combo_value(layout_cb).split(",")[0]
+        variant_cb.blockSignals(True)
+        variant_cb.clear()
+        variant_cb.addItem("", "")
+        for name, layout, desc in xkb["variant"]:
+            if layout == first:
+                variant_cb.addItem("%s  -  %s" % (name, desc), name)
+        variant_cb.setEditText(current)
+        variant_cb.blockSignals(False)
+    fill_variants()
+    layout_cb.currentTextChanged.connect(lambda *_: fill_variants())
+    options_cb = editable_combo([("", "")] + xkb["option"], str(rmlvo.get("Options", "")))
+    options_cb.setToolTip("Comma-separated XKB options, eg. 'grp:alt_shift_toggle,caps:escape'.")
+    model_cb = editable_combo(xkb["model"], str(rmlvo.get("Model", "pc105")))
+    delay_sb = QSpinBox()
+    delay_sb.setRange(100, 2000)
+    delay_sb.setSuffix(" ms")
+    delay_sb.setValue(plist_num(rep.get("Delay"), 300, int))
+    rate_sb = QSpinBox()
+    rate_sb.setRange(1, 100)
+    rate_sb.setSuffix(" per second")
+    rate_sb.setValue(plist_num(rep.get("Rate"), 25, int))
+    kf.addRow("Layout:", layout_cb)
+    kf.addRow("Variant:", variant_cb)
+    kf.addRow("Options:", options_cb)
+    kf.addRow("Model:", model_cb)
+    kf.addRow("Repeat after:", delay_sb)
+    kf.addRow("Repeat rate:", rate_sb)
+
+    def speed_slider(value):
+        sl = QSlider(Qt.Orientation.Horizontal)
+        sl.setRange(-100, 100)
+        sl.setValue(int(round(plist_num(value, 0.0) * 100)))
+        sl.setToolTip("Slow (left) to fast (right); the middle is the default.")
+        return sl
+
+    mouse_box = QGroupBox("Mouse")
+    mf = QFormLayout(mouse_box)
+    mouse_speed = speed_slider(mouse.get("AccelSpeed"))
+    mouse_left = QCheckBox("Left-handed (swap buttons)")
+    mouse_left.setChecked(plist_bool(mouse.get("LeftHanded")))
+    mouse_natural = QCheckBox("Natural scrolling")
+    mouse_natural.setChecked(plist_bool(mouse.get("NaturalScrolling")))
+    mf.addRow("Speed:", mouse_speed)
+    mf.addRow("", mouse_left)
+    mf.addRow("", mouse_natural)
+
+    tp_box = QGroupBox("Touchpad")
+    tf = QFormLayout(tp_box)
+    tp_on = QCheckBox("Enabled")
+    tp_on.setChecked(plist_bool(tpad.get("Enabled"), True))
+    tp_speed = speed_slider(tpad.get("AccelSpeed"))
+    tp_tap = QCheckBox("Tap to click")
+    tp_tap.setChecked(plist_bool(tpad.get("TapToClick"), True))
+    tp_dwt = QCheckBox("Disable while typing")
+    tp_dwt.setChecked(plist_bool(tpad.get("DisableWhileTyping"), True))
+    tp_natural = QCheckBox("Natural scrolling")
+    tp_natural.setChecked(plist_bool(tpad.get("NaturalScrolling"), True))
+    tp_scroll = QComboBox()
+    for v, t in (("TwoFingers", "Two fingers"), ("Edge", "Edge"), ("OnButtonDown", "While a button is down"),
+                 ("NoScroll", "No scrolling")):
+        tp_scroll.addItem(t, v)
+    tp_scroll.setCurrentIndex(max(tp_scroll.findData(tpad.get("ScrollMethod", "TwoFingers")), 0))
+    tp_click = QComboBox()
+    for v, t in (("ClickFinger", "By number of fingers"), ("ButtonAreas", "By area of the pad"),
+                 ("None", "Default")):
+        tp_click.addItem(t, v)
+    tp_click.setCurrentIndex(max(tp_click.findData(tpad.get("ClickMethod", "ClickFinger")), 0))
+    tf.addRow("", tp_on)
+    tf.addRow("Speed:", tp_speed)
+    tf.addRow("", tp_tap)
+    tf.addRow("", tp_dwt)
+    tf.addRow("", tp_natural)
+    tf.addRow("Scrolling:", tp_scroll)
+    tf.addRow("Right click:", tp_click)
+
+    drag_box = QGroupBox("Window dragging")
+    df = QFormLayout(drag_box)
+
+    def modifier_combo(current):
+        cb = QComboBox()
+        cb.addItem("(none)", "")
+        for m in MODIFIERS:
+            cb.addItem("Logo (Windows key)" if m == "Logo" else m, m)
+        cb.setCurrentIndex(max(cb.findData(current or ""), 0))
+        return cb
+    move_mod = modifier_combo(cursor_cfg.get("MoveWindowModifier", "Alt"))
+    move_mod.setToolTip("Hold it and drag anywhere in a window to move the window.")
+    right_mod = modifier_combo(cursor_cfg.get("EmulateRightButtonModifier", ""))
+    right_mod.setToolTip("Hold it while left-clicking to right-click (eg. on a touchpad).")
+    df.addRow("Move windows with:", move_mod)
+    df.addRow("Right-click with:", right_mod)
+
+    ipl.addWidget(kb_box, 0, 0)
+    ipl.addWidget(mouse_box, 1, 0)
+    ipl.addWidget(drag_box, 2, 0)
+    ipl.addWidget(tp_box, 0, 1, 3, 1)
+    ipl.setRowStretch(3, 1)
+
+    def save_input():
+        cur = config_dict()
+        k = dict(cur.get("Keyboard") or {})
+        k["XkbRMLVO"] = merge_entry(k.get("XkbRMLVO"), {
+            "Rules": "evdev", "Model": combo_value(model_cb), "Layout": combo_value(layout_cb),
+            "Variant": combo_value(variant_cb), "Options": combo_value(options_cb)},
+            {"Variant": "", "Options": ""})
+        k["Repeat"] = merge_entry(k.get("Repeat"), {"Delay": str(delay_sb.value()),
+                                                    "Rate": str(rate_sb.value())})
+        save_config_entry("Keyboard", k)
+        yes = lambda c: "True" if c.isChecked() else "False"
+        save_config_entry("Mouse", merge_entry(cur.get("Mouse"), {
+            "AccelSpeed": "%.2f" % (mouse_speed.value() / 100.0),
+            "LeftHanded": yes(mouse_left), "NaturalScrolling": yes(mouse_natural)},
+            {"AccelSpeed": "0", "LeftHanded": "False", "NaturalScrolling": "False"}))
+        save_config_entry("Touchpad", merge_entry(cur.get("Touchpad"), {
+            "Enabled": yes(tp_on), "AccelSpeed": "%.2f" % (tp_speed.value() / 100.0),
+            "TapToClick": yes(tp_tap), "DisableWhileTyping": yes(tp_dwt),
+            "NaturalScrolling": yes(tp_natural), "ScrollMethod": tp_scroll.currentData(),
+            "ClickMethod": tp_click.currentData()},
+            {"Enabled": "True", "AccelSpeed": "0", "TapToClick": "True", "DisableWhileTyping": "True",
+             "NaturalScrolling": "True", "ScrollMethod": "TwoFingers", "ClickMethod": "ClickFinger"}))
+        c = dict(config_dict().get("Cursor") or {})
+        for key, cb in (("MoveWindowModifier", move_mod), ("EmulateRightButtonModifier", right_mod)):
+            if cb.currentData():
+                c[key] = cb.currentData()
+            else:
+                c.pop(key, None)
+        save_config_entry("Cursor", c)
+    sections.append(("Input", ("preferences-desktop-peripherals", "input-mouse"), input_page, save_input))
+
+    # -- Workspaces --------------------------------------------------------------
+    ws_page = QWidget()
+    wsl = QVBoxLayout(ws_page)
+    wsl.addWidget(caption("Workspaces, in order. Double-click a name to rename it. Removing "
+                          "happens from the end, and skips a workspace that is shown or holds "
+                          "windows (wlmaker keeps it until it is empty)."))
+    ws_list = QListWidget()
+
+    def ws_swatch(color):
+        pm = QPixmap(24, 24)
+        pm.fill(QColor("#" + color[9:15]) if color else QColor(0, 0, 0, 0))
+        return QIcon(pm)
+
+    def ws_item(name, color=""):
+        it = QListWidgetItem(ws_swatch(color), name)
+        it.setFlags(it.flags() | Qt.ItemFlag.ItemIsEditable)
+        it.setData(Qt.ItemDataRole.UserRole, color)
+        it.setToolTip("Background: %s" % ("#" + color[9:15] if color else "the theme's"))
+        return it
+    for w in workspaces():
+        ws_list.addItem(ws_item(str(w.get("Name")), str(w.get("Color", ""))))
+    wsl.addWidget(ws_list, 1)
+
+    def ws_color(theme=False):
+        it = ws_list.currentItem()
+        if not it:
+            return
+        if theme:
+            color = ""
+        else:
+            old = it.data(Qt.ItemDataRole.UserRole)
+            c = QColorDialog.getColor(QColor("#" + old[9:15]) if old else QColor("#777777"), win,
+                                      "Background of %s" % it.text())
+            if not c.isValid():
+                return
+            color = "argb32:ff%02x%02x%02x" % (c.red(), c.green(), c.blue())
+        it.setData(Qt.ItemDataRole.UserRole, color)
+        it.setIcon(ws_swatch(color))
+
+    def ws_add():
+        it = ws_item("Workspace %d" % (ws_list.count() + 1))
+        ws_list.addItem(it)
+        ws_list.setCurrentItem(it)
+        ws_list.editItem(it)
+
+    def ws_remove():
+        if ws_list.count() > 1:
+            ws_list.takeItem(ws_list.count() - 1)
+    ws_row = QHBoxLayout()
+    for text, fn in (("Add", ws_add), ("Remove last", ws_remove), ("Color...", lambda: ws_color()),
+                     ("Theme color", lambda: ws_color(True))):
+        b = QPushButton(text)
+        b.clicked.connect(fn)
+        ws_row.addWidget(b)
+    ws_row.addStretch()
+    wsl.addLayout(ws_row)
+
+    def save_ws():
+        items = []
+        for i in range(ws_list.count()):
+            it = ws_list.item(i)
+            name = it.text().strip() or "Workspace %d" % (i + 1)
+            items.append({"Name": name, "Color": it.data(Qt.ItemDataRole.UserRole) or None})
+        save_workspaces(items)
+    sections.append(("Workspaces", ("preferences-desktop-virtual", "virtual-desktops", "user-desktop"),
+                     ws_page, save_ws))
+
+    # -- Corners & screen lock ----------------------------------------------------
+    hc = cfg.get("HotCorner") or {}
+    lock = cfg.get("ScreenLock") or {}
+    corners = QWidget()
+    col = QVBoxLayout(corners)
+    hc_box = QGroupBox("Hot corners: when the pointer enters or leaves a screen corner")
+    hl = QGridLayout(hc_box)
+    hc_combos = {}
+    for r, (key, label) in enumerate((("TopLeft", "Top left"), ("TopRight", "Top right"),
+                                       ("BottomLeft", "Bottom left"), ("BottomRight", "Bottom right"))):
+        hl.addWidget(QLabel(label + ":"), r, 0)
+        for c, ev in enumerate(("Enter", "Leave")):
+            current = hc.get(key + ev, "None")
+            cb = action_combo(with_args=False,
+                              current=None if current in ("None", None) else current)
+            cb.insertItem(0, "(nothing)", "None")
+            if current in ("None", None):
+                cb.setCurrentIndex(0)
+            hl.addWidget(QLabel(ev.lower() + ":"), r, 1 + 2 * c)
+            hl.addWidget(cb, r, 2 + 2 * c)
+            hc_combos[key + ev] = cb
+    hc_delay = QSpinBox()
+    hc_delay.setRange(0, 5000)
+    hc_delay.setSingleStep(100)
+    hc_delay.setSuffix(" ms")
+    hc_delay.setValue(plist_num(hc.get("TriggerDelay"), 500, int))
+    hl.addWidget(QLabel("Delay:"), 4, 0)
+    hl.addWidget(hc_delay, 4, 2)
+    col.addWidget(hc_box)
+    lock_box = QGroupBox("Screen lock")
+    lf_ = QFormLayout(lock_box)
+    lock_after = QSpinBox()
+    lock_after.setRange(0, 240)
+    lock_after.setSuffix(" min")
+    lock_after.setSpecialValueText("Never")
+    lock_after.setValue(plist_num(lock.get("IdleSeconds"), 300, int) // 60)
+    lock_cmd = QLineEdit(str(lock.get("Command", "/usr/bin/swaylock")))
+    lock_cmd.setToolTip("The locker to run, eg. swaylock (it must support ext-session-lock).")
+    lf_.addRow("Lock after idle:", lock_after)
+    lf_.addRow("Locker:", lock_cmd)
+    col.addWidget(lock_box)
+    col.addStretch()
+
+    def save_corners():
+        cur = config_dict()
+        updates = {"TriggerDelay": str(hc_delay.value())}
+        updates.update({key: cb.currentData() for key, cb in hc_combos.items()})
+        save_config_entry("HotCorner", merge_entry(
+            cur.get("HotCorner"), updates,
+            dict({"TriggerDelay": "500"}, **{key: "None" for key in hc_combos})))
+        old_lock = cur.get("ScreenLock") or {}
+        idle = lock_after.value() * 60
+        # Keep a value not in whole minutes, if the minutes didn't change.
+        if plist_num(old_lock.get("IdleSeconds"), -1, int) // 60 == lock_after.value():
+            idle = old_lock.get("IdleSeconds")
+        save_config_entry("ScreenLock", merge_entry(old_lock, {
+            "IdleSeconds": str(idle), "Command": lock_cmd.text().strip() or "/usr/bin/swaylock"}))
+    sections.append(("Corners", ("preferences-system-time", "system-lock-screen", "preferences-desktop-screensaver"),
+                     corners, save_corners))
+
+    # -- Displays (Config.plist Outputs) ----------------------------------------
+    TRANSFORMS = (("Normal", "Normal"), ("Rotate90", "Rotated 90°"), ("Rotate180", "Upside down"),
+                  ("Rotate270", "Rotated 270°"), ("Flip", "Mirrored"), ("FlipAndRotate90", "Mirrored, 90°"),
+                  ("FlipAndRotate180", "Mirrored, 180°"), ("FlipAndRotate270", "Mirrored, 270°"))
+    outputs = [o for o in (cfg.get("Outputs") or []) if isinstance(o, dict)]
+    displays = QWidget()
+    dsl = QVBoxLayout(displays)
+    dsl.addWidget(caption("Scale, rotation and placement of each display. Settings for \"All other "
+                          "displays\" apply to any display without its own."))
+    disp_widgets = []
+
+    def display_box(name, title, entry):
+        box = QGroupBox(title)
+        f = QFormLayout(box)
+        scale = QDoubleSpinBox()
+        scale.setRange(0.5, 4.0)
+        scale.setSingleStep(0.25)
+        scale.setValue(plist_num(entry.get("Scale"), 1.0))
+        rot = QComboBox()
+        for v, t in TRANSFORMS:
+            rot.addItem(t, v)
+        rot.setCurrentIndex(max(rot.findData(entry.get("Transformation", "Normal")), 0))
+        on = QCheckBox("Enabled")
+        on.setChecked(plist_bool(entry.get("Enabled"), True))
+        auto = QCheckBox("Place automatically")
+        pos = str(entry.get("Position", ""))
+        auto.setChecked(not pos)
+        px, py = QSpinBox(), QSpinBox()
+        for sb in (px, py):
+            sb.setRange(-32768, 32767)
+        if "," in pos:
+            px.setValue(plist_num(pos.split(",")[0], 0, int))
+            py.setValue(plist_num(pos.split(",")[1], 0, int))
+        pos_row = QHBoxLayout()
+        for w in (auto, QLabel("x:"), px, QLabel("y:"), py):
+            pos_row.addWidget(w)
+        auto.toggled.connect(lambda a: (px.setEnabled(not a), py.setEnabled(not a)))
+        px.setEnabled(not auto.isChecked())
+        py.setEnabled(not auto.isChecked())
+        f.addRow("Scale:", scale)
+        f.addRow("Rotation:", rot)
+        if name != "*":
+            f.addRow("", on)
+            f.addRow("Position:", pos_row)
+        disp_widgets.append((name, entry, scale, rot, on, auto, px, py))
+        return box
+
+    screens = [sc for sc in app.screens() if sc.name()]
+    by_name = {str(o.get("Name")): o for o in outputs}
+    for sc in screens:
+        g = sc.geometry()
+        title = "%s  -  %s %s  (%dx%d)" % (sc.name(), sc.manufacturer(), sc.model(),
+                                           g.width() * sc.devicePixelRatio(), g.height() * sc.devicePixelRatio())
+        dsl.addWidget(display_box(sc.name(), title, by_name.get(sc.name(), {})))
+    dsl.addWidget(display_box("*", "All other displays", by_name.get("*", {"Scale": "1.0"})))
+    dsl.addStretch()
+
+    def save_displays():
+        entries = []
+        enabled = 0
+        for name, old, scale, rot, on, auto, px, py in disp_widgets:
+            updates = {"Name": name, "Transformation": rot.currentData(), "Scale": "%g" % scale.value()}
+            if name != "*":
+                updates["Enabled"] = "True" if on.isChecked() else "False"
+                enabled += on.isChecked()
+            e = merge_entry(old, updates, {"Transformation": "Normal", "Scale": "1", "Enabled": "True"})
+            # wlmaker requires these two in every entry.
+            e.setdefault("Transformation", rot.currentData())
+            e.setdefault("Scale", "%g" % scale.value())
+            if name != "*":
+                if auto.isChecked():
+                    e.pop("Position", None)
+                elif not same_value(old.get("Position"), "%d,%d" % (px.value(), py.value())):
+                    e["Position"] = "%d,%d" % (px.value(), py.value())
+            if name != "*" and name not in by_name and same_value(e.get("Scale"), "1") and \
+                    e.get("Transformation") == "Normal" and set(e) <= {"Name", "Scale", "Transformation"}:
+                continue   # Nothing set for this display: The defaults apply.
+            entries.append(e)
+        if screens and not enabled:
+            raise RuntimeError("Displays: at least one display must stay enabled.")
+        shown = {n for n, *_ in disp_widgets}
+        # Entries of displays not connected now stay, before the "*" default.
+        kept = [o for o in outputs if str(o.get("Name")) not in shown]
+        save_config_entry("Outputs", [e for e in entries if e["Name"] != "*"] + kept +
+                          [e for e in entries if e["Name"] == "*"])
+    sections.append(("Displays", ("preferences-desktop-display", "video-display"), displays, save_displays))
 
     # -- The WPrefs frame: icon row on top, section below, buttons at the bottom.
     win = QWidget()
