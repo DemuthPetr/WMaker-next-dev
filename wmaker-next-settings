@@ -1313,6 +1313,119 @@ def save_workspaces(items):
     write_state(state)
 
 
+# == Per-application window attributes (Config.plist WindowAttributes) ======
+
+# (group, [(key, label)]), as Window Maker's Attributes inspector.
+ATTRIBUTE_GROUPS = (
+    ("Window", (("NoTitleBar", "Disable title bar"),
+                ("NoResizeBar", "Disable resize bar"),
+                ("NoBorder", "Disable border"),
+                ("NoCloseButton", "Disable close button"),
+                ("NoMiniaturizeButton", "Disable miniaturize button"))),
+    ("Behavior", (("KeepOnTop", "Keep on top (floating)"),
+                  ("KeepAtBottom", "Keep at bottom (sunken)"),
+                  ("Omnipresent", "Show on all workspaces"),
+                  ("SkipWindowList", "Not in the window list, nor the taskbar"),
+                  ("SkipSwitchPanel", "Not in the switch panel (Alt+Tab)"),
+                  ("Unfocusable", "Never takes the focus"))),
+    ("Start", (("StartMaximized", "Start maximized"),
+               ("StartMiniaturized", "Start miniaturized"),
+               ("StartCentered", "Start centered"))),
+)
+
+
+def attribute_summary(attrs):
+    labels = {k: label for _, items in ATTRIBUTE_GROUPS for k, label in items}
+    out = [labels.get(k, k) for k, v in attrs.items() if k in labels and plist_bool(v)]
+    if attrs.get("StartWorkspace"):
+        out.append("Start on workspace %s" % attrs["StartWorkspace"])
+    return ", ".join(out) or "(nothing set)"
+
+
+def app_id_suggestions(apps=None):
+    """[(app id, name)]: Wayland apps use their desktop file name, X11 apps StartupWMClass."""
+    out = {}
+    for e in (apps if apps is not None else all_apps()).values():
+        if not shown(e):
+            continue
+        name = localized(e, "Name") or e["_id"]
+        out.setdefault(e["_id"][:-len(".desktop")] if e["_id"].endswith(".desktop") else e["_id"], name)
+        if e.get("StartupWMClass"):
+            out.setdefault(e["StartupWMClass"], name)
+    return sorted(out.items(), key=lambda kv: kv[1].lower())
+
+
+def attributes_dialog(parent, pattern, title=None, attrs=None, suggestions=()):
+    """Window Maker's Attributes inspector. Returns (pattern, attributes) or None."""
+    from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
+                                 QGridLayout, QGroupBox, QLabel, QVBoxLayout)
+    attrs = dict(attrs or {})
+    dlg = QDialog(parent)
+    dlg.setWindowTitle("Attributes of %s" % (title or pattern or "a window"))
+    lay = QVBoxLayout(dlg)
+    spec = QGroupBox("Window specification")
+    sf = QFormLayout(spec)
+    pat = QComboBox()
+    pat.setEditable(True)
+    for app_id, name in suggestions:
+        pat.addItem("%s  -  %s" % (app_id, name), app_id)
+    pat.setEditText(pattern or "")
+    pat.setToolTip("The application ID. Patterns match several, eg. 'org.kde.*'.")
+    every = QCheckBox("Defaults for all windows")
+    every.setChecked(pattern == "*")
+    every.toggled.connect(lambda on: pat.setEnabled(not on))
+    pat.setEnabled(pattern != "*")
+    sf.addRow("Application:", pat)
+    sf.addRow("", every)
+    if title:
+        sf.addRow("Window:", QLabel(title))
+    lay.addWidget(spec)
+    boxes = {}
+    grid = QGridLayout()
+    for n, (group, items) in enumerate(ATTRIBUTE_GROUPS):
+        g = QGroupBox(group)
+        gl = QVBoxLayout(g)
+        for key, label in items:
+            cb = QCheckBox(label)
+            cb.setChecked(plist_bool(attrs.get(key)))
+            gl.addWidget(cb)
+            boxes[key] = cb
+        if group == "Start":
+            ws = QComboBox()
+            ws.addItem("Start on the current workspace", "")
+            for i, w in enumerate(workspaces(), 1):
+                ws.addItem("Start on workspace %d: %s" % (i, w.get("Name")), str(i))
+            ws.setCurrentIndex(max(ws.findData(str(attrs.get("StartWorkspace", ""))), 0))
+            gl.addWidget(ws)
+        gl.addStretch()
+        grid.addWidget(g, n // 2, n % 2)
+    # Keep on top and at bottom exclude each other.
+    boxes["KeepOnTop"].toggled.connect(lambda on: on and boxes["KeepAtBottom"].setChecked(False))
+    boxes["KeepAtBottom"].toggled.connect(lambda on: on and boxes["KeepOnTop"].setChecked(False))
+    lay.addLayout(grid)
+    bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+    bb.accepted.connect(dlg.accept)
+    bb.rejected.connect(dlg.reject)
+    lay.addWidget(bb)
+    if dlg.exec() != QDialog.DialogCode.Accepted:
+        return None
+    key = "*" if every.isChecked() else pat.currentText().split("  -  ")[0].strip()
+    if not key:
+        return None
+    # Unchecked: Not mentioned (the defaults apply). Keep keys we don't edit.
+    known = set(boxes) | {"StartWorkspace"}
+    out = {k: v for k, v in attrs.items() if k not in known}
+    out.update({k: "True" for k, cb in boxes.items() if cb.isChecked()})
+    if ws.currentData():
+        out["StartWorkspace"] = ws.currentData()
+    return key, out
+
+
+def save_window_attributes(rules):
+    """rules: {pattern: {attribute: value}}; empty ones are dropped."""
+    save_config_entry("WindowAttributes", {k: v for k, v in rules.items() if v} or None)
+
+
 # == Theme store: Window Maker themes on opendesktop.org (OCS API) ===========
 
 STORE_API = os.environ.get("WMAKER_NEXT_STORE_API", "https://api.opendesktop.org/ocs/v1")
@@ -2559,6 +2672,67 @@ def run_gui():
     sections.append(("Windows", ("preferences-system-windows-actions", "preferences-system-windows",
                                  "window"), windows_page, save_windows))
 
+    # -- Applications: per-application window attributes -----------------------
+    apps_page = QWidget()
+    apl = QVBoxLayout(apps_page)
+    apl.addWidget(caption("Window attributes per application, as Window Maker's Attributes "
+                          "panel (also in each window's menu: Attributes...). \"*\" holds the "
+                          "defaults for all windows; patterns like org.kde.* match several."))
+    rules_table = QTableWidget(0, 2)
+    rules_table.setHorizontalHeaderLabels(["Application", "Attributes"])
+    rules_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+    rules_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+    rules_table.verticalHeader().setVisible(False)
+    rules_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+    rules_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+    rules_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    rules_state = {"rules": dict(config_dict().get("WindowAttributes") or {}), "suggestions": None}
+
+    def rules_fill(select=None):
+        rules_table.setRowCount(0)
+        for pattern, attrs in sorted(rules_state["rules"].items(), key=lambda kv: (kv[0] != "*", kv[0].lower())):
+            r = rules_table.rowCount()
+            rules_table.insertRow(r)
+            rules_table.setItem(r, 0, QTableWidgetItem(pattern))
+            rules_table.setItem(r, 1, QTableWidgetItem(attribute_summary(attrs if isinstance(attrs, dict) else {})))
+            if pattern == select:
+                rules_table.selectRow(r)
+    rules_fill()
+
+    def rules_edit(row=None):
+        if rules_state["suggestions"] is None:
+            rules_state["suggestions"] = app_id_suggestions()
+        pattern = rules_table.item(row, 0).text() if row is not None else ""
+        res = attributes_dialog(win, pattern, attrs=rules_state["rules"].get(pattern),
+                                suggestions=rules_state["suggestions"])
+        if not res:
+            return
+        key, attrs = res
+        if row is not None and key != pattern:
+            rules_state["rules"].pop(pattern, None)
+        rules_state["rules"][key] = attrs
+        rules_fill(key)
+
+    def rules_remove():
+        r = rules_table.currentRow()
+        if r >= 0:
+            rules_state["rules"].pop(rules_table.item(r, 0).text(), None)
+            rules_fill()
+    rules_table.itemDoubleClicked.connect(lambda it: rules_edit(it.row()))
+    apl.addWidget(rules_table, 1)
+    rr = QHBoxLayout()
+    for text, fn in (("Add...", lambda: rules_edit()),
+                     ("Edit...", lambda: rules_table.currentRow() >= 0 and rules_edit(rules_table.currentRow())),
+                     ("Remove", rules_remove)):
+        b = QPushButton(text)
+        b.clicked.connect(fn)
+        rr.addWidget(b)
+    rr.addStretch()
+    apl.addLayout(rr)
+    sections.append(("Applications", ("preferences-desktop-default-applications", "applications-all",
+                                      "preferences-system-windows"),
+                     apps_page, lambda: save_window_attributes(rules_state["rules"])))
+
     # -- Shortcuts: key bindings (Config.plist KeyBindings) ---------------------
     us_keys = UsKeymap()
 
@@ -3216,6 +3390,30 @@ def main():
                                          "  (after %g s)" % e["_delay"] if e["_delay"] else ""))
             return 0
         return run_autostart()
+    if "--attributes" in args:
+        # The window menu's 'Attributes...': Just the inspector, for one application.
+        from PyQt6.QtWidgets import QApplication
+        i = args.index("--attributes")
+        app_id = args[i + 1] if len(args) > i + 1 else ""
+        title = args[i + 2] if len(args) > i + 2 else None
+        app = QApplication(["wmaker-next-settings"])
+        app.setApplicationName("wmaker-next-settings")
+        app.setDesktopFileName("wmaker-next-settings")
+        app.setStyle("Fusion")
+        use_desktop_icon_theme()
+        rules = dict(config_dict().get("WindowAttributes") or {})
+        res = attributes_dialog(None, app_id, title, rules.get(app_id), app_id_suggestions())
+        if not res:
+            return 0
+        key, attrs = res
+        rules[key] = attrs
+        try:
+            save_window_attributes(rules)
+        except (OSError, RuntimeError, PlistError) as e:
+            print("wmaker-next-settings: %s" % e, file=sys.stderr)
+            return 1
+        print(apply_message())
+        return 0
     if "--theme" in args or "--import-theme" in args or "--apply" in args:
         try:
             if "--import-theme" in args:
