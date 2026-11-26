@@ -1403,6 +1403,36 @@ def workspaces():
     return [w for w in ws if isinstance(w, dict) and w.get("Name")] or [{"Name": "Main"}]
 
 
+WALLPAPER_DIR = os.path.join(DATA_HOME, "wlmaker", "wallpapers")
+WALLPAPER_MODES = (("Fill", "Fill (crop to cover)"), ("Scale", "Scale (fit inside)"),
+                   ("Stretch", "Stretch"), ("Center", "Center"), ("Tile", "Tile"))
+WALLPAPER_MAX = 7680   # Longer sides get scaled down: wlmaker keeps the image in memory.
+
+
+def wallpaper_png(path):
+    """A PNG wlmaker can load for the image at path: the file itself if it is a PNG of
+    sensible size, else a converted copy in WALLPAPER_DIR. None if unreadable."""
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtGui import QImageReader
+    reader = QImageReader(path)
+    size = reader.size()
+    if reader.format() == b"png" and size.isValid() and max(size.width(), size.height()) <= WALLPAPER_MAX:
+        return path.replace(HOME + "/", "~/", 1) if path.startswith(HOME + "/") else path
+    img = reader.read()
+    if img.isNull():
+        return None
+    if max(img.width(), img.height()) > WALLPAPER_MAX:
+        img = img.scaled(WALLPAPER_MAX, WALLPAPER_MAX, Qt.AspectRatioMode.KeepAspectRatio,
+                         Qt.TransformationMode.SmoothTransformation)
+    os.makedirs(WALLPAPER_DIR, exist_ok=True)
+    digest = hashlib.sha1(os.path.abspath(path).encode()).hexdigest()[:10]
+    out = os.path.join(WALLPAPER_DIR, "%s-%s.png" % (
+        re.sub(r"[^\w.-]", "_", os.path.splitext(os.path.basename(path))[0])[:60], digest))
+    if not img.save(out, "PNG"):
+        return None
+    return out.replace(HOME + "/", "~/", 1)
+
+
 def save_workspaces(items):
     state = load_state()
     state["Workspaces"] = [{k: v for k, v in w.items() if v} for w in items]
@@ -1647,8 +1677,9 @@ def store_install_theme(item):
 # == GUI ====================================================================
 
 def run_gui():
-    from PyQt6.QtCore import QSettings, QSize, Qt, QUrl
-    from PyQt6.QtGui import QColor, QDesktopServices, QFont, QIcon, QKeySequence, QPainter, QPalette, QPixmap
+    from PyQt6.QtCore import QSettings, QSize, QStandardPaths, Qt, QUrl
+    from PyQt6.QtGui import (QColor, QDesktopServices, QFont, QIcon, QImage, QKeySequence, QPainter,
+                             QPalette, QPixmap)
     from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
     from PyQt6.QtWidgets import (QApplication, QButtonGroup, QScrollArea, QCheckBox, QComboBox, QDialog,
                                  QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QGridLayout,
@@ -3201,40 +3232,109 @@ def run_gui():
                           "happens from the end, and skips a workspace that is shown or holds "
                           "windows (wlmaker keeps it until it is empty)."))
     ws_list = QListWidget()
+    ws_list.setIconSize(QSize(64, 40))
+    ws_role = Qt.ItemDataRole.UserRole
 
-    def ws_swatch(color):
-        pm = QPixmap(24, 24)
+    def ws_swatch(w):
+        pm = QPixmap(64, 40)
+        color = w.get("Color", "")
         pm.fill(QColor("#" + color[9:15]) if color else QColor(0, 0, 0, 0))
+        img = QImage(os.path.expanduser(w.get("Image", ""))) if w.get("Image") else QImage()
+        if not img.isNull():
+            p = QPainter(pm)
+            scaled = img.scaled(64, 40, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                Qt.TransformationMode.SmoothTransformation)
+            p.drawImage(0, 0, scaled, (scaled.width() - 64) // 2, (scaled.height() - 40) // 2)
+            p.end()
         return QIcon(pm)
 
-    def ws_item(name, color=""):
-        it = QListWidgetItem(ws_swatch(color), name)
+    def ws_update(it):
+        w = it.data(ws_role)
+        it.setIcon(ws_swatch(w))
+        color = w.get("Color", "")
+        tip = "Background: %s" % ("#" + color[9:15] if color else "the theme's")
+        if w.get("Image"):
+            tip += "\nWallpaper: %s (%s)" % (w["Image"], w.get("ImageMode", "Fill"))
+        it.setToolTip(tip)
+
+    def ws_item(w):
+        it = QListWidgetItem(str(w.get("Name")))
         it.setFlags(it.flags() | Qt.ItemFlag.ItemIsEditable)
-        it.setData(Qt.ItemDataRole.UserRole, color)
-        it.setToolTip("Background: %s" % ("#" + color[9:15] if color else "the theme's"))
+        it.setData(ws_role, {k: str(w[k]) for k in ("Color", "Image", "ImageMode") if w.get(k)})
+        ws_update(it)
         return it
     for w in workspaces():
-        ws_list.addItem(ws_item(str(w.get("Name")), str(w.get("Color", ""))))
+        ws_list.addItem(ws_item(w))
     wsl.addWidget(ws_list, 1)
+
+    def ws_set(key, value):
+        it = ws_list.currentItem()
+        if not it:
+            return
+        w = dict(it.data(ws_role))
+        if value:
+            w[key] = value
+        else:
+            w.pop(key, None)
+        it.setData(ws_role, w)
+        ws_update(it)
 
     def ws_color(theme=False):
         it = ws_list.currentItem()
         if not it:
             return
         if theme:
-            color = ""
-        else:
-            old = it.data(Qt.ItemDataRole.UserRole)
-            c = QColorDialog.getColor(QColor("#" + old[9:15]) if old else QColor("#777777"), win,
-                                      "Background of %s" % it.text())
-            if not c.isValid():
-                return
-            color = "argb32:ff%02x%02x%02x" % (c.red(), c.green(), c.blue())
-        it.setData(Qt.ItemDataRole.UserRole, color)
-        it.setIcon(ws_swatch(color))
+            return ws_set("Color", "")
+        old = it.data(ws_role).get("Color", "")
+        c = QColorDialog.getColor(QColor("#" + old[9:15]) if old else QColor("#777777"), win,
+                                  "Background of %s" % it.text())
+        if c.isValid():
+            ws_set("Color", "argb32:ff%02x%02x%02x" % (c.red(), c.green(), c.blue()))
+
+    def ws_wallpaper():
+        it = ws_list.currentItem()
+        if not it:
+            return
+        old = os.path.expanduser(it.data(ws_role).get("Image", ""))
+        start = os.path.dirname(old) if old else QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.PicturesLocation)
+        path, _ = QFileDialog.getOpenFileName(
+            win, "Wallpaper for %s" % it.text(), start,
+            "Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tif *.tiff *.xpm *.svg)")
+        if not path:
+            return
+        png = wallpaper_png(path)
+        if not png:
+            QMessageBox.warning(win, "Wallpaper", "Cannot read %s as an image." % path)
+            return
+        ws_set("Image", png)
+        ws_mode_changed()
+
+    def ws_mode_changed():
+        if ws_list.currentItem() and ws_list.currentItem().data(ws_role).get("Image"):
+            ws_set("ImageMode", ws_mode.currentData())
+
+    def ws_all():
+        it = ws_list.currentItem()
+        if not it:
+            return
+        src = it.data(ws_role)
+        for i in range(ws_list.count()):
+            other = ws_list.item(i)
+            w = {k: v for k, v in other.data(ws_role).items() if k not in ("Image", "ImageMode")}
+            w.update({k: src[k] for k in ("Image", "ImageMode") if src.get(k)})
+            other.setData(ws_role, w)
+            ws_update(other)
+
+    def ws_current():
+        it = ws_list.currentItem()
+        mode = it.data(ws_role).get("ImageMode", "Fill") if it else "Fill"
+        ws_mode.blockSignals(True)
+        ws_mode.setCurrentIndex(max(0, ws_mode.findData(mode)))
+        ws_mode.blockSignals(False)
 
     def ws_add():
-        it = ws_item("Workspace %d" % (ws_list.count() + 1))
+        it = ws_item({"Name": "Workspace %d" % (ws_list.count() + 1)})
         ws_list.addItem(it)
         ws_list.setCurrentItem(it)
         ws_list.editItem(it)
@@ -3250,13 +3350,31 @@ def run_gui():
         ws_row.addWidget(b)
     ws_row.addStretch()
     wsl.addLayout(ws_row)
+    wp_row = QHBoxLayout()
+    for text, fn in (("Wallpaper...", ws_wallpaper), ("No wallpaper", lambda: ws_set("Image", "")),
+                     ("Use on all workspaces", ws_all)):
+        b = QPushButton(text)
+        b.clicked.connect(fn)
+        wp_row.addWidget(b)
+    ws_mode = QComboBox()
+    for key, label in WALLPAPER_MODES:
+        ws_mode.addItem(label, key)
+    ws_mode.currentIndexChanged.connect(ws_mode_changed)
+    ws_list.currentItemChanged.connect(lambda *_: ws_current())
+    wp_row.addWidget(QLabel("Fit:"))
+    wp_row.addWidget(ws_mode)
+    wp_row.addStretch()
+    wsl.addLayout(wp_row)
 
     def save_ws():
         items = []
         for i in range(ws_list.count()):
             it = ws_list.item(i)
             name = it.text().strip() or "Workspace %d" % (i + 1)
-            items.append({"Name": name, "Color": it.data(Qt.ItemDataRole.UserRole) or None})
+            w = it.data(ws_role)
+            items.append({"Name": name, "Color": w.get("Color") or None,
+                          "Image": w.get("Image") or None,
+                          "ImageMode": (w.get("ImageMode") or None) if w.get("Image") else None})
         save_workspaces(items)
     sections.append(("Workspaces", ("preferences-desktop-virtual", "virtual-desktops", "user-desktop"),
                      ws_page, save_ws))
