@@ -432,6 +432,102 @@ def launcher_for(entry):
 SHOW_DESKTOP_LAUNCHER = {"Action": "ShowDesktop", "Icon": "show-desktop-56x56.png"}
 
 
+def find_app(app_id, apps=None):
+    """The desktop entry of a window's application ID: By desktop file name (Wayland),
+    or StartupWMClass (X11); case-insensitive. None if not found."""
+    apps = apps if apps is not None else all_apps()
+    want = app_id.lower()
+    for e in apps.values():
+        if e["_id"].lower() in (want + ".desktop", want):
+            return e
+    for e in apps.values():
+        if e.get("StartupWMClass", "").lower() == want:
+            return e
+    for e in apps.values():   # Eg. "konsole" for org.kde.konsole.desktop.
+        if e["_id"].lower().endswith("." + want + ".desktop") and shown(e):
+            return e
+    return None
+
+
+def launcher_dialog(parent, launcher, title="Dock icon settings"):
+    """Window Maker's docked application settings. Returns the new launcher dict, or None."""
+    from PyQt6.QtCore import QSize
+    from PyQt6.QtGui import QIcon
+    from PyQt6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
+                                 QHBoxLayout, QLabel, QLineEdit, QPushButton)
+    launcher = dict(launcher)
+    dlg = QDialog(parent)
+    dlg.setWindowTitle(title)
+    fl = QFormLayout(dlg)
+    action = launcher.get("Action")
+    cmd = QLineEdit(launcher.get("CommandLine", ""))
+    middle = QLineEdit(launcher.get("MiddleClick", ""))
+    middle.setPlaceholderText("(as a left click)")
+    middle.setToolTip("Run this instead on a middle click, eg. a new window or a private mode.")
+    icon_name = {"value": launcher.get("Icon", "")}
+    preview = QLabel()
+
+    def show_icon():
+        v = icon_name["value"]
+        path = v if v.startswith("/") else os.path.join(ICON_DIR, v)
+        icon = QIcon(path) if os.path.exists(path) else QIcon.fromTheme(v)
+        preview.setPixmap(icon.pixmap(QSize(48, 48)))
+    show_icon()
+    icon_edit = QLineEdit(icon_name["value"])
+    icon_edit.setToolTip("An icon theme name (eg. utilities-terminal), or an image file.")
+    icon_edit.textEdited.connect(lambda t: (icon_name.update(value=t), show_icon()))
+
+    def browse():
+        f, _ = QFileDialog.getOpenFileName(dlg, "Icon", HOME, "Images (*.png *.svg *.xpm *.jpg)")
+        if f:
+            icon_edit.setText(f)
+            icon_name["value"] = f
+            show_icon()
+    browse_b = QPushButton("Browse...")
+    browse_b.clicked.connect(browse)
+    icon_row = QHBoxLayout()
+    for w in (preview, icon_edit, browse_b):
+        icon_row.addWidget(w)
+    auto = QCheckBox("Start when WMaker-Next starts")
+    auto.setChecked(plist_bool(launcher.get("AutoLaunch")))
+    lock = QCheckBox("Lock (prevent accidental removal)")
+    lock.setChecked(plist_bool(launcher.get("Lock")))
+    if action:
+        fl.addRow("Action:", QLabel(action))
+    else:
+        fl.addRow("Command line:", cmd)
+        fl.addRow("Middle click:", middle)
+    fl.addRow("Icon:", icon_row)
+    if not action:
+        fl.addRow("", auto)
+    fl.addRow("", lock)
+    bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+    bb.accepted.connect(dlg.accept)
+    bb.rejected.connect(dlg.reject)
+    fl.addRow(bb)
+    if dlg.exec() != QDialog.DialogCode.Accepted:
+        return None
+    if not action:
+        if not cmd.text().strip():
+            return None
+        launcher["CommandLine"] = cmd.text().strip()
+        for key, value in (("MiddleClick", middle.text().strip()),
+                           ("AutoLaunch", "True" if auto.isChecked() else "")):
+            if value:
+                launcher[key] = value
+            else:
+                launcher.pop(key, None)
+    if lock.isChecked():
+        launcher["Lock"] = "True"
+    else:
+        launcher.pop("Lock", None)
+    v = icon_name["value"].strip()
+    if v and v != launcher.get("Icon"):
+        # wlmaker reads icons from its icon dir: Render the chosen one there.
+        launcher["Icon"] = render_icon({"Icon": v, "_id": os.path.splitext(os.path.basename(v))[0] or "icon"})
+    return launcher
+
+
 # == Root menu ==============================================================
 
 CATEGORIES = [
@@ -1682,7 +1778,18 @@ def run_gui():
         dock_list.insertItem(r_ + delta, it)
         dock_list.setCurrentRow(r_ + delta)
 
-    for text, fn in (("Add...", add_dock), ("Show Desktop", add_show_desktop),
+    def edit_dock():
+        it = dock_list.currentItem()
+        if not it:
+            return
+        new = launcher_dialog(win, it.data(Qt.ItemDataRole.UserRole))
+        if new:
+            it.setData(Qt.ItemDataRole.UserRole, new)
+            it.setIcon(QIcon(os.path.join(ICON_DIR, new.get("Icon", ""))))
+            it.setToolTip(new.get("CommandLine", new.get("Action", "")))
+    dock_list.itemDoubleClicked.connect(lambda *_: edit_dock())
+
+    for text, fn in (("Add...", add_dock), ("Edit...", edit_dock), ("Show Desktop", add_show_desktop),
                      ("Remove", lambda: dock_list.takeItem(dock_list.currentRow())),
                      ("Up", lambda: move(-1)), ("Down", lambda: move(1)),
                      ("From Plasma", import_plasma)):
@@ -3390,6 +3497,65 @@ def main():
                                          "  (after %g s)" % e["_delay"] if e["_delay"] else ""))
             return 0
         return run_autostart()
+    gui_cli = ("--launcher", "--dock-add", "--rename-workspace", "--add-workspace",
+               "--remove-last-workspace")
+    if any(a in args for a in gui_cli):
+        # From wlmaker's menus: The dock's 'Settings...', the window menu's 'Add to
+        # dock', the clip's workspace items. Small dialogs, then apply.
+        from PyQt6.QtWidgets import QApplication, QInputDialog, QMessageBox
+        app = QApplication(["wmaker-next-settings"])
+        app.setApplicationName("wmaker-next-settings")
+        app.setDesktopFileName("wmaker-next-settings")
+        app.setStyle("Fusion")
+        use_desktop_icon_theme()
+        opt = next(a for a in args if a in gui_cli)
+        arg = args[args.index(opt) + 1] if len(args) > args.index(opt) + 1 else ""
+        state = load_state()
+        dock = state.setdefault("Dock", {})
+        launchers = dock.setdefault("Launchers", [])
+        ws = workspaces()
+        if opt == "--launcher":
+            i = plist_num(arg, -1, int)
+            if not 0 <= i < len(launchers):
+                return 1
+            new = launcher_dialog(None, launchers[i])
+            if not new:
+                return 0
+            launchers[i] = new
+            write_state(state)
+        elif opt == "--dock-add":
+            e = find_app(arg)
+            if e:
+                new = launcher_for(e)
+            else:
+                new = launcher_dialog(None, {"CommandLine": arg.split(".")[-1].lower(),
+                                             "Icon": "", "Added": str(int(time.time()))},
+                                      "No application found for '%s': Add a dock icon" % arg)
+                if not new:
+                    return 0
+            if any(l.get("CommandLine") == new.get("CommandLine") for l in launchers):
+                QMessageBox.information(None, "Add to dock", "%s is in the dock already."
+                                        % (localized(e, "Name") if e else arg))
+                return 0
+            launchers.append(new)
+            write_state(state)
+        elif opt == "--rename-workspace":
+            i = plist_num(arg, 0, int) - 1
+            if not 0 <= i < len(ws):
+                return 1
+            name, ok = QInputDialog.getText(None, "Rename workspace",
+                                            "Name of workspace %d:" % (i + 1), text=str(ws[i].get("Name")))
+            if not ok or not name.strip():
+                return 0
+            ws[i]["Name"] = name.strip()
+            save_workspaces(ws)
+        elif opt == "--add-workspace":
+            save_workspaces(ws + [{"Name": "Workspace %d" % (len(ws) + 1)}])
+        elif opt == "--remove-last-workspace":
+            if len(ws) > 1:
+                save_workspaces(ws[:-1])
+        print(apply_message())
+        return 0
     if "--attributes" in args:
         # The window menu's 'Attributes...': Just the inspector, for one application.
         from PyQt6.QtWidgets import QApplication
