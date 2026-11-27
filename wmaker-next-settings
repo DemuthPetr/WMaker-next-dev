@@ -323,8 +323,10 @@ EDGES = ("LEFT", "RIGHT", "TOP", "BOTTOM")
 def directions(edge):
     """(anchor, label) pairs valid along `edge`: tiles fill from the anchor."""
     if edge in ("LEFT", "RIGHT"):
-        return (("TOP", "Downward, from the top"), ("BOTTOM", "Upward, from the bottom"))
-    return (("LEFT", "Rightward, from the left"), ("RIGHT", "Leftward, from the right"))
+        return (("TOP", "Downward, from the top"), ("BOTTOM", "Upward, from the bottom"),
+                ("CENTER", "Centered on the edge"))
+    return (("LEFT", "Rightward, from the left"), ("RIGHT", "Leftward, from the right"),
+            ("CENTER", "Centered on the edge"))
 
 
 # Sort orders a pane offers (the first is its default); the Clip holds one tile.

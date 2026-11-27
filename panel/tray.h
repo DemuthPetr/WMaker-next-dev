@@ -18,7 +18,7 @@ struct MenuAnchor;
 struct TrayConfig {
     bool enabled = true;
     QString edge = "TOP";        // TOP | BOTTOM | LEFT | RIGHT
-    QString anchor = "LEFT";     // Where the tiles start: an end of the edge.
+    QString anchor = "LEFT";     // Where the tiles start: an end of the edge, or CENTER.
     int tileSize = 48;
     int lines = 1;               // Rows (or columns) of tiles, 1..3.
     bool snake = true;           // Every other line runs back toward the anchor.

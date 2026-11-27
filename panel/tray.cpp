@@ -66,7 +66,8 @@ TrayConfig TrayConfig::load()
     if (QStringList{"TOP", "BOTTOM", "LEFT", "RIGHT"}.contains(edge)) c.edge = edge;
     const bool horizontal = c.edge == "TOP" || c.edge == "BOTTOM";
     const QString anchor = plist::value(tray, "Anchor").toString().toUpper();
-    const QStringList anchors = horizontal ? QStringList{"LEFT", "RIGHT"} : QStringList{"TOP", "BOTTOM"};
+    const QStringList anchors = horizontal ? QStringList{"LEFT", "RIGHT", "CENTER"}
+                                           : QStringList{"TOP", "BOTTOM", "CENTER"};
     c.anchor = anchors.contains(anchor) ? anchor : anchors.first();
     const int size = plist::value(tray, "TileSize").toInt();
     if (size >= 16 && size <= 128) c.tileSize = size;
@@ -145,7 +146,10 @@ TrayWindow::TrayWindow(const TrayConfig &config, SniHost *host)
         if (e == "LEFT") return LayerShellQt::Window::AnchorLeft;
         return LayerShellQt::Window::AnchorRight;
     };
-    ls->setAnchors(LayerShellQt::Window::Anchors(anchorOf(config.edge) | anchorOf(config.anchor)));
+    // Anchored to the edge only: Centered along it.
+    ls->setAnchors(config.anchor == "CENTER"
+                       ? LayerShellQt::Window::Anchors(anchorOf(config.edge))
+                       : LayerShellQt::Window::Anchors(anchorOf(config.edge) | anchorOf(config.anchor)));
     // Like the dock: on top, not reserving space; kept clear of the bar.
     ls->setExclusiveZone(0);
     // Clear of wlmaker's panes at the same edge & corner (see TrayConfig).
