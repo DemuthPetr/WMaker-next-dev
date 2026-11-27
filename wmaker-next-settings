@@ -3106,16 +3106,22 @@ def run_gui():
     style_box = QGroupBox("Alt+Tab switcher")
     sf = QFormLayout(style_box)
     style = QComboBox()
-    style.addItem("Application icons")
-    style.addItem("Window thumbnails (coming later)")
-    style.model().item(1).setEnabled(False)
+    style.addItem("Application icons", False)
+    style.addItem("Window thumbnails", True)
+    style.setCurrentIndex(1 if plist_bool((config_dict().get("Switcher") or {}).get("Thumbnails"),
+                                          False) else 0)
     sf.addRow("Show:", style)
     sl.addWidget(style_box)
     sl.addWidget(caption("Alt+Tab cycles the windows of the current workspace, skipping "
                          "minimized ones. Minimized windows: double-click their mini-window, "
                          "or use the window list (middle-click the desktop, or Super+W)."))
     sl.addStretch()
-    sections.append(("Switcher", ("preferences-system-windows", "window"), switcher, None))
+    def save_switcher():
+        old = config_dict().get("Switcher") or {}
+        want = bool(style.currentData())
+        if plist_bool(old.get("Thumbnails"), False) != want:
+            save_config_entry("Switcher", merge_entry(old, {"Thumbnails": "True" if want else "False"}))
+    sections.append(("Switcher", ("preferences-system-windows", "window"), switcher, save_switcher))
 
     # -- Autostart ------------------------------------------------------------
     auto = QWidget()
