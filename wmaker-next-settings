@@ -3111,6 +3111,17 @@ def run_gui():
     style.setCurrentIndex(1 if plist_bool((config_dict().get("Switcher") or {}).get("Thumbnails"),
                                           False) else 0)
     sf.addRow("Show:", style)
+    thumb_size = QComboBox()
+    for px, label in ((144, "Small"), (208, "Medium"), (280, "Large"), (360, "Extra large"),
+                      (440, "Huge")):
+        thumb_size.addItem("%s (%d px wide)" % (label, px), px)
+    cur_size = plist_num((config_dict().get("Switcher") or {}).get("ThumbnailSize"), 208, int)
+    if thumb_size.findData(cur_size) < 0:
+        thumb_size.addItem("Custom (%d px wide)" % cur_size, cur_size)
+    thumb_size.setCurrentIndex(thumb_size.findData(cur_size))
+    sf.addRow("Thumbnail size:", thumb_size)
+    style.currentIndexChanged.connect(lambda _: thumb_size.setEnabled(bool(style.currentData())))
+    thumb_size.setEnabled(bool(style.currentData()))
     sl.addWidget(style_box)
     sl.addWidget(caption("Alt+Tab cycles the windows of the current workspace, skipping "
                          "minimized ones. Minimized windows: double-click their mini-window, "
@@ -3119,8 +3130,11 @@ def run_gui():
     def save_switcher():
         old = config_dict().get("Switcher") or {}
         want = bool(style.currentData())
-        if plist_bool(old.get("Thumbnails"), False) != want:
-            save_config_entry("Switcher", merge_entry(old, {"Thumbnails": "True" if want else "False"}))
+        size = thumb_size.currentData()
+        if plist_bool(old.get("Thumbnails"), False) != want or \
+                plist_num(old.get("ThumbnailSize"), 208, int) != size:
+            save_config_entry("Switcher", merge_entry(old, {"Thumbnails": "True" if want else "False",
+                                                            "ThumbnailSize": str(size)}))
     sections.append(("Switcher", ("preferences-system-windows", "window"), switcher, save_switcher))
 
     # -- Autostart ------------------------------------------------------------
