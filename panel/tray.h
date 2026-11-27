@@ -24,6 +24,9 @@ struct TrayConfig {
     bool snake = true;           // Every other line runs back toward the anchor.
     bool sortByName = false;     // Else in the order the apps appeared.
     bool showPassive = false;    // Items in "Passive" (idle) state.
+    // Distance from the edge: Clear of wlmaker's panes (mini-windows, dock,
+    // clip) placed at the same edge and corner, which the tray would cover.
+    int edgeMargin = 0;
 
     // Tile look, from the wlmaker theme.
     QString fillType = "DGRADIENT";

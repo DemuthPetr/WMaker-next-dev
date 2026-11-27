@@ -10,6 +10,7 @@
 #include <QFileSystemWatcher>
 #include <QHelpEvent>
 #include <QLinearGradient>
+#include <QMargins>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QTimer>
@@ -78,6 +79,24 @@ TrayConfig TrayConfig::load()
 
     const QVariant theme = plist::load(themeFile());
     const QVariant tile = plist::value(theme, "Tile");
+
+    // wlmaker's panes at the same edge and corner: Stay clear of them, one
+    // row (or column) of their tiles further from the edge per line.
+    const QVariant state = plist::load(configHome() + "/wlmaker/State.plist");
+    int themeTile = plist::value(tile, "Size").toInt();
+    if (themeTile < 16 || themeTile > 256) themeTile = 64;
+    for (const char *pane : {"IconArea", "Dock", "Clip"}) {
+        const QVariant p = plist::value(state, pane);
+        if (!p.isValid()) continue;
+        if (plist::value(p, "Edge").toString().toUpper() != c.edge ||
+            plist::value(p, "Anchor").toString().toUpper() != c.anchor) continue;
+        if (QString(pane) != "Clip" && !isTrue(plist::value(p, "Enabled"), true)) continue;
+        int paneTile = plist::value(p, "TileSize").toInt();
+        if (paneTile < 16 || paneTile > 256) paneTile = themeTile;
+        int paneLines = QString(pane) == "Clip" ? 1 : plist::value(p, "Lines").toInt();
+        paneLines = qBound(1, paneLines, 3);
+        c.edgeMargin = qMax(c.edgeMargin, paneTile * paneLines);
+    }
     const QVariant fill = plist::value(tile, "Fill");
     const QString type = plist::value(fill, "Type").toString().toUpper();
     if (type == "SOLID") {
@@ -105,7 +124,7 @@ bool TrayConfig::samePlacement(const TrayConfig &o) const
 {
     return enabled == o.enabled && edge == o.edge && anchor == o.anchor &&
            tileSize == o.tileSize && showPassive == o.showPassive && lines == o.lines &&
-           snake == o.snake && sortByName == o.sortByName;
+           snake == o.snake && sortByName == o.sortByName && edgeMargin == o.edgeMargin;
 }
 
 // == Window ===================================================================
@@ -129,6 +148,13 @@ TrayWindow::TrayWindow(const TrayConfig &config, SniHost *host)
     ls->setAnchors(LayerShellQt::Window::Anchors(anchorOf(config.edge) | anchorOf(config.anchor)));
     // Like the dock: on top, not reserving space; kept clear of the bar.
     ls->setExclusiveZone(0);
+    // Clear of wlmaker's panes at the same edge & corner (see TrayConfig).
+    QMargins margins;
+    if (config.edge == "TOP") margins.setTop(config.edgeMargin);
+    else if (config.edge == "BOTTOM") margins.setBottom(config.edgeMargin);
+    else if (config.edge == "LEFT") margins.setLeft(config.edgeMargin);
+    else margins.setRight(config.edgeMargin);
+    ls->setMargins(margins);
 
     connect(m_host, &SniHost::itemsChanged, this, &TrayWindow::relayout);
     relayout();
