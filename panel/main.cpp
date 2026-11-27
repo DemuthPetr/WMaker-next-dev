@@ -2,6 +2,7 @@
 #include "bar.h"
 #include "config.h"
 #include "identify.h"
+#include "region.h"
 #include "notifications.h"
 #include "toplevels.h"
 #include "tray.h"
@@ -49,6 +50,8 @@ int main(int argc, char **argv)
         if (identify + 1 < args.size()) order = args[identify + 1].split(',', Qt::SkipEmptyParts);
         return runIdentify(order);
     }
+    // `--select-region`: Drag a rectangle (for screenshots), print it, then exit.
+    if (args.contains("--select-region")) return runSelectRegion();
 
     PanelConfig config = PanelConfig::load();
     if (!QFile::exists(PanelConfig::path())) config.save();

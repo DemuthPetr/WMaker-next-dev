@@ -544,6 +544,14 @@ CATEGORIES = [
 ]
 
 
+SCREENSHOT_MENU = ["Screenshot",
+                   ["All displays", "ShellExecute", "wmaker-next-screenshot"],
+                   ["Region...", "ShellExecute", "wmaker-next-screenshot --region"],
+                   ["In 5 seconds", "ShellExecute", "wmaker-next-screenshot --delay 5"],
+                   ["Open screenshots folder", "ShellExecute",
+                    "xdg-open \"$(xdg-user-dir PICTURES)/Screenshots\""]]
+
+
 def generate_menu(apps=None):
     apps = apps if apps is not None else all_apps()
     groups = {name: [] for name, _ in CATEGORIES}
@@ -578,6 +586,7 @@ def generate_menu(apps=None):
              ["Destroy Last", "WorkspaceDestroyLast"],
              ["Go To Previous", "WorkspacePrevious"],
              ["Go To Next", "WorkspaceNext"]],
+            SCREENSHOT_MENU,
             ["Lock", "LockScreen"],
             ["Exit", "Quit"]]
     themes = ["Themes", ["Default", "ShellExecute", "%s --theme Default" % shlex.quote(SETTINGS_BIN)]]
@@ -598,6 +607,11 @@ def generate_menu(apps=None):
                 elif is_submenu(it):
                     update(it)
         update(existing)
+        # Newer generated submenus, missing in an older menu: Before "Lock" / "Exit".
+        if not any(is_submenu(x) and x[0] == SCREENSHOT_MENU[0] for x in existing[1:]):
+            at = next((i for i, x in enumerate(existing) if i and not is_submenu(x)
+                       and len(x) > 1 and x[1] in ("LockScreen", "Quit")), len(existing))
+            existing.insert(at, SCREENSHOT_MENU)
         menu = existing
     save_root_menu(menu)
     return sum(len(g) for g in groups.values())

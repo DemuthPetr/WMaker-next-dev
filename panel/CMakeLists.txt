@@ -16,6 +16,7 @@ add_executable(wmaker-next-panel
   main.cpp
   config.cpp
   identify.cpp
+  region.cpp
   bar.cpp
   appicons.cpp
   notifications.cpp
@@ -45,4 +46,23 @@ add_executable(wmaker-next-outputs outputs.c
 target_include_directories(wmaker-next-outputs PRIVATE ${CMAKE_CURRENT_BINARY_DIR} ${WAYLAND_CLIENT_INCLUDE_DIRS})
 target_link_libraries(wmaker-next-outputs PRIVATE ${WAYLAND_CLIENT_LIBRARIES})
 
-install(TARGETS wmaker-next-panel wmaker-next-outputs DESTINATION bin)
+# Screenshots (wlr-screencopy, xdg-output), saved as PNG through cairo.
+pkg_check_modules(CAIRO REQUIRED cairo)
+set(SCREENCOPY_XML ${CMAKE_CURRENT_SOURCE_DIR}/protocols/wlr-screencopy-unstable-v1.xml)
+set(XDG_OUTPUT_XML ${CMAKE_CURRENT_SOURCE_DIR}/protocols/xdg-output-unstable-v1.xml)
+add_custom_command(
+  OUTPUT wlr-screencopy-unstable-v1-client-protocol.h wlr-screencopy-unstable-v1-protocol.c
+         xdg-output-unstable-v1-client-protocol.h xdg-output-unstable-v1-protocol.c
+  COMMAND ${WAYLAND_SCANNER} client-header ${SCREENCOPY_XML} wlr-screencopy-unstable-v1-client-protocol.h
+  COMMAND ${WAYLAND_SCANNER} private-code ${SCREENCOPY_XML} wlr-screencopy-unstable-v1-protocol.c
+  COMMAND ${WAYLAND_SCANNER} client-header ${XDG_OUTPUT_XML} xdg-output-unstable-v1-client-protocol.h
+  COMMAND ${WAYLAND_SCANNER} private-code ${XDG_OUTPUT_XML} xdg-output-unstable-v1-protocol.c
+  DEPENDS ${SCREENCOPY_XML} ${XDG_OUTPUT_XML})
+add_executable(wmaker-next-screenshot screenshot.c
+  ${CMAKE_CURRENT_BINARY_DIR}/wlr-screencopy-unstable-v1-protocol.c
+  ${CMAKE_CURRENT_BINARY_DIR}/xdg-output-unstable-v1-protocol.c)
+target_include_directories(wmaker-next-screenshot PRIVATE ${CMAKE_CURRENT_BINARY_DIR}
+  ${WAYLAND_CLIENT_INCLUDE_DIRS} ${CAIRO_INCLUDE_DIRS})
+target_link_libraries(wmaker-next-screenshot PRIVATE ${WAYLAND_CLIENT_LIBRARIES} ${CAIRO_LIBRARIES} m)
+
+install(TARGETS wmaker-next-panel wmaker-next-outputs wmaker-next-screenshot DESTINATION bin)
