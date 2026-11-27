@@ -758,6 +758,7 @@ def run_autostart():
     if not dex:
         print("wmaker-next-settings: dex is not installed.", file=sys.stderr)
         return 1
+    started = []
     for e in autostart_all():
         if not e["_enabled"]:
             continue
@@ -766,8 +767,11 @@ def run_autostart():
         try:
             subprocess.Popen([dex, e["_path"]], start_new_session=True,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            started.append(e["_path"])
         except OSError as ex:
             print("wmaker-next-settings: can't start %s: %s" % (e["_id"], ex), file=sys.stderr)
+    # Then the applications of the last session (Window Maker's session saving).
+    restore_session(started)
     return 0
 
 
@@ -914,16 +918,81 @@ def _all_wlmaker_pids():
     return out
 
 
-def _handles_sighup(pid):
-    """A wlmaker that reloads on SIGHUP has it blocked (signalfd); older ones would die from it."""
+def _handles_sighup(pid, sig=signal.SIGHUP):
+    """A wlmaker that handles the signal has it blocked (signalfd); older ones would die from it."""
     try:
         with open("/proc/%d/status" % pid) as f:
             for line in f:
                 if line.startswith("SigBlk:"):
-                    return bool(int(line.split()[1], 16) & (1 << (signal.SIGHUP - 1)))
+                    return bool(int(line.split()[1], 16) & (1 << (sig - 1)))
     except OSError:
         pass
     return False
+
+
+# -- Session (Config.plist Session, wlmaker's Session.plist) --------------------
+
+SESSION_FILE = os.path.join(CONFIG_DIR, "Session.plist")
+
+
+def session_save_on_exit():
+    return plist_bool((config_dict().get("Session") or {}).get("SaveOnExit"), False)
+
+
+def session_windows():
+    """The saved windows: [{AppId, Title, Workspace, ...}]."""
+    try:
+        with open(SESSION_FILE) as f:
+            d = plist_loads(f.read())
+        return [w for w in (d.get("Windows") or []) if isinstance(w, dict) and w.get("AppId")]
+    except (OSError, PlistError, AttributeError):
+        return []
+
+
+def save_session_now():
+    """Has the running wlmaker save its session (SIGUSR1). Returns how many did."""
+    n = 0
+    for pid in _wlmaker_pids():
+        if _handles_sighup(pid, signal.SIGUSR1):
+            os.kill(pid, signal.SIGUSR1)
+            n += 1
+    return n
+
+
+def restore_session(started_paths=()):
+    """Launches the applications of the saved session, once each; wlmaker puts their
+    windows back. Skips apps already started (autostart, dock auto-launch) and this tool."""
+    if not session_save_on_exit():
+        return 0
+    dex = shutil.which("dex")
+    apps = all_apps()
+    # By desktop file name: Autostart entries are copies, in ~/.config/autostart.
+    started = {os.path.basename(p) for p in started_paths}
+    for l in dock_launchers():
+        if plist_bool(l.get("AutoLaunch"), False):
+            started.update(os.path.basename(w) for w in str(l.get("CommandLine", "")).split())
+    n = 0
+    for app_id in dict.fromkeys(w["AppId"] for w in session_windows()):
+        if app_id in ("wmaker-next-settings", "wmaker-next-panel"):
+            continue
+        e = find_app(app_id, apps)
+        if e is not None:
+            if os.path.basename(e["_path"]) in started:
+                continue
+            cmd = [dex, e["_path"]] if dex else shlex.split(exec_command(e))
+        elif shutil.which(app_id):
+            cmd = [app_id]
+        else:
+            print("wmaker-next-settings: no application for %s in the session" % app_id, file=sys.stderr)
+            continue
+        try:
+            subprocess.Popen(cmd, start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            started.add(os.path.basename(e["_path"]) if e else app_id)
+            n += 1
+        except OSError as ex:
+            print("wmaker-next-settings: can't start %s: %s" % (app_id, ex), file=sys.stderr)
+    return n
 
 
 def apply_live():
@@ -1343,6 +1412,8 @@ ACTIONS = [
     ("InhibitLockBegin", "Keep the screen from locking", "Session"),
     ("InhibitLockEnd", "Allow the screen to lock again", "Session"),
     ("Quit", "Log out (quit wlmaker)", "Session"),
+    ("SessionSave", "Save the session (open applications)", "Session"),
+    ("SessionClear", "Forget the saved session", "Session"),
     ("OutputMagnify", "Magnify (larger scale)", "Displays"),
     ("OutputReduce", "Reduce (smaller scale)", "Displays"),
     ("OutputSaveState", "Save the display arrangement", "Displays"),
@@ -3176,7 +3247,53 @@ def run_gui():
     fill_auto()
     al.addWidget(auto_list)
     al.addLayout(row)
-    sections.append(("Autostart", ("system-run", "preferences-system-session"), auto, None))
+
+    # Session saving, as Window Maker's "Save session on exit".
+    sess_box = QGroupBox("Session")
+    sbl = QVBoxLayout(sess_box)
+    sess_on = QCheckBox("Remember open applications when logging out, and restore them at login "
+                        "(workspace, position and size)")
+    sess_on.setChecked(session_save_on_exit())
+    sbl.addWidget(sess_on)
+    sess_row = QHBoxLayout()
+    sess_info = QLabel()
+
+    def sess_refresh():
+        ws = session_windows()
+        apps = list(dict.fromkeys(w["AppId"] for w in ws))
+        sess_info.setText("Saved: %d windows of %d applications%s" % (
+            len(ws), len(apps), (" (%s)" % ", ".join(apps[:6]) + ("..." if len(apps) > 6 else ""))
+            if apps else "") if ws else "No saved session.")
+
+    def sess_save_now():
+        if not save_session_now():
+            QMessageBox.information(win, "Session", "The running wlmaker can't save a session "
+                                    "(it predates session saving): log out and in once.")
+            return
+        QTimer.singleShot(500, sess_refresh)
+
+    def sess_forget():
+        try:
+            os.remove(SESSION_FILE)
+        except OSError:
+            pass
+        sess_refresh()
+    for text, fn in (("Save session now", sess_save_now), ("Forget saved session", sess_forget)):
+        b = QPushButton(text)
+        b.clicked.connect(fn)
+        sess_row.addWidget(b)
+    sess_row.addWidget(sess_info, 1)
+    sbl.addLayout(sess_row)
+    al.addWidget(sess_box)
+    sess_refresh()
+
+    def save_session_settings():
+        if sess_on.isChecked() != session_save_on_exit():
+            old = config_dict().get("Session") or {}
+            save_config_entry("Session", merge_entry(old, {"SaveOnExit": "True" if sess_on.isChecked()
+                                                           else "False"}))
+    sections.append(("Autostart", ("system-run", "preferences-system-session"), auto,
+                     save_session_settings))
 
     # -- Root menu: Editor (as WPrefs' menu editor) -------------------------------
     menu = QWidget()
