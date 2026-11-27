@@ -584,9 +584,44 @@ def generate_menu(apps=None):
     themes += [[name, "ShellExecute", "%s --theme %s" % (shlex.quote(SETTINGS_BIN), shlex.quote(path))]
                for name, path in available_themes() if name != "Default"]
     menu.insert(-2, themes)
-    write_atomic(ROOT_MENU_FILE, "// Written by wmaker-next-settings (Menu).\n"
-                 + plist_dumps(menu) + "\n")
+    # An existing (maybe edited) menu keeps everything but these generated submenus.
+    existing = load_root_menu()
+    if existing:
+        generated = {"Applications": applications, "Themes": themes}
+        replaced = set()
+
+        def update(items):
+            for i, it in enumerate(items):
+                if is_submenu(it) and it[0] in generated and it[0] not in replaced:
+                    items[i] = generated[it[0]]
+                    replaced.add(it[0])
+                elif is_submenu(it):
+                    update(it)
+        update(existing)
+        menu = existing
+    save_root_menu(menu)
     return sum(len(g) for g in groups.values())
+
+
+def is_submenu(item):
+    """A submenu: [title, item, item...], each item a list. An entry: [label, action, arg?]."""
+    return isinstance(item, list) and len(item) >= 1 and all(isinstance(x, list) for x in item[1:]) \
+        and (len(item) == 1 or isinstance(item[1], list))
+
+
+def load_root_menu():
+    try:
+        with open(ROOT_MENU_FILE) as f:
+            menu = plist_loads(f.read())
+        return menu if isinstance(menu, list) and menu else None
+    except (OSError, PlistError):
+        return None
+
+
+def save_root_menu(menu):
+    text = "// Written by wmaker-next-settings (Menu).\n" + plist_dumps(menu) + "\n"
+    plist_loads(text)
+    write_atomic(ROOT_MENU_FILE, text)
 
 
 # == Autostart ==============================================================
@@ -1716,8 +1751,9 @@ def store_install_theme(item):
 # == GUI ====================================================================
 
 def run_gui():
-    from PyQt6.QtCore import QPointF, QRectF, QSettings, QSize, QStandardPaths, Qt, QTimer, QUrl
-    from PyQt6.QtGui import (QColor, QDesktopServices, QFont, QIcon, QImage, QKeySequence,
+    from PyQt6.QtCore import (QEvent, QObject, QPointF, QRect, QRectF, QSettings, QSize, QStandardPaths,
+                              Qt, QTimer, QUrl)
+    from PyQt6.QtGui import (QColor, QDesktopServices, QFont, QFontDatabase, QIcon, QImage, QKeySequence,
                              QLinearGradient, QPainter, QPalette, QPen, QPixmap)
     from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
     from PyQt6.QtWidgets import (QApplication, QButtonGroup, QScrollArea, QCheckBox, QComboBox, QDialog,
@@ -2605,6 +2641,380 @@ def run_gui():
     sections.append(("Themes", ("preferences-desktop-theme", "preferences-desktop-color"),
                      themes_page, save_themes_section))
 
+    # -- Appearance: Edit the theme's colors, textures and fonts ---------------
+    # (label, path of the fill / color / font in the theme dict)
+    APPEARANCE = (
+        ("Window title bar", (
+            ("Focused title", "fill", ("Window", "TitleBar", "FocussedFill")),
+            ("Focused title text", "color", ("Window", "TitleBar", "FocussedTextColor")),
+            ("Unfocused title", "fill", ("Window", "TitleBar", "BlurredFill")),
+            ("Unfocused title text", "color", ("Window", "TitleBar", "BlurredTextColor")),
+            ("Title font", "font", ("Window", "TitleBar", "Font")),
+            ("Resize bar", "fill", ("Window", "ResizeBar", "Fill")),
+            ("Border", "color", ("Window", "Border", "Color")))),
+        ("Menus", (
+            ("Menu item", "fill", ("Menu", "Item", "Fill")),
+            ("Highlighted item", "fill", ("Menu", "Item", "HighlightedFill")),
+            ("Text", "color", ("Menu", "Item", "EnabledTextColor")),
+            ("Highlighted text", "color", ("Menu", "Item", "HighlightedTextColor")),
+            ("Disabled text", "color", ("Menu", "Item", "DisabledTextColor")),
+            ("Menu font", "font", ("Menu", "Item", "Font")))),
+        ("Icons, dock and clip", (
+            ("Icon tiles", "fill", ("Tile", "Fill")),
+            ("Clip text", "color", ("Clip", "TextColor")),
+            ("Clip font", "font", ("Clip", "Font")))),
+        ("Switcher and desktop", (
+            ("Switcher (Alt+Tab)", "fill", ("TaskList", "Fill")),
+            ("Switcher text", "color", ("TaskList", "TextColor")),
+            ("Switcher font", "font", ("TaskList", "Font")),
+            ("Desktop background", "color", ("BackgroundColor",)))),
+    )
+    FILL_TYPES = (("SOLID", "Solid"), ("HGRADIENT", "Horizontal gradient"),
+                  ("VGRADIENT", "Vertical gradient"), ("DGRADIENT", "Diagonal gradient"),
+                  ("ADGRADIENT", "Anti-diagonal gradient"))
+
+    def argb_color(v, default="#808080"):
+        m = re.match(r"argb32:([0-9a-fA-F]{8})$", str(v or ""))
+        if not m:
+            return QColor(default)
+        x = int(m.group(1), 16)
+        return QColor((x >> 16) & 255, (x >> 8) & 255, x & 255, (x >> 24) & 255)
+
+    def color_argb(c):
+        return "argb32:%02x%02x%02x%02x" % (c.alpha(), c.red(), c.green(), c.blue())
+
+    def theme_get(theme, path, default=None):
+        v = theme
+        for k in path:
+            if not isinstance(v, dict) or k not in v:
+                return default
+            v = v[k]
+        return v
+
+    def theme_set(theme, path, value):
+        v = theme
+        for k in path[:-1]:
+            v = v.setdefault(k, {})
+        v[path[-1]] = value
+
+    def base_theme_path():
+        cur = current_theme()
+        if cur and os.path.exists(os.path.expanduser(cur)):
+            return os.path.expanduser(cur)
+        default = next((p for n, p in available_themes() if os.path.basename(p) == "Default.plist"), None)
+        return default or os.path.join(HOME, "Projekty", "wlmaker", "share", "Themes", "Default.plist")
+
+    def load_theme_dict():
+        try:
+            with open(base_theme_path()) as f:
+                t = plist_loads(f.read())
+            return t if isinstance(t, dict) else {}
+        except (OSError, PlistError):
+            return {}
+
+    def paint_fill(p, rect, fill):
+        fill = fill if isinstance(fill, dict) else {}
+        kind = str(fill.get("Type", "SOLID")).upper()
+        if kind == "SOLID":
+            p.fillRect(rect, argb_color(fill.get("Color")))
+            return
+        a, b = argb_color(fill.get("From")), argb_color(fill.get("To"))
+        r = QRectF(rect)
+        ends = {"HGRADIENT": (r.topLeft(), r.topRight()), "VGRADIENT": (r.topLeft(), r.bottomLeft()),
+                "DGRADIENT": (r.topLeft(), r.bottomRight()),
+                "ADGRADIENT": (r.bottomLeft(), r.topRight())}.get(kind, (r.topLeft(), r.bottomRight()))
+        g = QLinearGradient(*ends)
+        g.setColorAt(0, a)
+        g.setColorAt(1, b)
+        p.fillRect(rect, g)
+
+    def theme_font(spec, default_size=12):
+        spec = spec if isinstance(spec, dict) else {}
+        f = QFont(str(spec.get("Face", "Helvetica")))
+        f.setPixelSize(max(6, plist_num(spec.get("Size"), default_size, int)))
+        f.setBold(str(spec.get("Weight", "Normal")).lower() == "bold")
+        return f
+
+    class AppearancePreview(QWidget):
+        """A focused and an unfocused window, a menu and an icon tile, in the edited theme."""
+        def __init__(self):
+            super().__init__()
+            self.theme = {}
+            self.setMinimumHeight(210)
+
+        def paintEvent(self, _):
+            t = self.theme
+            p = QPainter(self)
+            p.fillRect(self.rect(), argb_color(t.get("BackgroundColor"), "#777777"))
+
+            def window(x, y, w, h, focused, title):
+                tb = theme_get(t, ("Window", "TitleBar"), {}) or {}
+                th = plist_num(tb.get("Height"), 22, int)
+                rb = theme_get(t, ("Window", "ResizeBar"), {}) or {}
+                rh = plist_num(rb.get("Height"), 7, int)
+                border = argb_color(theme_get(t, ("Window", "Border", "Color")), "#000000")
+                p.fillRect(x - 1, y - 1, w + 2, h + 2, border)
+                paint_fill(p, QRect(x, y, w, th),
+                           tb.get("FocussedFill" if focused else "BlurredFill"))
+                p.setPen(argb_color(tb.get("FocussedTextColor" if focused else "BlurredTextColor"),
+                                    "#ffffff"))
+                p.setFont(theme_font(tb.get("Font"), 15))
+                p.drawText(QRect(x + 6, y, w - 12, th), Qt.AlignmentFlag.AlignCenter, title)
+                p.fillRect(x, y + th, w, h - th - rh, QColor("#f4f4f4"))
+                p.fillRect(x, y + th, w, 1, border)
+                p.fillRect(x, y + h - rh - 1, w, 1, border)
+                paint_fill(p, QRect(x, y + h - rh, w, rh), rb.get("Fill"))
+
+            window(150, 70, 260, 120, False, "Unfocused window")
+            window(30, 20, 260, 130, True, "Focused window")
+            # Menu.
+            item = theme_get(t, ("Menu", "Item"), {}) or {}
+            ih = plist_num(item.get("Height"), 22, int)
+            mx, my, mw = 330, 18, 150
+            tb = theme_get(t, ("Window", "TitleBar"), {}) or {}
+            paint_fill(p, QRect(mx, my, mw, ih), tb.get("FocussedFill"))
+            p.setPen(argb_color(tb.get("FocussedTextColor"), "#ffffff"))
+            p.setFont(theme_font(tb.get("Font"), 15))
+            p.drawText(QRect(mx + 6, my, mw - 12, ih), Qt.AlignmentFlag.AlignVCenter, "Applications")
+            p.setFont(theme_font(item.get("Font"), 14))
+            for i, (text, state) in enumerate((("Terminal", "Enabled"), ("Editor", "Highlighted"),
+                                               ("Disabled", "Disabled"))):
+                r = QRect(mx, my + ih * (i + 1), mw, ih)
+                paint_fill(p, r, item.get("HighlightedFill" if state == "Highlighted" else "Fill"))
+                p.setPen(argb_color(item.get(state + "TextColor"), "#000000"))
+                p.drawText(r.adjusted(8, 0, -4, 0), Qt.AlignmentFlag.AlignVCenter, text)
+            p.setPen(QColor("#000000"))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawRect(mx - 1, my - 1, mw + 1, ih * 4 + 1)
+            # Icon tile, with a bevel.
+            tile = theme_get(t, ("Tile",), {}) or {}
+            ts = 64
+            tr = QRect(self.width() - ts - 20, self.height() - ts - 20, ts, ts)
+            paint_fill(p, tr, tile.get("Fill"))
+            p.setPen(QColor(255, 255, 255, 160))
+            p.drawLine(tr.topLeft(), tr.topRight())
+            p.drawLine(tr.topLeft(), tr.bottomLeft())
+            p.setPen(QColor(0, 0, 0, 160))
+            p.drawLine(tr.bottomLeft(), tr.bottomRight())
+            p.drawLine(tr.topRight(), tr.bottomRight())
+            icon = QIcon.fromTheme("utilities-terminal")
+            if not icon.isNull():
+                icon.paint(p, tr.adjusted(10, 10, -10, -10))
+            p.end()
+
+    appearance = QWidget()
+    apl = QVBoxLayout(appearance)
+    apl.addWidget(caption("Colors, textures and fonts of the current theme. Saving stores them as "
+                          "your own copy of the theme, and applies it."))
+    ap_preview = AppearancePreview()
+    apl.addWidget(ap_preview)
+    ap_scroll = QScrollArea()
+    ap_scroll.setWidgetResizable(True)
+    ap_inner = QWidget()
+    ap_grid = QVBoxLayout(ap_inner)
+    ap_scroll.setWidget(ap_inner)
+    apl.addWidget(ap_scroll, 1)
+    ap_state = {"theme": {}, "dirty": False}
+    ap_refreshers = []
+    families = sorted(set(QFontDatabase.families()) | {"Helvetica", "Sans", "Serif", "Monospace"})
+
+    def ap_changed():
+        ap_state["dirty"] = True
+        ap_preview.theme = ap_state["theme"]
+        ap_preview.update()
+
+    def color_button(get, put, alpha=False):
+        b = QPushButton()
+        b.setFixedWidth(64)
+
+        def refresh():
+            c = get()
+            pm = QPixmap(40, 14)
+            pm.fill(c)
+            b.setIcon(QIcon(pm))
+            b.setIconSize(QSize(40, 14))
+            b.setToolTip(c.name(QColor.NameFormat.HexArgb if alpha else QColor.NameFormat.HexRgb))
+
+        def pick():
+            opts = QColorDialog.ColorDialogOption.ShowAlphaChannel if alpha else \
+                QColorDialog.ColorDialogOption(0)
+            c = QColorDialog.getColor(get(), win, "Color", opts)
+            if c.isValid():
+                put(c)
+                refresh()
+                ap_changed()
+        b.clicked.connect(pick)
+        ap_refreshers.append(refresh)
+        return b
+
+    def fill_row(path):
+        row = QHBoxLayout()
+        kind = QComboBox()
+        for v, label in FILL_TYPES:
+            kind.addItem(label, v)
+
+        def fill():
+            f = theme_get(ap_state["theme"], path)
+            if not isinstance(f, dict):
+                f = {"Type": "SOLID", "Color": "argb32:ff808080"}
+                theme_set(ap_state["theme"], path, f)
+            return f
+
+        def get_a():
+            f = fill()
+            return argb_color(f.get("Color") if f.get("Type", "SOLID") == "SOLID" else f.get("From"))
+
+        def get_b():
+            f = fill()
+            return argb_color(f.get("To") or f.get("Color"))
+
+        def put_a(c):
+            f = fill()
+            f["Color" if f.get("Type", "SOLID") == "SOLID" else "From"] = color_argb(c)
+
+        def put_b(c):
+            fill()["To"] = color_argb(c)
+        a = color_button(get_a, put_a, alpha=True)
+        b = color_button(get_b, put_b, alpha=True)
+
+        def refresh_kind():
+            kind.blockSignals(True)
+            kind.setCurrentIndex(max(0, kind.findData(str(fill().get("Type", "SOLID")).upper())))
+            kind.blockSignals(False)
+            b.setVisible(kind.currentData() != "SOLID")
+
+        def kind_changed():
+            f = fill()
+            old, new = str(f.get("Type", "SOLID")).upper(), kind.currentData()
+            if new == old:
+                return
+            if new == "SOLID":
+                f.clear()
+                f.update({"Type": "SOLID", "Color": color_argb(get_a())})
+            elif old == "SOLID":
+                c = argb_color(f.get("Color"))
+                f.clear()
+                f.update({"Type": new, "From": color_argb(c.lighter(130)), "To": color_argb(c.darker(150))})
+            else:
+                f["Type"] = new
+            refresh_kind()
+            for r in ap_refreshers:
+                r()
+            ap_changed()
+        kind.activated.connect(kind_changed)
+        ap_refreshers.append(refresh_kind)
+        for w in (kind, a, b):
+            row.addWidget(w)
+        row.addStretch()
+        return row
+
+    def font_row(path):
+        row = QHBoxLayout()
+        face = QComboBox()
+        face.setEditable(True)
+        face.addItems(families)
+        face.setMaximumWidth(260)
+        bold = QCheckBox("Bold")
+        size = QSpinBox()
+        size.setRange(6, 72)
+        size.setSuffix(" px")
+
+        def spec():
+            f = theme_get(ap_state["theme"], path)
+            if not isinstance(f, dict):
+                f = {"Face": "Helvetica", "Weight": "Normal", "Size": "12"}
+                theme_set(ap_state["theme"], path, f)
+            return f
+
+        def refresh():
+            f = spec()
+            for w in (face, bold, size):
+                w.blockSignals(True)
+            face.setCurrentText(str(f.get("Face", "Helvetica")))
+            bold.setChecked(str(f.get("Weight", "Normal")).lower() == "bold")
+            size.setValue(plist_num(f.get("Size"), 12, int))
+            for w in (face, bold, size):
+                w.blockSignals(False)
+
+        def changed():
+            f = spec()
+            f["Face"] = face.currentText().strip() or "Helvetica"
+            f["Weight"] = "Bold" if bold.isChecked() else "Normal"
+            f["Size"] = str(size.value())
+            ap_changed()
+        face.currentTextChanged.connect(lambda _: changed())
+        bold.toggled.connect(lambda _: changed())
+        size.valueChanged.connect(lambda _: changed())
+        ap_refreshers.append(refresh)
+        for w in (face, bold, size):
+            row.addWidget(w)
+        row.addStretch()
+        return row
+
+    for group_label, rows in APPEARANCE:
+        box = QGroupBox(group_label)
+        form = QFormLayout(box)
+        for label, kind, path in rows:
+            if kind == "fill":
+                form.addRow(label + ":", fill_row(path))
+            elif kind == "font":
+                form.addRow(label + ":", font_row(path))
+            else:
+                def make(path=path):
+                    def put(c):
+                        theme_set(ap_state["theme"], path, color_argb(c))
+                    return color_button(lambda: argb_color(theme_get(ap_state["theme"], path)), put,
+                                        alpha=True)
+                row = QHBoxLayout()
+                row.addWidget(make())
+                row.addStretch()
+                form.addRow(label + ":", row)
+        ap_grid.addWidget(box)
+    ap_reset = QPushButton("Reset to the theme")
+    ap_row = QHBoxLayout()
+    ap_row.addStretch()
+    ap_row.addWidget(ap_reset)
+    ap_grid.addLayout(ap_row)
+    ap_grid.addStretch()
+
+    def ap_reload():
+        ap_state["theme"] = load_theme_dict()
+        ap_state["dirty"] = False
+        for r in ap_refreshers:
+            r()
+        ap_state["dirty"] = False
+        ap_preview.theme = ap_state["theme"]
+        ap_preview.update()
+    ap_reset.clicked.connect(ap_reload)
+    ap_reload()
+
+    class _ReloadOnShow(QObject):
+        """Re-reads the theme when the page shows, unless edited: The Themes page may have
+        switched the theme meanwhile."""
+        def eventFilter(self, obj, ev):
+            if ev.type() == QEvent.Type.Show and not ap_state["dirty"]:
+                ap_reload()
+            return False
+    ap_filter = _ReloadOnShow(appearance)
+    appearance.installEventFilter(ap_filter)
+
+    def save_appearance():
+        if not ap_state["dirty"]:
+            return
+        t = ap_state["theme"]
+        base = re.sub(r"\s*\(custom\)$", "", re.sub(r"\s+[Tt]heme$", "", str(t.get("Name") or "Theme")))
+        t["Name"] = "%s (custom)" % base
+        os.makedirs(THEMES_DIR, exist_ok=True)
+        path = os.path.join(THEMES_DIR, re.sub(r"[^\w.-]+", "_", base) + "-custom.plist")
+        text = "// Edited in WMaker-Next Settings -> Appearance.\n" + plist_dumps(t) + "\n"
+        plist_loads(text)   # Refuse to write something unreadable.
+        write_atomic(path, text)
+        save_theme(path)
+        fill_themes(path)   # The Themes page now shows (and keeps) the edited copy.
+        ap_state["dirty"] = False
+    sections.append(("Appearance", ("preferences-desktop-color", "applications-graphics", "color-management"),
+                     appearance, save_appearance))
+
     # -- Switcher (Alt+Tab) ---------------------------------------------------
     switcher = QWidget()
     sl = QVBoxLayout(switcher)
@@ -2754,22 +3164,219 @@ def run_gui():
     al.addLayout(row)
     sections.append(("Autostart", ("system-run", "preferences-system-session"), auto, None))
 
-    # -- Root menu ------------------------------------------------------------
+    # -- Root menu: Editor (as WPrefs' menu editor) -------------------------------
     menu = QWidget()
     ml = QVBoxLayout(menu)
-    ml.addWidget(caption("Right-click the desktop (or F12) for the root menu. Its Applications "
-                         "submenu is generated from installed apps, by category, like Window "
-                         "Maker's wmgenmenu. Regenerate it after installing apps."))
-    gen = QPushButton("Regenerate Applications menu")
+    ml.addWidget(caption("The root menu (right-click the desktop, or F12). Drag entries to reorder "
+                         "them or move them into submenus; double-click to edit. \"Regenerate\" "
+                         "refreshes the Applications and Themes submenus from installed apps and "
+                         "themes, and keeps your other changes."))
+    MENU_ACTIONS = [("Execute", "Run a program"), ("ShellExecute", "Run a shell command")] + \
+        [(a, label) for a, label, _ in ACTIONS if a not in ("Execute", "ShellExecute")]
+    menu_tree = QTreeWidget()
+    menu_tree.setHeaderLabels(["Entry", "Action", "Argument"])
+    menu_tree.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+    menu_tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+    menu_tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
+    menu_tree.setColumnWidth(0, 260)
+    menu_tree.setColumnWidth(1, 200)
+    ml.addWidget(menu_tree, 1)
+    menu_state = {"dirty": False, "title": "Root Menu"}
+    SUB = "submenu"
+
+    def menu_item(data, parent):
+        it = QTreeWidgetItem(parent)
+        it.setFlags(it.flags() | Qt.ItemFlag.ItemIsDragEnabled)
+        if is_submenu(data):
+            it.setData(0, Qt.ItemDataRole.UserRole, SUB)
+            it.setText(0, str(data[0]))
+            it.setIcon(0, QIcon.fromTheme("folder"))
+            it.setFlags(it.flags() | Qt.ItemFlag.ItemIsDropEnabled)
+            for x in data[1:]:
+                menu_item(x, it)
+        else:
+            it.setFlags(it.flags() & ~Qt.ItemFlag.ItemIsDropEnabled)
+            action = str(data[1]) if len(data) > 1 else ""
+            arg = " ".join(str(x) for x in data[2:])
+            it.setData(0, Qt.ItemDataRole.UserRole, action)
+            it.setData(2, Qt.ItemDataRole.UserRole, arg)
+            it.setText(0, str(data[0]))
+            it.setText(1, ACTION_LABELS.get(action, dict(MENU_ACTIONS).get(action, action)))
+            it.setText(2, arg)
+        return it
+
+    def menu_fill():
+        menu_tree.clear()
+        data = load_root_menu() or ["Root Menu"]
+        menu_state["title"] = str(data[0]) if data and not isinstance(data[0], list) else "Root Menu"
+        for x in data[1:]:
+            menu_item(x, menu_tree.invisibleRootItem())
+        menu_state["dirty"] = False
+
+    def menu_data(it=None):
+        if it is None:
+            root = menu_tree.invisibleRootItem()
+            return [menu_state["title"]] + [menu_data(root.child(i)) for i in range(root.childCount())]
+        if it.data(0, Qt.ItemDataRole.UserRole) == SUB:
+            return [it.text(0)] + [menu_data(it.child(i)) for i in range(it.childCount())]
+        out = [it.text(0), it.data(0, Qt.ItemDataRole.UserRole)]
+        arg = it.data(2, Qt.ItemDataRole.UserRole)
+        if arg:
+            out.append(arg)
+        return out
+
+    def menu_dialog(title, label="", action="ShellExecute", arg="", submenu=False):
+        dlg = QDialog(win)
+        dlg.setWindowTitle(title)
+        f = QFormLayout(dlg)
+        name = QLineEdit(label)
+        f.addRow("Label:", name)
+        act = QComboBox()
+        argument = QLineEdit(arg)
+        if not submenu:
+            for a, text in MENU_ACTIONS:
+                act.addItem(text, a)
+            act.setCurrentIndex(max(0, act.findData(action)))
+            f.addRow("Action:", act)
+            f.addRow("Command:", argument)
+
+            def needs_arg():
+                argument.setEnabled(act.currentData() in ACTIONS_WITH_ARG)
+            act.currentIndexChanged.connect(needs_arg)
+            needs_arg()
+        bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        f.addRow(bb)
+        name.setFocus()
+        if dlg.exec() != QDialog.DialogCode.Accepted or not name.text().strip():
+            return None
+        if submenu:
+            return [name.text().strip()]
+        a = act.currentData()
+        out = [name.text().strip(), a]
+        if a in ACTIONS_WITH_ARG and argument.text().strip():
+            out.append(argument.text().strip())
+        return out
+
+    def insert_at_selection(data):
+        cur = menu_tree.currentItem()
+        if cur is not None and cur.data(0, Qt.ItemDataRole.UserRole) == SUB and cur.isExpanded():
+            parent, index = cur, 0
+        elif cur is not None:
+            parent = cur.parent() or menu_tree.invisibleRootItem()
+            index = parent.indexOfChild(cur) + 1
+        else:
+            parent, index = menu_tree.invisibleRootItem(), menu_tree.topLevelItemCount()
+        it = menu_item(data, None)
+        parent.insertChild(index, it)
+        menu_tree.setCurrentItem(it)
+        menu_state["dirty"] = True
+
+    def menu_add():
+        data = menu_dialog("New menu entry")
+        if data:
+            insert_at_selection(data)
+
+    def menu_add_sub():
+        data = menu_dialog("New submenu", submenu=True)
+        if data:
+            insert_at_selection(data)
+
+    def menu_edit(it=None, _col=0):
+        it = it or menu_tree.currentItem()
+        if it is None:
+            return
+        if it.data(0, Qt.ItemDataRole.UserRole) == SUB:
+            data = menu_dialog("Edit submenu", it.text(0), submenu=True)
+            if data:
+                it.setText(0, data[0])
+        else:
+            data = menu_dialog("Edit menu entry", it.text(0), it.data(0, Qt.ItemDataRole.UserRole),
+                               it.data(2, Qt.ItemDataRole.UserRole) or "")
+            if data:
+                new = menu_item(data, None)
+                parent = it.parent() or menu_tree.invisibleRootItem()
+                i = parent.indexOfChild(it)
+                parent.takeChild(i)
+                parent.insertChild(i, new)
+                menu_tree.setCurrentItem(new)
+        menu_state["dirty"] = True
+
+    def menu_remove():
+        it = menu_tree.currentItem()
+        if it is None:
+            return
+        if it.childCount() and QMessageBox.question(
+                win, "Remove submenu", "Remove \"%s\" and its %d entries?" % (it.text(0), it.childCount())) \
+                != QMessageBox.StandardButton.Yes:
+            return
+        (it.parent() or menu_tree.invisibleRootItem()).removeChild(it)
+        menu_state["dirty"] = True
+
+    def menu_move(delta):
+        it = menu_tree.currentItem()
+        if it is None:
+            return
+        parent = it.parent() or menu_tree.invisibleRootItem()
+        i = parent.indexOfChild(it)
+        if 0 <= i + delta < parent.childCount():
+            expanded = it.isExpanded()
+            parent.takeChild(i)
+            parent.insertChild(i + delta, it)
+            it.setExpanded(expanded)
+            menu_tree.setCurrentItem(it)
+            menu_state["dirty"] = True
 
     def regen():
+        if menu_state["dirty"]:
+            save_root_menu(menu_data())
         count = generate_menu(all_apps())
+        menu_fill()
         QMessageBox.information(menu, "Root menu", "Wrote %d apps to %s.\n%s"
                                 % (count, ROOT_MENU_FILE, apply_message()))
+
+    def menu_defaults():
+        if QMessageBox.question(win, "Root menu", "Replace the root menu with the default one? "
+                                "Your changes to it are lost.") != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            os.rename(ROOT_MENU_FILE, ROOT_MENU_FILE + ".bak")
+        except OSError:
+            pass
+        generate_menu(all_apps())
+        menu_fill()
+        status.setText("Default root menu written (the old one is %s.bak). %s"
+                       % (os.path.basename(ROOT_MENU_FILE), apply_message()))
+
+    menu_row = QHBoxLayout()
+    for text, fn in (("Add entry...", menu_add), ("Add submenu...", menu_add_sub),
+                     ("Edit...", lambda: menu_edit()), ("Remove", menu_remove),
+                     ("Up", lambda: menu_move(-1)), ("Down", lambda: menu_move(1))):
+        b = QPushButton(text)
+        b.clicked.connect(fn)
+        menu_row.addWidget(b)
+    menu_row.addStretch()
+    ml.addLayout(menu_row)
+    menu_row2 = QHBoxLayout()
+    gen = QPushButton("Regenerate Applications && Themes")
     gen.clicked.connect(regen)
-    ml.addWidget(gen, 0, Qt.AlignmentFlag.AlignLeft)
-    ml.addStretch()
-    sections.append(("Menu", ("application-menu", "format-list-unordered"), menu, None))
+    menu_row2.addWidget(gen)
+    defaults_b = QPushButton("Restore default menu...")
+    defaults_b.clicked.connect(menu_defaults)
+    menu_row2.addWidget(defaults_b)
+    menu_row2.addStretch()
+    ml.addLayout(menu_row2)
+    menu_tree.itemDoubleClicked.connect(menu_edit)
+    menu_tree.model().rowsMoved.connect(lambda *_: menu_state.update(dirty=True))
+    menu_tree.model().rowsInserted.connect(lambda *_: menu_state.update(dirty=True))
+    menu_fill()
+
+    def save_menu():
+        if menu_state["dirty"]:
+            save_root_menu(menu_data())
+            menu_state["dirty"] = False
+    sections.append(("Menu", ("application-menu", "format-list-unordered"), menu, save_menu))
 
     # -- Windows: focus, placement, snapping (Config.plist Windows) -------------
     wcfg = config_dict().get("Windows") or {}
