@@ -4863,6 +4863,20 @@ def run_gui():
 
 def main():
     args = sys.argv[1:]
+    if args == ["--input-trace"]:
+        # Toggles wlmaker's input trace (SIGUSR2): Each mouse/touchpad button
+        # event is logged to the session log. Only a wlmaker that handles it.
+        n = 0
+        for pid in _wlmaker_pids():
+            if _handles_sighup(pid, signal.SIGUSR2):
+                os.kill(pid, signal.SIGUSR2)
+                n += 1
+        if not n:
+            print("The running wlmaker has no input trace yet: log out and in once.",
+                  file=sys.stderr)
+            return 1
+        print("Input trace toggled. Log: ~/.local/share/plasmalogin/wayland-session.log")
+        return 0
     if args == ["--autostart"] or args == ["--autostart", "--dry-run"]:
         if "--dry-run" in args:
             for e in autostart_all():
