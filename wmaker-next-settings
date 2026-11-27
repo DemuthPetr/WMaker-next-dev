@@ -1433,6 +1433,45 @@ def wallpaper_png(path):
     return out.replace(HOME + "/", "~/", 1)
 
 
+def query_displays(app=None):
+    """The displays, from wmaker-next-outputs (wlr-output-management): [{name, description,
+    enabled, x, y, scale, transform, mode: [w, h, mHz], modes, primary, width_mm, ...}].
+    Falls back to Qt's screens (no modes) if that fails."""
+    prog = os.environ.get("WMAKER_NEXT_OUTPUTS") or shutil.which("wmaker-next-outputs") or \
+        os.path.join(HOME, ".local", "bin", "wmaker-next-outputs")
+    transforms = ("Normal", "Rotate90", "Rotate180", "Rotate270",
+                  "Flip", "FlipAndRotate90", "FlipAndRotate180", "FlipAndRotate270")
+    heads = []
+    try:
+        heads = json.loads(subprocess.run([prog], capture_output=True, text=True, timeout=5,
+                                          check=True).stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        heads = []
+    out = []
+    for h in heads:
+        cur = next((m for m in h.get("modes", []) if m.get("current")), None) or \
+            next((m for m in h.get("modes", []) if m.get("preferred")), None) or \
+            (h.get("modes") or [{"width": 1920, "height": 1080, "refresh": 0}])[0]
+        out.append({"name": h["name"], "description": h.get("description", ""),
+                    "enabled": bool(h.get("enabled", True)), "x": h.get("x", 0), "y": h.get("y", 0),
+                    "scale": float(h.get("scale", 1.0)) or 1.0,
+                    "transform": transforms[h.get("transform", 0) % 8],
+                    "mode": [cur["width"], cur["height"], cur.get("refresh", 0)],
+                    "modes": h.get("modes", []), "primary": False,
+                    "width_mm": h.get("width_mm", 0), "height_mm": h.get("height_mm", 0)})
+    if not out and app is not None:
+        for sc in app.screens():
+            g, r = sc.geometry(), sc.devicePixelRatio()
+            w, h = int(g.width() * r), int(g.height() * r)
+            out.append({"name": sc.name(), "description": "%s %s" % (sc.manufacturer(), sc.model()),
+                        "enabled": True, "x": g.x(), "y": g.y(), "scale": r, "transform": "Normal",
+                        "mode": [w, h, int(sc.refreshRate() * 1000)], "modes": [], "primary": False})
+    for d in out:
+        d["initial_enabled"], d["initial_mode"] = d["enabled"], list(d["mode"])
+        d["initial_scale"], d["initial_transform"] = d["scale"], d["transform"]
+    return out
+
+
 def save_workspaces(items):
     state = load_state()
     state["Workspaces"] = [{k: v for k, v in w.items() if v} for w in items]
@@ -1677,9 +1716,9 @@ def store_install_theme(item):
 # == GUI ====================================================================
 
 def run_gui():
-    from PyQt6.QtCore import QSettings, QSize, QStandardPaths, Qt, QUrl
-    from PyQt6.QtGui import (QColor, QDesktopServices, QFont, QIcon, QImage, QKeySequence, QPainter,
-                             QPalette, QPixmap)
+    from PyQt6.QtCore import QPointF, QRectF, QSettings, QSize, QStandardPaths, Qt, QTimer, QUrl
+    from PyQt6.QtGui import (QColor, QDesktopServices, QFont, QIcon, QImage, QKeySequence,
+                             QLinearGradient, QPainter, QPalette, QPen, QPixmap)
     from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
     from PyQt6.QtWidgets import (QApplication, QButtonGroup, QScrollArea, QCheckBox, QComboBox, QDialog,
                                  QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame, QGridLayout,
@@ -1752,6 +1791,7 @@ def run_gui():
 
     # Each section: (title, icon names, widget, save function or None).
     sections = []
+    after_apply = []   # Run after saving and applying, eg. "Keep display settings?"
 
     # -- Dock -----------------------------------------------------------------
     dock = QWidget()
@@ -3440,90 +3480,541 @@ def run_gui():
                      corners, save_corners))
 
     # -- Displays (Config.plist Outputs) ----------------------------------------
-    TRANSFORMS = (("Normal", "Normal"), ("Rotate90", "Rotated 90°"), ("Rotate180", "Upside down"),
-                  ("Rotate270", "Rotated 270°"), ("Flip", "Mirrored"), ("FlipAndRotate90", "Mirrored, 90°"),
+    TRANSFORMS = (("Normal", "Landscape"), ("Rotate90", "Portrait (90°)"),
+                  ("Rotate180", "Landscape, upside down"), ("Rotate270", "Portrait (270°)"),
+                  ("Flip", "Mirrored"), ("FlipAndRotate90", "Mirrored, 90°"),
                   ("FlipAndRotate180", "Mirrored, 180°"), ("FlipAndRotate270", "Mirrored, 270°"))
+    SCALES = (1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
     outputs = [o for o in (cfg.get("Outputs") or []) if isinstance(o, dict)]
+    by_name = {str(o.get("Name")): o for o in outputs}
     displays = QWidget()
     dsl = QVBoxLayout(displays)
-    dsl.addWidget(caption("Scale, rotation and placement of each display. Settings for \"All other "
-                          "displays\" apply to any display without its own."))
-    disp_widgets = []
+    dsl.addWidget(caption("Drag the displays to arrange them; they snap to each other's edges and "
+                          "corners. Click one to change its settings. Save applies at once, and "
+                          "reverts unless you keep the result."))
+    disp = query_displays(app)
 
-    def display_box(name, title, entry):
-        box = QGroupBox(title)
-        f = QFormLayout(box)
-        scale = QDoubleSpinBox()
-        scale.setRange(0.5, 4.0)
-        scale.setSingleStep(0.25)
-        scale.setValue(plist_num(entry.get("Scale"), 1.0))
-        rot = QComboBox()
-        for v, t in TRANSFORMS:
-            rot.addItem(t, v)
-        rot.setCurrentIndex(max(rot.findData(entry.get("Transformation", "Normal")), 0))
-        on = QCheckBox("Enabled")
-        on.setChecked(plist_bool(entry.get("Enabled"), True))
-        auto = QCheckBox("Place automatically")
-        pos = str(entry.get("Position", ""))
-        auto.setChecked(not pos)
-        px, py = QSpinBox(), QSpinBox()
-        for sb in (px, py):
-            sb.setRange(-32768, 32767)
-        if "," in pos:
-            px.setValue(plist_num(pos.split(",")[0], 0, int))
-            py.setValue(plist_num(pos.split(",")[1], 0, int))
-        pos_row = QHBoxLayout()
-        for w in (auto, QLabel("x:"), px, QLabel("y:"), py):
-            pos_row.addWidget(w)
-        auto.toggled.connect(lambda a: (px.setEnabled(not a), py.setEnabled(not a)))
-        px.setEnabled(not auto.isChecked())
-        py.setEnabled(not auto.isChecked())
-        f.addRow("Scale:", scale)
-        f.addRow("Rotation:", rot)
-        if name != "*":
-            f.addRow("", on)
-            f.addRow("Position:", pos_row)
-        disp_widgets.append((name, entry, scale, rot, on, auto, px, py))
-        return box
+    def ws_logical(d):
+        """Size in the layout: The mode's size, rotated and scaled."""
+        w, h = d["mode"][0], d["mode"][1]
+        if TRANSFORMS[[t for t, _ in TRANSFORMS].index(d["transform"])][0] in (
+                "Rotate90", "Rotate270", "FlipAndRotate90", "FlipAndRotate270"):
+            w, h = h, w
+        return max(1, int(round(w / d["scale"]))), max(1, int(round(h / d["scale"])))
 
-    screens = [sc for sc in app.screens() if sc.name()]
-    by_name = {str(o.get("Name")): o for o in outputs}
-    for sc in screens:
-        g = sc.geometry()
-        title = "%s  -  %s %s  (%dx%d)" % (sc.name(), sc.manufacturer(), sc.model(),
-                                           g.width() * sc.devicePixelRatio(), g.height() * sc.devicePixelRatio())
-        dsl.addWidget(display_box(sc.name(), title, by_name.get(sc.name(), {})))
-    dsl.addWidget(display_box("*", "All other displays", by_name.get("*", {"Scale": "1.0"})))
-    dsl.addStretch()
+    for d in disp:
+        e = by_name.get(d["name"], {})
+        if "Primary" in e:
+            d["primary"] = plist_bool(e.get("Primary"), False)
+    if disp and not any(d["primary"] for d in disp):
+        # As wlmaker: The first in the layout holds dock & clip.
+        min(disp, key=lambda d: (not d["enabled"], d["y"], d["x"]))["primary"] = True
+
+    class DisplayCanvas(QWidget):
+        """The arrangement: Displays as monitor icons, dragged freely; snapping on release."""
+        def __init__(self):
+            super().__init__()
+            self.setMinimumHeight(230)
+            self.setMouseTracking(True)
+            self.selected = 0 if disp else -1
+            self.drag = None          # (index, press point, original x, y)
+            self.mirror = False
+            self.on_select = lambda i: None
+
+        def shown(self):
+            return [i for i, d in enumerate(disp) if d["enabled"]]
+
+        def view(self):
+            """Layout -> widget: (scale, dx, dy), fitting all enabled displays with a margin.
+            Fixed while dragging, so the display stays under the pointer."""
+            if self.drag:
+                return self.drag[4]
+            idx = self.shown() or list(range(len(disp)))
+            if not idx:
+                return 1.0, 0, 0
+            rects = [(disp[i]["x"], disp[i]["y"]) + ws_logical(disp[i]) for i in idx]
+            x0 = min(r[0] for r in rects); y0 = min(r[1] for r in rects)
+            x1 = max(r[0] + r[2] for r in rects); y1 = max(r[1] + r[3] for r in rects)
+            # Room for dragging a display beside the others.
+            pad_w = 0.4 * max(r[2] for r in rects); pad_h = 0.4 * max(r[3] for r in rects)
+            bw, bh = (x1 - x0) + pad_w, (y1 - y0) + pad_h
+            k = min((self.width() - 20) / bw, (self.height() - 20) / bh)
+            dx = (self.width() - (x1 - x0) * k) / 2 - x0 * k
+            dy = (self.height() - (y1 - y0) * k) / 2 - y0 * k
+            return k, dx, dy
+
+        def rect_of(self, i, v=None):
+            k, dx, dy = v or self.view()
+            w, h = ws_logical(disp[i])
+            return QRectF(disp[i]["x"] * k + dx, disp[i]["y"] * k + dy, w * k, h * k)
+
+        def number(self, i):
+            return i + 1
+
+        def paintEvent(self, _):
+            p = QPainter(self)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.fillRect(self.rect(), self.palette().color(QPalette.ColorRole.Base))
+            v = self.view()
+            order = [i for i in self.shown() if i != self.selected] + \
+                [i for i in self.shown() if i == self.selected]
+            for i in order:
+                d = disp[i]
+                r = self.rect_of(i, v)
+                sel = i == self.selected
+                # Monitor icon: Bezel, screen, and a small stand below.
+                bezel = QColor("#2b2f36")
+                screen = QColor("#3d7bd9") if sel else QColor("#5a6e8c")
+                p.setPen(QPen(QColor("#f0c040") if sel else QColor("#15171b"), 2 if sel else 1))
+                p.setBrush(bezel)
+                p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 5, 5)
+                inner = r.adjusted(5, 5, -5, -5)
+                p.setPen(Qt.PenStyle.NoPen)
+                grad = QLinearGradient(inner.topLeft(), inner.bottomRight())
+                grad.setColorAt(0, screen.lighter(130))
+                grad.setColorAt(1, screen.darker(120))
+                p.setBrush(grad)
+                p.drawRect(inner)
+                p.setPen(Qt.GlobalColor.white)
+                f = p.font()
+                f.setPixelSize(int(max(12, min(inner.height() * 0.42, inner.width() * 0.3))))
+                f.setBold(True)
+                p.setFont(f)
+                p.drawText(inner.adjusted(0, 0, 0, -inner.height() * 0.22),
+                           Qt.AlignmentFlag.AlignCenter, str(self.number(i)))
+                f.setPixelSize(int(max(9, min(13, inner.height() * 0.12))))
+                f.setBold(False)
+                p.setFont(f)
+                label = "%s  %dx%d" % (d["name"], d["mode"][0], d["mode"][1])
+                if d["primary"]:
+                    label = "★ " + label
+                p.drawText(inner.adjusted(3, 0, -3, -3),
+                           Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom,
+                           p.fontMetrics().elidedText(label, Qt.TextElideMode.ElideRight,
+                                                      int(inner.width()) - 6))
+            if self.mirror and len(self.shown()) > 1:
+                p.setPen(self.palette().color(QPalette.ColorRole.Text))
+                p.drawText(self.rect().adjusted(6, 4, -6, -4),
+                           Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
+                           "Mirrored: all displays show the same picture.")
+            p.end()
+
+        def index_at(self, pos):
+            v = self.view()
+            for i in reversed([i for i in self.shown() if i != self.selected] +
+                              [i for i in self.shown() if i == self.selected]):
+                if self.rect_of(i, v).contains(QPointF(pos)):
+                    return i
+            return -1
+
+        def mousePressEvent(self, ev):
+            i = self.index_at(ev.position())
+            if i < 0:
+                return
+            self.selected = i
+            self.on_select(i)
+            if not self.mirror and len(self.shown()) > 1:
+                self.drag = (i, ev.position(), disp[i]["x"], disp[i]["y"], self.view())
+                self.setCursor(Qt.CursorShape.ClosedHandCursor)
+            self.update()
+
+        def mouseMoveEvent(self, ev):
+            if not self.drag:
+                self.setCursor(Qt.CursorShape.OpenHandCursor if self.index_at(ev.position()) >= 0
+                               else Qt.CursorShape.ArrowCursor)
+                return
+            i, start, x0, y0, (k, _, _) = self.drag
+            d = ev.position() - start
+            disp[i]["x"] = int(round(x0 + d.x() / k))
+            disp[i]["y"] = int(round(y0 + d.y() / k))
+            self.update()
+
+        def mouseReleaseEvent(self, ev):
+            if not self.drag:
+                return
+            i = self.drag[0]
+            k = self.drag[4][0]
+            self.drag = None
+            self.setCursor(Qt.CursorShape.OpenHandCursor)
+            snap_display(i, 14 / k)
+            self.on_select(i)
+            self.update()
+
+    def overlaps(a, b):
+        return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+    def snap_display(i, threshold):
+        """Moves display i to the nearest spot touching another display, without
+        overlapping any; edges and corners within `threshold` line up."""
+        others = [j for j in canvas.shown() if j != i]
+        if not others:
+            disp[i]["x"], disp[i]["y"] = 0, 0
+            return
+        w, h = ws_logical(disp[i])
+        cx, cy = disp[i]["x"], disp[i]["y"]
+        rects = {j: (disp[j]["x"], disp[j]["y"]) + ws_logical(disp[j]) for j in others}
+
+        def align(v, lo, hi, size):
+            """Free coordinate along a shared edge: Clamped to keep contact, snapped to
+            the other display's edges (and center) when close."""
+            v = min(max(v, lo - size + 1), hi - 1)
+            for target in (lo, hi - size, lo - size, hi, (lo + hi - size) // 2):
+                if abs(v - target) <= threshold and lo - size < target < hi:
+                    return target
+            return v
+        candidates = []
+        for ox, oy, ow, oh in rects.values():
+            candidates.append((ox - w, align(cy, oy, oy + oh, h)))    # Left of it.
+            candidates.append((ox + ow, align(cy, oy, oy + oh, h)))   # Right of it.
+            candidates.append((align(cx, ox, ox + ow, w), oy - h))    # Above.
+            candidates.append((align(cx, ox, ox + ow, w), oy + oh))   # Below.
+        ok = [c for c in candidates if not any(overlaps((c[0], c[1], w, h), r) for r in rects.values())]
+        best = min(ok or candidates, key=lambda c: (c[0] - cx) ** 2 + (c[1] - cy) ** 2)
+        disp[i]["x"], disp[i]["y"] = int(best[0]), int(best[1])
+        normalize_layout()
+
+    def normalize_layout():
+        """Moves the arrangement so that it starts at 0,0."""
+        idx = canvas.shown()
+        if not idx:
+            return
+        x0 = min(disp[i]["x"] for i in idx)
+        y0 = min(disp[i]["y"] for i in idx)
+        for d in disp:
+            d["x"] -= x0
+            d["y"] -= y0
+
+    def auto_arrange():
+        """Places the enabled displays side by side, left to right, tops aligned."""
+        x = 0
+        for i in canvas.shown():
+            disp[i]["x"], disp[i]["y"] = x, 0
+            x += ws_logical(disp[i])[0]
+
+    canvas = DisplayCanvas()
+    dsl.addWidget(canvas, 1)
+
+    top_row = QHBoxLayout()
+    top_row.addWidget(QLabel("Multiple displays:"))
+    multi = QComboBox()
+    multi.addItem("Extend: one desktop across the displays", "extend")
+    multi.addItem("Mirror: the same picture on all displays", "mirror")
+    for i, d in enumerate(disp):
+        multi.addItem("Show only on %d (%s)" % (i + 1, d["name"]), "only:%d" % i)
+    multi.setEnabled(len(disp) > 1)
+    top_row.addWidget(multi)
+    top_row.addStretch()
+    identify_b = QPushButton("Identify")
+    identify_b.setToolTip("Shows each display's number on that display.")
+    top_row.addWidget(identify_b)
+    arrange_b = QPushButton("Arrange side by side")
+    top_row.addWidget(arrange_b)
+    dsl.addLayout(top_row)
+
+    sel_box = QGroupBox("Display")
+    sf = QFormLayout(sel_box)
+    d_enabled = QCheckBox("Use this display")
+    d_primary = QCheckBox("Make this the main display (dock, clip and icons)")
+    d_res = QComboBox()
+    d_rate = QComboBox()
+    d_scale = QComboBox()
+    for v in SCALES:
+        d_scale.addItem("%d %%" % round(v * 100), v)
+    d_rot = QComboBox()
+    for v, t in TRANSFORMS:
+        d_rot.addItem(t, v)
+    d_info = QLabel()
+    d_info.setWordWrap(True)
+    sf.addRow("", d_enabled)
+    sf.addRow("", d_primary)
+    sf.addRow("Resolution:", d_res)
+    sf.addRow("Refresh rate:", d_rate)
+    sf.addRow("Scale:", d_scale)
+    sf.addRow("Orientation:", d_rot)
+    sf.addRow("", d_info)
+    dsl.addWidget(sel_box)
+
+    other = by_name.get("*", {})
+    other_box = QGroupBox("Displays connected later (defaults)")
+    of = QHBoxLayout(other_box)
+    o_scale = QComboBox()
+    for v in SCALES:
+        o_scale.addItem("%d %%" % round(v * 100), v)
+    o_rot = QComboBox()
+    for v, t in TRANSFORMS:
+        o_rot.addItem(t, v)
+
+    def set_scale_combo(combo, v):
+        i = combo.findData(v)
+        if i < 0:
+            combo.addItem("%g %%" % round(v * 100, 1), v)
+            i = combo.count() - 1
+        combo.setCurrentIndex(i)
+    set_scale_combo(o_scale, plist_num(other.get("Scale"), 1.0))
+    o_rot.setCurrentIndex(max(0, o_rot.findData(other.get("Transformation", "Normal"))))
+    for w in (QLabel("Scale:"), o_scale, QLabel("Orientation:"), o_rot):
+        of.addWidget(w)
+    of.addStretch()
+    dsl.addWidget(other_box)
+
+    if not disp:
+        sel_box.setEnabled(False)
+        canvas.hide()
+        dsl.insertWidget(1, QLabel("No displays found (is wlmaker running?)."))
+
+    filling = [False]
+
+    def modes_of(d):
+        """{(w, h): [refresh mHz, ...]}, sizes largest first."""
+        out = {}
+        for m in d["modes"]:
+            out.setdefault((m["width"], m["height"]), [])
+            if m["refresh"] not in out[(m["width"], m["height"])]:
+                out[(m["width"], m["height"])].append(m["refresh"])
+        return dict(sorted(out.items(), key=lambda kv: -kv[0][0] * kv[0][1]))
+
+    def fill_rates(d):
+        d_rate.clear()
+        rates = sorted(modes_of(d).get(tuple(d["mode"][:2]), [d["mode"][2]]), reverse=True)
+        for r in rates:
+            d_rate.addItem("%.2f Hz" % (r / 1000) if r else "Default", r)
+        d_rate.setCurrentIndex(max(0, d_rate.findData(d["mode"][2])))
+
+    def select_display(i):
+        canvas.selected = i
+        d = disp[i]
+        filling[0] = True
+        sel_box.setTitle("Display %d: %s" % (i + 1, d["name"]))
+        d_enabled.setChecked(d["enabled"])
+        d_primary.setChecked(d["primary"])
+        d_res.clear()
+        preferred = [(m["width"], m["height"]) for m in d["modes"] if m["preferred"]]
+        for (w, h) in modes_of(d) or {tuple(d["mode"][:2]): []}:
+            d_res.addItem("%d x %d%s" % (w, h, "  (recommended)" if (w, h) in preferred else ""),
+                          "%dx%d" % (w, h))
+        d_res.setCurrentIndex(max(0, d_res.findData("%dx%d" % tuple(d["mode"][:2]))))
+        fill_rates(d)
+        set_scale_combo(d_scale, d["scale"])
+        d_rot.setCurrentIndex(max(0, d_rot.findData(d["transform"])))
+        size = ""
+        if d.get("width_mm") and d.get("height_mm"):
+            size = '  -  %.0f" (%d x %d mm)' % (
+                (d["width_mm"] ** 2 + d["height_mm"] ** 2) ** 0.5 / 25.4, d["width_mm"], d["height_mm"])
+        d_info.setText("%s%s" % (d.get("description") or "", size))
+        for w in (d_primary, d_res, d_rate, d_scale, d_rot):
+            w.setEnabled(d["enabled"])
+        filling[0] = False
+        canvas.update()
+    canvas.on_select = select_display
+
+    def multi_mode():
+        enabled = [d for d in disp if d["enabled"]]
+        if len(disp) > 1 and len(enabled) == 1:
+            return "only:%d" % disp.index(enabled[0])
+        if len(enabled) > 1 and len({(d["x"], d["y"]) for d in enabled}) == 1:
+            return "mirror"
+        return "extend"
+
+    def show_multi():
+        filling[0] = True
+        multi.setCurrentIndex(max(0, multi.findData(multi_mode())))
+        canvas.mirror = multi_mode() == "mirror"
+        filling[0] = False
+
+    def mirror_all():
+        """Same position, and a mode all displays have, if any: The largest one."""
+        enabled = [d for d in disp if d["enabled"]]
+        common = None
+        for d in enabled:
+            sizes = set(modes_of(d))
+            common = sizes if common is None else common & sizes
+        if common:
+            w, h = max(common, key=lambda s: s[0] * s[1])
+            for d in enabled:
+                rates = modes_of(d)[(w, h)]
+                d["mode"] = [w, h, max(rates)]
+        # The same scale and orientation as the main display: The same picture.
+        main = next((d for d in enabled if d["primary"]), enabled[0] if enabled else None)
+        for d in enabled:
+            d["scale"], d["transform"] = main["scale"], main["transform"]
+        for d in disp:
+            d["x"], d["y"] = 0, 0
+        return bool(common)
+
+    def multi_changed():
+        if filling[0]:
+            return
+        mode = multi.currentData()
+        if mode == "mirror":
+            for d in disp:
+                d["enabled"] = True
+            if not mirror_all():
+                QMessageBox.information(win, "Mirror displays",
+                                        "The displays have no resolution in common: The smaller "
+                                        "one shows the top left part of the picture.")
+        elif mode.startswith("only:"):
+            keep = int(mode.split(":")[1])
+            for i, d in enumerate(disp):
+                d["enabled"] = i == keep
+                d["primary"] = i == keep
+                d["x"], d["y"] = 0, 0
+        else:
+            for d in disp:
+                d["enabled"] = True
+            if len({(d["x"], d["y"]) for d in disp}) < len(disp):
+                auto_arrange()
+        canvas.mirror = mode == "mirror"
+        select_display(max(0, canvas.selected))
+
+    def display_changed():
+        if filling[0] or canvas.selected < 0:
+            return
+        d = disp[canvas.selected]
+        if not d_enabled.isChecked() and sum(x["enabled"] for x in disp) <= 1:
+            QMessageBox.warning(win, "Displays", "At least one display has to stay in use.")
+            filling[0] = True
+            d_enabled.setChecked(True)
+            filling[0] = False
+            return
+        was_enabled = d["enabled"]
+        d["enabled"] = d_enabled.isChecked()
+        if d_primary.isChecked() and d["enabled"]:
+            for x in disp:
+                x["primary"] = x is d
+        elif not any(x["primary"] and x["enabled"] for x in disp):
+            next(x for x in disp if x["enabled"])["primary"] = True
+        if d_res.currentData():
+            w, h = (int(v) for v in d_res.currentData().split("x"))
+            if (w, h) != tuple(d["mode"][:2]):
+                rates = modes_of(d).get((w, h), [0])
+                d["mode"] = [w, h, max(rates)]
+                fill_rates(d)
+            elif d_rate.currentData() is not None:
+                d["mode"][2] = d_rate.currentData()
+        d["scale"] = d_scale.currentData() or 1.0
+        d["transform"] = d_rot.currentData()
+        if d["enabled"] and not was_enabled and not canvas.mirror:
+            # Back in use: Beside the others.
+            d["x"] = max((x["x"] + ws_logical(x)[0] for x in disp if x["enabled"] and x is not d),
+                         default=0)
+            d["y"] = 0
+        if canvas.mirror:
+            for x in disp:
+                x["x"], x["y"] = 0, 0
+        elif d["enabled"]:
+            snap_display(canvas.selected, 0)
+        select_display(canvas.selected)
+        show_multi()
+
+    for w in (d_enabled, d_primary):
+        w.toggled.connect(display_changed)
+    for w in (d_res, d_rate, d_scale, d_rot):
+        w.activated.connect(display_changed)
+    multi.activated.connect(multi_changed)
+    arrange_b.clicked.connect(lambda: (auto_arrange(), multi.setCurrentIndex(0), multi_changed(),
+                                       canvas.update()))
+
+    def identify():
+        prog = shutil.which("wmaker-next-panel") or os.path.join(HOME, ".local", "bin", "wmaker-next-panel")
+        try:
+            subprocess.Popen([prog, "--identify", ",".join(d["name"] for d in disp)],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as e:
+            QMessageBox.warning(win, "Identify", "Cannot run %s: %s" % (prog, e))
+    identify_b.clicked.connect(identify)
+    if disp:
+        select_display(next((i for i, d in enumerate(disp) if d["primary"]), 0))
+        show_multi()
+
+    def display_entries():
+        entries = []
+        for d in disp:
+            old = by_name.get(d["name"], {})
+            updates = {"Name": d["name"], "Transformation": d["transform"], "Scale": "%g" % d["scale"],
+                       "Enabled": "True" if d["enabled"] else "False",
+                       "Position": "%d,%d" % (d["x"], d["y"])}
+            if d["primary"] and len(disp) > 1:
+                updates["Primary"] = "True"
+            mode = "%dx%d@%.3f" % (d["mode"][0], d["mode"][1], d["mode"][2] / 1000) \
+                if d["mode"][2] else "%dx%d" % (d["mode"][0], d["mode"][1])
+            if d["mode"][:2] != d["initial_mode"][:2] or d["mode"][2] != d["initial_mode"][2] or "Mode" in old:
+                updates["Mode"] = mode
+            e = merge_entry(old, updates)
+            if not (d["primary"] and len(disp) > 1):
+                e.pop("Primary", None)
+            if "Mode" in e and "Mode" not in updates:
+                e.pop("Mode")
+            e.setdefault("Transformation", d["transform"])
+            e.setdefault("Scale", "%g" % d["scale"])
+            entries.append(e)
+        shown = {d["name"] for d in disp}
+        kept = [o for o in outputs if str(o.get("Name")) not in shown and str(o.get("Name")) != "*"]
+        star = merge_entry(other or {"Name": "*"},
+                           {"Name": "*", "Scale": "%g" % (o_scale.currentData() or 1.0),
+                            "Transformation": o_rot.currentData()})
+        return entries + kept + [star]
 
     def save_displays():
-        entries = []
-        enabled = 0
-        for name, old, scale, rot, on, auto, px, py in disp_widgets:
-            updates = {"Name": name, "Transformation": rot.currentData(), "Scale": "%g" % scale.value()}
-            if name != "*":
-                updates["Enabled"] = "True" if on.isChecked() else "False"
-                enabled += on.isChecked()
-            e = merge_entry(old, updates, {"Transformation": "Normal", "Scale": "1", "Enabled": "True"})
-            # wlmaker requires these two in every entry.
-            e.setdefault("Transformation", rot.currentData())
-            e.setdefault("Scale", "%g" % scale.value())
-            if name != "*":
-                if auto.isChecked():
-                    e.pop("Position", None)
-                elif not same_value(old.get("Position"), "%d,%d" % (px.value(), py.value())):
-                    e["Position"] = "%d,%d" % (px.value(), py.value())
-            if name != "*" and name not in by_name and same_value(e.get("Scale"), "1") and \
-                    e.get("Transformation") == "Normal" and set(e) <= {"Name", "Scale", "Transformation"}:
-                continue   # Nothing set for this display: The defaults apply.
-            entries.append(e)
-        if screens and not enabled:
-            raise RuntimeError("Displays: at least one display must stay enabled.")
-        shown = {n for n, *_ in disp_widgets}
-        # Entries of displays not connected now stay, before the "*" default.
-        kept = [o for o in outputs if str(o.get("Name")) not in shown]
-        save_config_entry("Outputs", [e for e in entries if e["Name"] != "*"] + kept +
-                          [e for e in entries if e["Name"] == "*"])
+        if disp and not any(d["enabled"] for d in disp):
+            raise RuntimeError("Displays: at least one display must stay in use.")
+        new = display_entries() if disp else None
+        if new is None:
+            return
+        old_value = cfg.get("Outputs")
+        if same_value(old_value, new):
+            return
+        save_config_entry("Outputs", new)
+        cfg["Outputs"] = new
+        if old_value is not None and any(
+                (d["enabled"], d["mode"], d["scale"], d["transform"]) !=
+                (d["initial_enabled"], d["initial_mode"], d["initial_scale"], d["initial_transform"])
+                for d in disp):
+            # Something that may leave a display unusable: Revert unless confirmed.
+            after_apply.append(lambda: confirm_displays(old_value, new))
+        else:
+            mark_displays_initial()
+
+    def mark_displays_initial():
+        for d in disp:
+            d["initial_enabled"], d["initial_mode"] = d["enabled"], list(d["mode"])
+            d["initial_scale"], d["initial_transform"] = d["scale"], d["transform"]
+
+    def confirm_displays(old_value, new):
+        dlg = QMessageBox(win)
+        dlg.setWindowTitle("Keep display settings?")
+        dlg.setIcon(QMessageBox.Icon.Question)
+        keep = dlg.addButton("Keep changes", QMessageBox.ButtonRole.AcceptRole)
+        dlg.addButton("Revert", QMessageBox.ButtonRole.RejectRole)
+        left = [15]
+
+        def tick():
+            dlg.setText("Do the displays look right? Reverting in %d s." % left[0])
+            left[0] -= 1
+            if left[0] < 0:
+                dlg.reject()
+        timer = QTimer(dlg)
+        timer.timeout.connect(tick)
+        tick()
+        timer.start(1000)
+        dlg.exec()
+        timer.stop()
+        if dlg.clickedButton() is keep:
+            mark_displays_initial()
+            return
+        save_config_entry("Outputs", old_value)
+        cfg["Outputs"] = old_value
+        apply_live()
+        for d in disp:
+            d["enabled"], d["mode"] = d["initial_enabled"], list(d["initial_mode"])
+            d["scale"], d["transform"] = d["initial_scale"], d["initial_transform"]
+        old_by_name = {str(o.get("Name")): o for o in old_value if isinstance(o, dict)}
+        for d in disp:
+            pos = str(old_by_name.get(d["name"], {}).get("Position", ""))
+            if "," in pos:
+                d["x"], d["y"] = plist_num(pos.split(",")[0], 0, int), plist_num(pos.split(",")[1], 0, int)
+        select_display(max(0, canvas.selected))
+        show_multi()
+        status.setText("Display settings reverted.")
     sections.append(("Displays", ("preferences-desktop-display", "video-display"), displays, save_displays))
 
     # -- The WPrefs frame: icon row on top, section below, buttons at the bottom.
@@ -3577,6 +4068,7 @@ def run_gui():
 
     def save_all():
         errors = []
+        after_apply.clear()
         for name, _, _, fn in sections:
             if fn is None:
                 continue
@@ -3587,6 +4079,9 @@ def run_gui():
         status.setText(apply_message())
         if errors:
             QMessageBox.warning(win, "WMaker-Next Settings", "\n".join(errors))
+        for fn in list(after_apply):
+            fn()
+        after_apply.clear()
 
     buttons = QHBoxLayout()
     status = QLabel()

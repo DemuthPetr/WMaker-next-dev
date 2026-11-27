@@ -1,6 +1,7 @@
 // wmaker-next-panel: clock bar, notification server and system tray for WMaker-Next.
 #include "bar.h"
 #include "config.h"
+#include "identify.h"
 #include "notifications.h"
 #include "toplevels.h"
 #include "tray.h"
@@ -39,6 +40,15 @@ int main(int argc, char **argv)
     app.setDesktopFileName("wmaker-next-panel");
     app.setQuitOnLastWindowClosed(false);
     useDesktopIconTheme();
+
+    // `--identify [NAME,NAME,...]`: Show the displays' numbers, then exit.
+    QStringList args = app.arguments();
+    int identify = args.indexOf("--identify");
+    if (identify >= 0) {
+        QStringList order;
+        if (identify + 1 < args.size()) order = args[identify + 1].split(',', Qt::SkipEmptyParts);
+        return runIdentify(order);
+    }
 
     PanelConfig config = PanelConfig::load();
     if (!QFile::exists(PanelConfig::path())) config.save();
