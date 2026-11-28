@@ -77,6 +77,7 @@ TrayConfig TrayConfig::load()
     c.snake = plist::value(tray, "Order").toString() != "Straight";
     c.sortByName = plist::value(tray, "Sort").toString() == "Name";
     c.showPassive = isTrue(plist::value(tray, "ShowPassive"), false);
+    c.below = plist::value(tray, "Layer").toString().compare("Bottom", Qt::CaseInsensitive) == 0;
 
     const QVariant theme = plist::load(themeFile());
     const QVariant tile = plist::value(theme, "Tile");
@@ -125,7 +126,8 @@ bool TrayConfig::samePlacement(const TrayConfig &o) const
 {
     return enabled == o.enabled && edge == o.edge && anchor == o.anchor &&
            tileSize == o.tileSize && showPassive == o.showPassive && lines == o.lines &&
-           snake == o.snake && sortByName == o.sortByName && edgeMargin == o.edgeMargin;
+           snake == o.snake && sortByName == o.sortByName && edgeMargin == o.edgeMargin &&
+           below == o.below;
 }
 
 // == Window ===================================================================
@@ -137,7 +139,7 @@ TrayWindow::TrayWindow(const TrayConfig &config, SniHost *host)
     setAttribute(Qt::WA_TranslucentBackground);
     winId();  // native window: the layer-shell role must be set before show()
     auto *ls = LayerShellQt::Window::get(windowHandle());
-    ls->setLayer(LayerShellQt::Window::LayerTop);
+    ls->setLayer(config.below ? LayerShellQt::Window::LayerBottom : LayerShellQt::Window::LayerTop);
     ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
     ls->setScope("wmaker-next-tray");
     auto anchorOf = [](const QString &e) {

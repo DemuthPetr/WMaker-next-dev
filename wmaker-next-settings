@@ -361,6 +361,7 @@ def pane_options():
         o = {"Edge": e, "Anchor": a, "Lines": num("Lines", 1, 1, 3),
              "Order": d.get("Order") if d.get("Order") in ("Snake", "Straight") else "Snake",
              "TileSize": num("TileSize", 0, 0, 256),
+             "Layer": "Bottom" if str(d.get("Layer", "")).lower() == "bottom" else "Top",
              "Sort": (d.get("Sort") if d.get("Sort") in sorts else sorts[0]) if sorts else None}
         if key == "Tray":
             o["Enabled"] = _bool(d.get("Enabled"), True)
@@ -2058,12 +2059,17 @@ def run_gui():
         bf_.addRow("Lines:", lines_sb)
         bf_.addRow("Order:", order_cb)
         bf_.addRow("Sort by:", sort_cb)
+        layer_cb = QComboBox()
+        layer_cb.addItem("Above windows", "Top")
+        layer_cb.addItem("Below windows", "Bottom")
+        layer_cb.setCurrentIndex(max(0, layer_cb.findData(o["Layer"])))
+        bf_.addRow("Stays:", layer_cb)
         if key == "Tray":
             w["ShowPassive"] = QCheckBox("Also idle icons (nothing to report)")
             w["ShowPassive"].setChecked(o["ShowPassive"])
             bf_.addRow("", w["ShowPassive"])
         w.update({"Edge": edge_cb, "Anchor": dir_cb, "TileSize": size, "Lines": lines_sb,
-                  "Order": order_cb, "Sort": sort_cb})
+                  "Order": order_cb, "Sort": sort_cb, "Layer": layer_cb})
         pane_widgets[key] = w
         grid.addWidget(box, n // 2, n % 2)
 
@@ -2073,7 +2079,8 @@ def run_gui():
             o = {"Edge": w["Edge"].currentData(), "Anchor": w["Anchor"].currentData(),
                  "TileSize": w["TileSize"].value(), "Lines": w["Lines"].value(),
                  "Order": w["Order"].currentText(),
-                 "Sort": w["Sort"].currentData() if PANE_SORTS[key] else None}
+                 "Sort": w["Sort"].currentData() if PANE_SORTS[key] else None,
+                 "Layer": w["Layer"].currentData()}
             for extra in ("Enabled", "ShowPassive"):
                 if extra in w:
                     o[extra] = w[extra].isChecked()
