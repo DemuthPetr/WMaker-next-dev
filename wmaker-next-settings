@@ -4215,6 +4215,51 @@ def run_gui():
     hc_delay.setValue(plist_num(hc.get("TriggerDelay"), 500, int))
     hl.addWidget(QLabel("Delay:"), 4, 0)
     hl.addWidget(hc_delay, 4, 2)
+
+    # Exposé: Its corner, kept in step with the grid above; and its keys.
+    ex_box = QGroupBox("Exposé: show all windows side by side")
+    exf = QFormLayout(ex_box)
+    ex_corner = QComboBox()
+    ex_corner.addItem("No corner", None)
+    for key, label in (("TopLeft", "Top left"), ("TopRight", "Top right"),
+                       ("BottomLeft", "Bottom left"), ("BottomRight", "Bottom right")):
+        ex_corner.addItem(label, key)
+    exf.addRow("Hot corner:", ex_corner)
+    ex_keys = [k for k, v in (cfg.get("KeyBindings") or {}).items()
+               if v == "Expose" or (isinstance(v, list) and v[:1] == ["Expose"])]
+    exf.addRow("Keyboard:", QLabel(", ".join(ex_keys) if ex_keys else
+                                   "none (set one on the Keyboard page)"))
+    exf.addRow(caption("Click a window to bring it to the front; arrows and Return pick one "
+                       "with the keyboard; Escape, the corner or the key again close it."))
+    ex_syncing = []
+
+    def ex_from_grid():
+        if ex_syncing:
+            return
+        ex_syncing.append(1)
+        corner = next((k for k in ("TopLeft", "TopRight", "BottomLeft", "BottomRight")
+                       if hc_combos[k + "Enter"].currentData() == "Expose"), None)
+        ex_corner.setCurrentIndex(max(0, ex_corner.findData(corner)) if corner else 0)
+        ex_syncing.clear()
+
+    def ex_to_grid():
+        if ex_syncing:
+            return
+        ex_syncing.append(1)
+        chosen = ex_corner.currentData()
+        for k in ("TopLeft", "TopRight", "BottomLeft", "BottomRight"):
+            cb = hc_combos[k + "Enter"]
+            if k == chosen:
+                cb.setCurrentIndex(cb.findData("Expose"))
+            elif cb.currentData() == "Expose":
+                cb.setCurrentIndex(0)
+        ex_syncing.clear()
+
+    ex_from_grid()
+    ex_corner.currentIndexChanged.connect(ex_to_grid)
+    for k in ("TopLeft", "TopRight", "BottomLeft", "BottomRight"):
+        hc_combos[k + "Enter"].currentIndexChanged.connect(ex_from_grid)
+    col.addWidget(ex_box)
     col.addWidget(hc_box)
     lock_box = QGroupBox("Screen lock")
     lf_ = QFormLayout(lock_box)
