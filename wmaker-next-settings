@@ -4229,8 +4229,9 @@ def run_gui():
                if v == "Expose" or (isinstance(v, list) and v[:1] == ["Expose"])]
     exf.addRow("Keyboard:", QLabel(", ".join(ex_keys) if ex_keys else
                                    "none (set one on the Keyboard page)"))
-    exf.addRow(caption("Click a window to bring it to the front; arrows and Return pick one "
-                       "with the keyboard; Escape, the corner or the key again close it."))
+    exf.addRow(caption("Type to search the windows by title or application. Click a window to "
+                       "bring it to the front; arrows and Return pick one with the keyboard; "
+                       "Escape, the corner or the key again close it."))
     ex_syncing = []
 
     def ex_from_grid():
