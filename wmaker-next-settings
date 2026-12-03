@@ -1372,6 +1372,7 @@ ACTIONS = [
     ("WindowList", "Open the window list", "Menus"),
     ("TaskNext", "Switch to the next window (Alt+Tab)", "Windows"),
     ("TaskPrevious", "Switch to the previous window", "Windows"),
+    ("Expose", "Show all windows side by side (Exposé)", "Windows"),
     ("WindowClose", "Close window", "Windows"),
     ("WindowMinimize", "Minimize window", "Windows"),
     ("WindowToggleMaximized", "Maximize / restore window", "Windows"),
