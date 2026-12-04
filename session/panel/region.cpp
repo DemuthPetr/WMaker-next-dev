@@ -41,7 +41,9 @@ public:
             LayerShellQt::Window::AnchorTop | LayerShellQt::Window::AnchorBottom |
             LayerShellQt::Window::AnchorLeft | LayerShellQt::Window::AnchorRight));
         ls->setExclusiveZone(-1);
+#ifdef WMN_LAYERSHELL_SET_SCREEN
         ls->setScreen(screen);
+#endif
         resize(screen->geometry().size());
     }
 

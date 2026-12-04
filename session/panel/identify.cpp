@@ -29,7 +29,9 @@ public:
         ls->setScope("wmaker-next-identify");
         ls->setAnchors(LayerShellQt::Window::Anchors());  // Centered.
         ls->setExclusiveZone(-1);
+#ifdef WMN_LAYERSHELL_SET_SCREEN
         ls->setScreen(screen);
+#endif
     }
 
 protected:

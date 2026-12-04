@@ -11,6 +11,11 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets DBus WaylandClient)
 find_package(LayerShellQt REQUIRED)
+# LayerShellQt::Window::setScreen() is new in 6.4. Before, the layer surface
+# takes the screen of its QWindow.
+if(LayerShellQt_VERSION VERSION_GREATER_EQUAL 6.4)
+  add_compile_definitions(WMN_LAYERSHELL_SET_SCREEN)
+endif()
 
 add_executable(wmaker-next-panel
   main.cpp
