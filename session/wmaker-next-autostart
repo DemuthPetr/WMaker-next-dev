@@ -21,6 +21,14 @@ for AGENT in /usr/lib/polkit-kde-authentication-agent-1 \
     fi
 done
 
+# First login: a root menu listing the installed applications. The
+# compositor re-reads it on the signal that --apply sends.
+if [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/wmaker-next/RootMenu.plist" ] &&
+       command -v wmaker-next-settings >/dev/null 2>&1; then
+    wmaker-next-settings --generate-menu >/dev/null 2>&1 &&
+        wmaker-next-settings --apply >/dev/null 2>&1
+fi
+
 # Starts XDG autostart entries (~/.config/autostart, /etc/xdg/autostart), in
 # the order (and with the waits) set in wmaker-next-settings -> Autostart.
 # Without it, plain dex (no particular order).

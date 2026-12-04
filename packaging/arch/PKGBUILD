@@ -10,7 +10,7 @@
 # Or in a clean chroot (devtools): extra-x86_64-build
 
 pkgname=wmaker-next-git
-pkgver=0.8.1.r0.g0000000
+pkgver=0.8.1.r97.gee12a19
 pkgrel=1
 pkgdesc='Window Maker-style Wayland compositor (wlmaker fork), with login session, settings and panel'
 arch=(x86_64)
@@ -102,6 +102,8 @@ check() {
 package() {
   DESTDIR="$pkgdir" cmake --install build
   DESTDIR="$pkgdir" cmake --install build-panel
+  # Debian's menu, with build paths: not for this package.
+  rm "$pkgdir/etc/xdg/wmaker-next/RootMenuDebian.plist"
 
   cd wmaker-next/session
   install -Dm755 -t "$pkgdir/usr/bin" \

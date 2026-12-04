@@ -2,15 +2,16 @@
 //! Compiled-in default configuration for the root menu. See @ref root_menu
 //! for details.
 //! @include etc/RootMenu.plist
-// Definition of root menu. Follows Window Maker plist order.
+// Definition of root menu. Follows Window Maker plist order. On the first
+// login, wmaker-next-autostart writes ~/.config/wmaker-next/RootMenu.plist
+// with the installed applications (wmaker-next-settings --generate-menu).
 ("Root Menu",
- ("Applications",
-  ("Terminal", Execute, "/usr/bin/foot"),
-  ("Chrome", ShellExecute, "/usr/bin/google-chrome --enable-features=UseOzonePlatform --ozone-platform=wayland --user-data-dir=/tmp/chrome-wayland")),
+ ("Run...", ShellExecute, "fuzzel"),
+ ("Terminal", LaunchTerminal),
+ ("WMaker-Next Settings", ShellExecute, "wmaker-next-settings"),
  ("Outputs...",
   ("Magnify", OutputMagnify),
   ("Reduce", OutputReduce),
-  ("Configure", Execute, "wdisplays"),
   ("Save State", OutputSaveState),
   ("Reduce brightness", ShellExecute, "brightnessctl set 5%-"),
   ("Increase brightness", ShellExecute, "brightnessctl set +5%")),
@@ -19,5 +20,9 @@
   ("Destroy Last", WorkspaceDestroyLast),
   ("Go To Previous", WorkspacePrevious),
   ("Go To Next", WorkspaceNext)),
- ("Lock", LockScreen),
- (Exit, Quit))
+ ("Session...",
+  ("Lock", LockScreen),
+  ("Log Out", Quit),
+  ("Sleep", Suspend),
+  ("Restart", Reboot),
+  ("Shut Down", PowerOff)))

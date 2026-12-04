@@ -57,6 +57,11 @@
         Mode = SuggestServer;
     };
     KeyBindings = {
+        // Screenshots (wmaker-next-screenshot, to ~/Pictures/Screenshots or
+        // the XDG pictures directory): all displays, a region, in 5 s.
+        "Print" = (ShellExecute, "wmaker-next-screenshot");
+        "Shift+Print" = (ShellExecute, "wmaker-next-screenshot --region");
+        "Ctrl+Print" = (ShellExecute, "wmaker-next-screenshot --delay 5");
         "Ctrl+Alt+Backspace" = Quit;
 
         "Ctrl+Alt+L" = LockScreen;
@@ -65,14 +70,48 @@
         "Ctrl+Alt+T" = LaunchTerminal;
         "Logo+Return" = LaunchTerminal;
 
+        // Application launcher.
+        "Alt+F2" = (ShellExecute, "fuzzel");
+        "Logo+space" = (ShellExecute, "fuzzel");
+
         "Alt+Tab" = TaskNext;
         "Shift+Alt+ISO_Left_Tab" = TaskPrevious;
+        // Exposé: All windows side by side. Again (or Escape) to close.
+        "Logo+Tab" = Expose;
 
         "Ctrl+Alt+Left" = WorkspacePrevious;
         "Ctrl+Alt+Right" = WorkspaceNext;
 
+        // Window Maker Workspace<N>Key / MoveToWorkspace<N>Key.
+        "Logo+1" = Workspace1;
+        "Logo+2" = Workspace2;
+        "Logo+3" = Workspace3;
+        "Logo+4" = Workspace4;
+        "Logo+5" = Workspace5;
+        "Logo+6" = Workspace6;
+        "Logo+7" = Workspace7;
+        "Logo+8" = Workspace8;
+        "Logo+9" = Workspace9;
+        "Logo+0" = Workspace10;
+        "Logo+Shift+1" = WindowToWorkspace1;
+        "Logo+Shift+2" = WindowToWorkspace2;
+        "Logo+Shift+3" = WindowToWorkspace3;
+        "Logo+Shift+4" = WindowToWorkspace4;
+        "Logo+Shift+5" = WindowToWorkspace5;
+        "Logo+Shift+6" = WindowToWorkspace6;
+        "Logo+Shift+7" = WindowToWorkspace7;
+        "Logo+Shift+8" = WindowToWorkspace8;
+        "Logo+Shift+9" = WindowToWorkspace9;
+        "Logo+Shift+0" = WindowToWorkspace10;
+
         "Alt+Up" = WindowRaise;
         "Alt+Down" = WindowLower;
+        "Alt+F9" = WindowMinimize;
+        // Window Maker HideKey / HideOthersKey.
+        "Logo+H" = HideApplication;
+        "Logo+Shift+H" = HideOthers;
+        // Minimize all windows; again to bring them back.
+        "Logo+D" = ShowDesktop;
         "Alt+F10" = WindowToggleMaximized;
         "Ctrl+Shift+M" = WindowToggleMaximized;
         "Alt+F11" = WindowToggleFullscreen;
@@ -83,6 +122,8 @@
 
         "F12" = RootMenu;
         "Ctrl+Escape" = RootMenu;
+        // Window list (also: middle-click on the desktop).
+        "Logo+W" = WindowList;
 
         // TODO(kaeser@gubbe.ch): Swap to Plus, Minus, once finding a way to
         // exclude the Shift-modifier well.
@@ -125,9 +166,10 @@
         IdleSeconds = 300;
         Command = "/usr/bin/swaylock";
     };
-    // Optional array: Commands to start once wlmaker is running.
+    // Optional array: Commands to start once WMaker-Next is running. The
+    // session's autostart starts the panel and the XDG autostart entries.
     Autostart = (
-        "/usr/bin/foot"
+        "wmaker-next-autostart"
     );
     Outputs = (
         {
