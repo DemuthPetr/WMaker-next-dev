@@ -24,6 +24,15 @@ extra-x86_64-build
 Then pick "WMaker-Next" on the login screen. A copy installed to
 `~/.local/bin` (see below) takes precedence over the package.
 
+## Check the build on several distributions
+
+`packaging/check-distros.sh` builds and tests the checked-out commit in
+[podman](https://podman.io/) containers of Arch, Debian 13, Ubuntu 26.04,
+Fedora and openSUSE Tumbleweed; its package lists double as the build
+dependencies for each. Pass names to check only some (`fedora debian`),
+`--refresh` to update the installed packages. Logs go to
+`~/.cache/wmaker-next-check/`.
+
 ## Other distributions
 
 WMaker-Next is developed and tested primarily on Debian, hence we're using
