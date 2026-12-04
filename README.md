@@ -26,7 +26,14 @@ How it looks, running in a window using the default theme:
 * Minimizing windows to an icon area, as Window Maker's mini-windows.
 * Alt+Tab switcher in a stable order, with optional window thumbnails.
 * Exposé: all windows side by side, with a search bar. On a key (eg.
-  Logo+Tab) or a hot corner.
+  Logo+Tab) or a hot corner; the first window is preselected, a click opens
+  the window under it.
+* Mini-windows can show a picture of the window, and the icon area can list
+  all windows of the workspace, as a taskbar.
+* Drag & drop between applications.
+* Sleep, restart and shut down from the root menu, besides lock and log out.
+* Root menu and window menu stay open after a quick right-click, as in Window
+  Maker; or press, drag and release onto an item.
 * Panes (dock, clip, icon area) placed at any edge, corner or centered, above
   or below the windows; maximized windows keep clear of them.
 * Window snapping and tiling to halves and quarters; a geometry box while
@@ -35,7 +42,9 @@ How it looks, running in a window using the default theme:
 * Saving and restoring the session's applications; a graceful logout that
   lets applications save their state.
 * `xdg-activation`, virtual pointer & keyboard, screen capture for
-  screenshot tools, better XWayland window positions, and many fixes.
+  screenshot tools, better XWayland window positions, fullscreen and maximize
+  for X11 applications (eg. VLC), and many fixes.
+* A login session with a settings tool and a panel, in [`session/`](session/).
 
 The installed program is `wmaker-next`. It reads its configuration from
 `~/.config/wmaker-next/` (`Config.plist`, `State.plist`, `RootMenu.plist`)
@@ -57,6 +66,9 @@ for:
 
 * Once compiled, see the [these instructions](doc/RUN.md) on how to run
   WMaker-Next in a window or standalone, and to configure it for your needs.
+
+* To log in to WMaker-Next from a login manager, with a settings tool and a
+  panel: see [`session/README.md`](session/README.md).
 
 ## Contributing
 
