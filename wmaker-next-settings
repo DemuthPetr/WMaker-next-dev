@@ -549,6 +549,14 @@ CATEGORIES = [
 ]
 
 
+# Lock, log out, sleep, restart, shut down. Restart and Shut Down close the
+# applications first, as Log Out does.
+SESSION_MENU = ["Session...",
+                ["Lock", "LockScreen"],
+                ["Log Out", "Quit"],
+                ["Sleep", "Suspend"],
+                ["Restart", "Reboot"],
+                ["Shut Down", "PowerOff"]]
 SCREENSHOT_MENU = ["Screenshot",
                    ["All displays", "ShellExecute", "wmaker-next-screenshot"],
                    ["Region...", "ShellExecute", "wmaker-next-screenshot --region"],
@@ -592,12 +600,11 @@ def generate_menu(apps=None):
              ["Go To Previous", "WorkspacePrevious"],
              ["Go To Next", "WorkspaceNext"]],
             SCREENSHOT_MENU,
-            ["Lock", "LockScreen"],
-            ["Exit", "Quit"]]
+            SESSION_MENU]
     themes = ["Themes", ["Default", "ShellExecute", "%s --theme Default" % shlex.quote(SETTINGS_BIN)]]
     themes += [[name, "ShellExecute", "%s --theme %s" % (shlex.quote(SETTINGS_BIN), shlex.quote(path))]
                for name, path in available_themes() if name != "Default"]
-    menu.insert(-2, themes)
+    menu.insert(-1, themes)
     # An existing (maybe edited) menu keeps everything but these generated submenus.
     existing = load_root_menu()
     if existing:
@@ -612,11 +619,20 @@ def generate_menu(apps=None):
                 elif is_submenu(it):
                     update(it)
         update(existing)
-        # Newer generated submenus, missing in an older menu: Before "Lock" / "Exit".
+        # Newer generated submenus, missing in an older menu: Before "Lock" / "Exit"
+        # (or the Session submenu). Those two become the Session submenu.
+        def at_end():
+            return next((i for i, x in enumerate(existing) if i and (
+                (is_submenu(x) and x[0] == SESSION_MENU[0]) or
+                (not is_submenu(x) and len(x) > 1 and x[1] in ("LockScreen", "Quit")))),
+                len(existing))
         if not any(is_submenu(x) and x[0] == SCREENSHOT_MENU[0] for x in existing[1:]):
-            at = next((i for i, x in enumerate(existing) if i and not is_submenu(x)
-                       and len(x) > 1 and x[1] in ("LockScreen", "Quit")), len(existing))
-            existing.insert(at, SCREENSHOT_MENU)
+            existing.insert(at_end(), SCREENSHOT_MENU)
+        if not any(is_submenu(x) and x[0] == SESSION_MENU[0] for x in existing[1:]):
+            at = at_end()
+            existing[:] = [x for i, x in enumerate(existing) if not (
+                i and not is_submenu(x) and len(x) > 1 and x[1] in ("LockScreen", "Quit"))]
+            existing.insert(min(at, len(existing)), SESSION_MENU)
         menu = existing
     save_root_menu(menu)
     return sum(len(g) for g in groups.values())
@@ -1418,6 +1434,9 @@ ACTIONS = [
     ("InhibitLockBegin", "Keep the screen from locking", "Session"),
     ("InhibitLockEnd", "Allow the screen to lock again", "Session"),
     ("Quit", "Log out (quit WMaker-Next)", "Session"),
+    ("Suspend", "Sleep (lock, then suspend)", "Session"),
+    ("Reboot", "Restart the computer (applications close first)", "Session"),
+    ("PowerOff", "Shut down the computer (applications close first)", "Session"),
     ("SessionSave", "Save the session (open applications)", "Session"),
     ("SessionClear", "Forget the saved session", "Session"),
     ("OutputMagnify", "Magnify (larger scale)", "Displays"),
