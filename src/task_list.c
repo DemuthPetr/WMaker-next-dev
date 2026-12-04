@@ -29,6 +29,7 @@
 #include <libbase/libbase.h>
 #include <libbase/plist.h>
 #include <limits.h>
+#include <linux/input-event-codes.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -50,6 +51,7 @@
 #include "app_icon.h"
 #include "backend/backend.h"
 #include "config.h"
+#include "input/manager.h"
 #include "server.h"
 #include "toolkit/toolkit.h"
 
@@ -87,6 +89,13 @@ struct _wlmaker_task_list_t {
     bool                      thumbs_initialized[9];
     /** Visual style. */
     struct wlmaker_task_list_style style;
+
+    /** Original virtual method table of @ref wlmaker_task_list_t::buffer. */
+    wlmtk_element_vmt_t       orig_buffer_vmt;
+    /** Window clicked, to switch to once the click is handled. */
+    wlmtk_window_t            *clicked_ptr;
+    /** Idle source for switching to @ref wlmaker_task_list_t::clicked_ptr. */
+    struct wl_event_source    *idle_switch_ptr;
 };
 
 static bool _wlmaker_task_list_refresh(
@@ -135,6 +144,13 @@ static void _wlmaker_task_list_handle_window_mapped(
 static void _wlmaker_task_list_handle_window_unmapped(
     struct wl_listener *listener_ptr,
     void *data_ptr);
+static bool _wlmaker_task_list_buffer_pointer_button(
+    wlmtk_element_t *element_ptr,
+    const wlmtk_button_event_t *button_event_ptr);
+static bool _wlmaker_task_list_thumb_pointer_accepts_motion(
+    wlmtk_element_t *element_ptr,
+    wlmtk_pointer_motion_event_t *motion_event_ptr);
+static void _wlmaker_task_list_handle_idle_switch(void *data_ptr);
 
 /* == Data ================================================================= */
 
@@ -194,6 +210,16 @@ static const wlmtk_panel_vmt_t _wlmaker_task_list_vmt = {
     .request_size = _wlmaker_task_list_request_size
 };
 
+/** Element methods of the buffer: Clicking a tile switches to its window. */
+static const wlmtk_element_vmt_t _wlmaker_task_list_buffer_vmt = {
+    .pointer_button = _wlmaker_task_list_buffer_pointer_button,
+};
+
+/** Element methods of the thumbnails: Leave the pointer to the buffer. */
+static const wlmtk_element_vmt_t _wlmaker_task_list_thumb_vmt = {
+    .pointer_accepts_motion = _wlmaker_task_list_thumb_pointer_accepts_motion,
+};
+
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
@@ -220,6 +246,9 @@ wlmaker_task_list_t *wlmaker_task_list_create(
         wlmaker_task_list_destroy(task_list_ptr);
         return NULL;
     }
+    task_list_ptr->orig_buffer_vmt = wlmtk_element_extend(
+        wlmtk_buffer_element(&task_list_ptr->buffer),
+        &_wlmaker_task_list_buffer_vmt);
     wlmtk_element_set_visible(
         wlmtk_buffer_element(&task_list_ptr->buffer), true);
     wlmtk_container_add_element(
@@ -255,6 +284,10 @@ wlmaker_task_list_t *wlmaker_task_list_create(
 /* ------------------------------------------------------------------------- */
 void wlmaker_task_list_destroy(wlmaker_task_list_t *task_list_ptr)
 {
+    if (NULL != task_list_ptr->idle_switch_ptr) {
+        wl_event_source_remove(task_list_ptr->idle_switch_ptr);
+        task_list_ptr->idle_switch_ptr = NULL;
+    }
     wlmtk_util_disconnect_listener(&task_list_ptr->window_unmapped_listener);
     wlmtk_util_disconnect_listener(&task_list_ptr->window_mapped_listener);
     wlmtk_util_disconnect_listener(&task_list_ptr->theme_changed_listener);
@@ -359,6 +392,8 @@ bool _wlmaker_task_list_refresh(
         }
         if (!task_list_ptr->thumbs_initialized[i]) {
             if (!wlmtk_buffer_init(thumb_ptr)) continue;
+            wlmtk_element_extend(wlmtk_buffer_element(thumb_ptr),
+                                 &_wlmaker_task_list_thumb_vmt);
             task_list_ptr->thumbs_initialized[i] = true;
             wlmtk_container_add_element(
                 &task_list_ptr->super_panel.super_container,
@@ -935,9 +970,91 @@ void _wlmaker_task_list_handle_window_unmapped(
 {
     wlmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
         listener_ptr, wlmaker_task_list_t, window_unmapped_listener);
+    if (task_list_ptr->clicked_ptr == data_ptr) {
+        task_list_ptr->clicked_ptr = NULL;
+    }
     if (task_list_ptr->enabled) {
         _wlmaker_task_list_refresh(task_list_ptr, &task_list_ptr->style);
     }
+}
+
+/* ------------------------------------------------------------------------- */
+/**
+ * Left button pressed on a tile: Switches to that window, and closes the
+ * list (as the Exposé does). Once the click is handled, since closing
+ * removes the panel that is dispatching it.
+ */
+bool _wlmaker_task_list_buffer_pointer_button(
+    wlmtk_element_t *element_ptr,
+    const wlmtk_button_event_t *button_event_ptr)
+{
+    wlmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
+        element_ptr, wlmaker_task_list_t, buffer.super_element);
+    if (BTN_LEFT != button_event_ptr->button ||
+        WLMTK_BUTTON_DOWN != button_event_ptr->type) return true;
+
+    wlmtk_workspace_t *workspace_ptr = wlmtk_root_get_current_workspace(
+        task_list_ptr->server_ptr->root_ptr);
+    if (NULL == workspace_ptr) return true;
+    int x = element_ptr->last_pointer_motion_event.x -
+        _wlmaker_task_list_margin;
+    int y = element_ptr->last_pointer_motion_event.y -
+        _wlmaker_task_list_margin;
+    if (0 > x || 0 > y) return true;
+    int col = x / _wlmaker_task_list_tile_w;
+    if (col >= _wlmaker_task_list_cols) return true;
+    int index = (y / _wlmaker_task_list_tile_h) * _wlmaker_task_list_cols + col;
+
+    wlmtk_window_t *windows[_wlmaker_task_list_max_tiles];
+    int active;
+    int n = _wlmaker_task_list_windows(
+        workspace_ptr, windows, _wlmaker_task_list_max_tiles, &active);
+    if (index >= n) return true;
+
+    task_list_ptr->clicked_ptr = windows[index];
+    if (NULL != task_list_ptr->idle_switch_ptr) return true;
+    task_list_ptr->idle_switch_ptr = wl_event_loop_add_idle(
+        wl_display_get_event_loop(task_list_ptr->server_ptr->wl_display_ptr),
+        _wlmaker_task_list_handle_idle_switch,
+        task_list_ptr);
+    if (NULL == task_list_ptr->idle_switch_ptr) {
+        bs_log(BS_ERROR, "Failed wl_event_loop_add_idle()");
+    }
+    return true;
+}
+
+/* ------------------------------------------------------------------------- */
+/** Thumbnails don't take the pointer: Clicks go to the buffer below. */
+bool _wlmaker_task_list_thumb_pointer_accepts_motion(
+    __UNUSED__ wlmtk_element_t *element_ptr,
+    __UNUSED__ wlmtk_pointer_motion_event_t *motion_event_ptr)
+{
+    return false;
+}
+
+/* ------------------------------------------------------------------------- */
+/**
+ * Idle callback: Activates the clicked window, then closes the list as a
+ * release of Alt does (which raises the activated window).
+ */
+void _wlmaker_task_list_handle_idle_switch(void *data_ptr)
+{
+    wlmaker_task_list_t *task_list_ptr = data_ptr;
+    wlmaker_server_t *server_ptr = task_list_ptr->server_ptr;
+    task_list_ptr->idle_switch_ptr = NULL;
+    wlmtk_window_t *window_ptr = task_list_ptr->clicked_ptr;
+    task_list_ptr->clicked_ptr = NULL;
+
+    if (NULL != window_ptr) {
+        wlmtk_workspace_t *workspace_ptr =
+            wlmtk_window_get_workspace(window_ptr);
+        if (NULL != workspace_ptr) {
+            wlmtk_workspace_activate_window(workspace_ptr, window_ptr);
+        }
+    }
+    wl_signal_emit(
+        &wlmim_events(server_ptr->input_manager_ptr)->deactivate_task_list,
+        NULL);
 }
 
 /* == End of task_list.c =================================================== */
