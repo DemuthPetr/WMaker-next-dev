@@ -1,4 +1,4 @@
-// The system tray pane: Tray icons as Window Maker tiles, in the wlmaker
+// The system tray pane: Tray icons as Window Maker tiles, in WMaker-Next
 // theme's tile style. Placed along a screen edge like the dock, clip and
 // mini-windows: State.plist's "Tray" dict (Edge, Anchor, TileSize, ...),
 // set in wmaker-next-settings -> Placement.
@@ -25,11 +25,11 @@ struct TrayConfig {
     bool sortByName = false;     // Else in the order the apps appeared.
     bool showPassive = false;    // Items in "Passive" (idle) state.
     bool below = false;          // "Layer = Bottom": Below the windows, not above.
-    // Distance from the edge: Clear of wlmaker's panes (mini-windows, dock,
+    // Distance from the edge: Clear of WMaker-Next's panes (mini-windows, dock,
     // clip) placed at the same edge and corner, which the tray would cover.
     int edgeMargin = 0;
 
-    // Tile look, from the wlmaker theme.
+    // Tile look, from the WMaker-Next theme.
     QString fillType = "DGRADIENT";
     QColor fillFrom = QColor(0xa6, 0xa6, 0xb6), fillTo = QColor(0x51, 0x55, 0x61);
     int bezel = 2;

@@ -5,14 +5,14 @@ Dock launchers; the panes (dock, clip, mini-windows, system tray): placement, ic
 lines, order and sorting; window effects, themes, the Alt+Tab switcher, autostart apps and the
 generated root menu. Themes: installed ones, classic Window Maker imports, and a browser for
 Window Maker themes on opendesktop.org (download, preview, apply). Saving applies the changes
-to the running wlmaker (SIGHUP).
+to the running WMaker-Next (SIGHUP).
 
 GUI (PyQt6) by default. Headless helpers:
   wmaker-next-settings --import-plasma-dock   replace the dock launchers with Plasma's panel launchers
   wmaker-next-settings --generate-menu        write RootMenu.plist with an Applications menu by category
   wmaker-next-settings --theme NAME|FILE      use a theme ("Default" for the built-in one) and apply it
   wmaker-next-settings --import-theme FILE    convert a Window Maker theme (.style, .themed, tarball)
-  wmaker-next-settings --apply                make the running wlmaker re-read its configuration
+  wmaker-next-settings --apply                make the running WMaker-Next re-read its configuration
   wmaker-next-settings --autostart            start the autostart apps, in the order set here
 """
 import os
@@ -30,27 +30,27 @@ import subprocess
 import sys
 
 HOME = os.path.expanduser("~")
-CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wlmaker")
+CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wmaker-next")
 DATA_HOME = os.environ.get("XDG_DATA_HOME", HOME + "/.local/share")
-ICON_DIR = os.path.join(DATA_HOME, "wlmaker", "icons")
+ICON_DIR = os.path.join(DATA_HOME, "wmaker-next", "icons")
 STATE_FILE = os.path.join(CONFIG_DIR, "State.plist")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "Config.plist")
 PANEL_INI = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wmaker-next", "panel.ini")
 ROOT_MENU_FILE = os.path.join(CONFIG_DIR, "RootMenu.plist")
-THEMES_DIR = os.path.join(DATA_HOME, "wlmaker", "Themes")   # Imported themes go here, too.
+THEMES_DIR = os.path.join(DATA_HOME, "wmaker-next", "Themes")   # Imported themes go here, too.
 SETTINGS_BIN = os.path.join(HOME, ".local", "bin", "wmaker-next-settings")
 AUTOSTART_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "autostart")
 AUTOSTART_ORDER = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wmaker-next",
                                "autostart.order")
-DESKTOP_ENV = "wlmaker"   # As wlmaker-autostart tells dex: --environment wlmaker.
+DESKTOP_ENV = "wmaker-next"   # As wmaker-next-autostart tells dex: --environment wmaker-next.
 PLASMA_APPLETS = os.path.join(HOME, ".config", "plasma-org.kde.plasma.desktop-appletsrc")
 DEFAULT_STATE = os.path.join(HOME, "Projekty", "wlmaker", "etc", "State.plist")
 # The Panel section (top bar, notifications) is hidden for now; panel.ini still applies.
 SHOW_PANEL_SECTION = False
-ICON_PX = 112   # wlmaker scales to the tile's 56 px content; 2x stays sharp on scaled outputs.
+ICON_PX = 112   # WMaker-Next scales to the tile's 56 px content; 2x stays sharp on scaled outputs.
 
 
-# == GNUstep-style text plist (the subset wlmaker's libbase reads) ==========
+# == GNUstep-style text plist (the subset WMaker-Next's libbase reads) ==========
 
 class PlistError(Exception):
     pass
@@ -207,7 +207,7 @@ def shown(entry):
     if entry.get("Type") != "Application" or entry.get("NoDisplay") == "true" or entry.get("Hidden") == "true":
         return False
     only = [x for x in entry.get("OnlyShowIn", "").split(";") if x]
-    return not only or "wlmaker" in only
+    return not only or "wmaker-next" in only or "wlmaker" in only
 
 
 def all_apps():
@@ -267,7 +267,7 @@ def use_desktop_icon_theme():
 
 
 def render_icon(entry, size=ICON_PX):
-    """Renders the entry's icon into wlmaker's icon dir, returns the file name relative to it."""
+    """Renders the entry's icon into WMaker-Next's icon dir, returns the file name relative to it."""
     from PyQt6.QtCore import QSize
     from PyQt6.QtGui import QIcon
 
@@ -371,7 +371,7 @@ def pane_options():
 
 
 def save_pane_options(options):
-    """options: as pane_options(). wlmaker and the tray (panel) apply them live."""
+    """options: as pane_options(). WMaker-Next and the tray (panel) apply them live."""
     state = load_state()
     for key, o in options.items():
         d = state.setdefault(key, {})
@@ -526,7 +526,7 @@ def launcher_dialog(parent, launcher, title="Dock icon settings"):
         launcher.pop("Lock", None)
     v = icon_name["value"].strip()
     if v and v != launcher.get("Icon"):
-        # wlmaker reads icons from its icon dir: Render the chosen one there.
+        # WMaker-Next reads icons from its icon dir: Render the chosen one there.
         launcher["Icon"] = render_icon({"Icon": v, "_id": os.path.splitext(os.path.basename(v))[0] or "icon"})
     return launcher
 
@@ -831,7 +831,7 @@ def save_effects(effects):
     else:
         i = text.index("{")
         text = text[:i + 1] + "\n    // Look & feel, see wmaker-next-settings.\n    " + block + text[i + 1:]
-    plist_loads(text)  # Refuse to write something wlmaker can't read.
+    plist_loads(text)  # Refuse to write something WMaker-Next can't read.
     write_atomic(CONFIG_FILE, text)
     return True
 
@@ -839,7 +839,7 @@ def save_effects(effects):
 # == Themes =================================================================
 
 def theme_dirs():
-    return [THEMES_DIR] + [os.path.join(d, "wlmaker", "Themes") for d in
+    return [THEMES_DIR] + [os.path.join(d, "wmaker-next", "Themes") for d in
                            os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if d]
 
 
@@ -882,12 +882,12 @@ def save_theme(path):
     if path:
         i = text.index("{")
         text = text[:i + 1] + '\n    ThemeFile = %s;' % _plist_str(path) + text[i + 1:]
-    plist_loads(text)  # Refuse to write something wlmaker can't read.
+    plist_loads(text)  # Refuse to write something WMaker-Next can't read.
     write_atomic(CONFIG_FILE, text)
 
 
 def _wlmaker_pids():
-    """This session's wlmaker: The one holding our WAYLAND_DISPLAY's lock file. All of the
+    """This session's WMaker-Next: The one holding our WAYLAND_DISPLAY's lock file. All of the
     user's, when not run inside a Wayland session (eg. from a console)."""
     display = os.environ.get("WAYLAND_DISPLAY")
     runtime = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
@@ -912,7 +912,7 @@ def _all_wlmaker_pids():
             continue
         try:
             with open("/proc/%s/comm" % pid) as f:
-                if f.read().strip() != "wlmaker":
+                if f.read().strip() not in ("wmaker-next", "wlmaker"):  # wlmaker: before the rename
                     continue
             if os.stat("/proc/" + pid).st_uid == uid:
                 out.append(int(pid))
@@ -922,7 +922,7 @@ def _all_wlmaker_pids():
 
 
 def _handles_sighup(pid, sig=signal.SIGHUP):
-    """A wlmaker that handles the signal has it blocked (signalfd); older ones would die from it."""
+    """A WMaker-Next that handles the signal has it blocked (signalfd); older ones would die from it."""
     try:
         with open("/proc/%d/status" % pid) as f:
             for line in f:
@@ -933,7 +933,7 @@ def _handles_sighup(pid, sig=signal.SIGHUP):
     return False
 
 
-# -- Session (Config.plist Session, wlmaker's Session.plist) --------------------
+# -- Session (Config.plist Session, WMaker-Next's Session.plist) --------------------
 
 SESSION_FILE = os.path.join(CONFIG_DIR, "Session.plist")
 
@@ -953,7 +953,7 @@ def session_windows():
 
 
 def save_session_now():
-    """Has the running wlmaker save its session (SIGUSR1). Returns how many did."""
+    """Has the running WMaker-Next save its session (SIGUSR1). Returns how many did."""
     n = 0
     for pid in _wlmaker_pids():
         if _handles_sighup(pid, signal.SIGUSR1):
@@ -963,7 +963,7 @@ def save_session_now():
 
 
 def restore_session(started_paths=()):
-    """Launches the applications of the saved session, once each; wlmaker puts their
+    """Launches the applications of the saved session, once each; WMaker-Next puts their
     windows back. Skips apps already started (autostart, dock auto-launch) and this tool."""
     if not session_save_on_exit():
         return 0
@@ -999,7 +999,7 @@ def restore_session(started_paths=()):
 
 
 def apply_live():
-    """Makes running wlmakers re-read configuration and state. Returns (applied, too_old)."""
+    """Makes running WMaker-Next instances re-read configuration and state. Returns (applied, too_old)."""
     applied = too_old = 0
     for pid in _wlmaker_pids():
         if _handles_sighup(pid):
@@ -1013,16 +1013,16 @@ def apply_live():
 def apply_message():
     applied, too_old = apply_live()
     if too_old and not applied:
-        return "Saved. The running wlmaker predates live reload: log out and in once to apply."
+        return "Saved. The running WMaker-Next predates live reload: log out and in once to apply."
     if not applied:
-        return "Saved. (wlmaker isn't running; applies at the next login.)"
+        return "Saved. (WMaker-Next isn't running; applies at the next login.)"
     return "Saved and applied."
 
 
 # -- Window Maker themes ------------------------------------------------------
 # A WM theme is a "style" plist (in Foo.themed/, or Foo.style), using textures
 # like (solid, black), (hgradient, c1, c2), (tpixmap, file, color). Converted to
-# a wlmaker theme: Based on the Default theme, with WM's colors and fonts.
+# a WMaker-Next theme: Based on the Default theme, with WM's colors and fonts.
 
 def _wm_color(v):
     from PyQt6.QtGui import QColor
@@ -1119,7 +1119,7 @@ def _default_theme():
 
 
 def convert_wm_style(style, name):
-    """wlmaker theme (dict) from a Window Maker style (dict)."""
+    """WMaker-Next theme (dict) from a Window Maker style (dict)."""
     t = _default_theme()
     t["Name"] = name
     win, tb = t["Window"], t["Window"]["TitleBar"]
@@ -1303,7 +1303,7 @@ def save_config_entry(key, value):
         else:
             i = text.index("{")
             text = text[:i + 1] + "\n    " + block + text[i + 1:]
-    parsed = plist_loads(text)  # Refuse to write something wlmaker can't read.
+    parsed = plist_loads(text)  # Refuse to write something WMaker-Next can't read.
     if value is not None and str(parsed.get(key)) != str(_plist_normal(value)):
         raise RuntimeError("Could not write %s into %s." % (key, CONFIG_FILE))
     write_atomic(CONFIG_FILE, text)
@@ -1364,7 +1364,7 @@ def plist_num(v, default, kind=float):
         return default
 
 
-# -- wlmaker actions, for key bindings and hot corners ----------------------
+# -- WMaker-Next actions, for key bindings and hot corners ----------------------
 # (name, label, group). Arg-taking ones: ShellExecute, Execute (a command),
 # ThemeLoadFromFile (a theme file).
 ACTIONS = [
@@ -1415,7 +1415,7 @@ ACTIONS = [
     ("LockScreen", "Lock the screen", "Session"),
     ("InhibitLockBegin", "Keep the screen from locking", "Session"),
     ("InhibitLockEnd", "Allow the screen to lock again", "Session"),
-    ("Quit", "Log out (quit wlmaker)", "Session"),
+    ("Quit", "Log out (quit WMaker-Next)", "Session"),
     ("SessionSave", "Save the session (open applications)", "Session"),
     ("SessionClear", "Forget the saved session", "Session"),
     ("OutputMagnify", "Magnify (larger scale)", "Displays"),
@@ -1465,7 +1465,7 @@ def xkb_catalog():
 
 
 class UsKeymap:
-    """Names keys as wlmaker matches them: By the US layout's keysym (libxkbcommon)."""
+    """Names keys as WMaker-Next matches them: By the US layout's keysym (libxkbcommon)."""
 
     def __init__(self):
         import ctypes
@@ -1527,14 +1527,14 @@ def workspaces():
     return [w for w in ws if isinstance(w, dict) and w.get("Name")] or [{"Name": "Main"}]
 
 
-WALLPAPER_DIR = os.path.join(DATA_HOME, "wlmaker", "wallpapers")
+WALLPAPER_DIR = os.path.join(DATA_HOME, "wmaker-next", "wallpapers")
 WALLPAPER_MODES = (("Fill", "Fill (crop to cover)"), ("Scale", "Scale (fit inside)"),
                    ("Stretch", "Stretch"), ("Center", "Center"), ("Tile", "Tile"))
-WALLPAPER_MAX = 7680   # Longer sides get scaled down: wlmaker keeps the image in memory.
+WALLPAPER_MAX = 7680   # Longer sides get scaled down: WMaker-Next keeps the image in memory.
 
 
 def wallpaper_png(path):
-    """A PNG wlmaker can load for the image at path: the file itself if it is a PNG of
+    """A PNG WMaker-Next can load for the image at path: the file itself if it is a PNG of
     sensible size, else a converted copy in WALLPAPER_DIR. None if unreadable."""
     from PyQt6.QtCore import Qt
     from PyQt6.QtGui import QImageReader
@@ -3297,7 +3297,7 @@ def run_gui():
 
     def sess_save_now():
         if not save_session_now():
-            QMessageBox.information(win, "Session", "The running wlmaker can't save a session "
+            QMessageBox.information(win, "Session", "The running WMaker-Next can't save a session "
                                     "(it predates session saving): log out and in once.")
             return
         QTimer.singleShot(500, sess_refresh)
@@ -3683,7 +3683,7 @@ def run_gui():
     us_keys = UsKeymap()
 
     class KeyCapture(QPushButton):
-        """Click, then press the key combination: Shows it as wlmaker writes it."""
+        """Click, then press the key combination: Shows it as WMaker-Next writes it."""
 
         def __init__(self, combo=""):
             super().__init__(combo or "Click to set keys")
@@ -4038,7 +4038,7 @@ def run_gui():
     wsl = QVBoxLayout(ws_page)
     wsl.addWidget(caption("Workspaces, in order. Double-click a name to rename it. Removing "
                           "happens from the end, and skips a workspace that is shown or holds "
-                          "windows (wlmaker keeps it until it is empty)."))
+                          "windows (WMaker-Next keeps it until it is empty)."))
     ws_list = QListWidget()
     ws_list.setIconSize(QSize(64, 40))
     ws_role = Qt.ItemDataRole.UserRole
@@ -4321,7 +4321,7 @@ def run_gui():
         if "Primary" in e:
             d["primary"] = plist_bool(e.get("Primary"), False)
     if disp and not any(d["primary"] for d in disp):
-        # As wlmaker: The first in the layout holds dock & clip.
+        # As WMaker-Next: The first in the layout holds dock & clip.
         min(disp, key=lambda d: (not d["enabled"], d["y"], d["x"]))["primary"] = True
 
     class DisplayCanvas(QWidget):
@@ -4574,7 +4574,7 @@ def run_gui():
     if not disp:
         sel_box.setEnabled(False)
         canvas.hide()
-        dsl.insertWidget(1, QLabel("No displays found (is wlmaker running?)."))
+        dsl.insertWidget(1, QLabel("No displays found (is WMaker-Next running?)."))
 
     filling = [False]
 
@@ -4918,15 +4918,15 @@ def run_gui():
 def main():
     args = sys.argv[1:]
     if args == ["--input-trace"]:
-        # Toggles wlmaker's input trace (SIGUSR2): Each mouse/touchpad button
-        # event is logged to the session log. Only a wlmaker that handles it.
+        # Toggles WMaker-Next's input trace (SIGUSR2): Each mouse/touchpad button
+        # event is logged to the session log. Only a WMaker-Next that handles it.
         n = 0
         for pid in _wlmaker_pids():
             if _handles_sighup(pid, signal.SIGUSR2):
                 os.kill(pid, signal.SIGUSR2)
                 n += 1
         if not n:
-            print("The running wlmaker has no input trace yet: log out and in once.",
+            print("The running WMaker-Next has no input trace yet: log out and in once.",
                   file=sys.stderr)
             return 1
         print("Input trace toggled. Log: ~/.local/share/plasmalogin/wayland-session.log")
@@ -4941,7 +4941,7 @@ def main():
     gui_cli = ("--launcher", "--dock-add", "--rename-workspace", "--add-workspace",
                "--remove-last-workspace")
     if any(a in args for a in gui_cli):
-        # From wlmaker's menus: The dock's 'Settings...', the window menu's 'Add to
+        # From WMaker-Next's menus: The dock's 'Settings...', the window menu's 'Add to
         # dock', the clip's workspace items. Small dialogs, then apply.
         from PyQt6.QtWidgets import QApplication, QInputDialog, QMessageBox
         app = QApplication(["wmaker-next-settings"])
@@ -5035,7 +5035,7 @@ def main():
         return 0
     if "--import-plasma-dock" in args or "--generate-menu" in args:
         from PyQt6.QtWidgets import QApplication
-        _app = QApplication(["wlmaker-settings", "-platform", "offscreen"])  # icon theme lookup needs a QGuiApplication
+        _app = QApplication(["wmaker-next-settings", "-platform", "offscreen"])  # icon theme lookup needs a QGuiApplication
         use_desktop_icon_theme()
         apps = all_apps()
         if "--import-plasma-dock" in args:

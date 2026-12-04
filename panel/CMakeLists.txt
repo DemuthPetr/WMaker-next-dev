@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(wmaker-next-panel LANGUAGES C CXX)
 
-# WMaker-Next panel: clock bar, desktop notifications and system tray for the wlmaker
+# WMaker-Next panel: clock bar, desktop notifications and system tray for WMaker-Next
 # session. Uses wlr-layer-shell (LayerShellQt), so it docks to a screen edge
 # and its popups never take keyboard focus.
 

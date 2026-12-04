@@ -35,14 +35,14 @@ QStringList dataDirs()
     return dirs;
 }
 
-// The theme wlmaker uses: Config.plist's ThemeFile, else Themes/Default.plist.
+// The theme WMaker-Next uses: Config.plist's ThemeFile, else Themes/Default.plist.
 QString themeFile()
 {
     const QString configured =
-        plist::value(plist::load(configHome() + "/wlmaker/Config.plist"), "ThemeFile").toString();
+        plist::value(plist::load(configHome() + "/wmaker-next/Config.plist"), "ThemeFile").toString();
     if (!configured.isEmpty() && QFileInfo::exists(configured)) return configured;
     for (const QString &d : dataDirs()) {
-        const QString f = d + "/wlmaker/Themes/Default.plist";
+        const QString f = d + "/wmaker-next/Themes/Default.plist";
         if (QFileInfo::exists(f)) return f;
     }
     return {};
@@ -61,7 +61,7 @@ bool isTrue(const QVariant &v, bool fallback)
 TrayConfig TrayConfig::load()
 {
     TrayConfig c;
-    const QVariant tray = plist::value(plist::load(configHome() + "/wlmaker/State.plist"), "Tray");
+    const QVariant tray = plist::value(plist::load(configHome() + "/wmaker-next/State.plist"), "Tray");
     const QString edge = plist::value(tray, "Edge").toString().toUpper();
     if (QStringList{"TOP", "BOTTOM", "LEFT", "RIGHT"}.contains(edge)) c.edge = edge;
     const bool horizontal = c.edge == "TOP" || c.edge == "BOTTOM";
@@ -82,9 +82,9 @@ TrayConfig TrayConfig::load()
     const QVariant theme = plist::load(themeFile());
     const QVariant tile = plist::value(theme, "Tile");
 
-    // wlmaker's panes at the same edge and corner: Stay clear of them, one
+    // WMaker-Next's panes at the same edge and corner: Stay clear of them, one
     // row (or column) of their tiles further from the edge per line.
-    const QVariant state = plist::load(configHome() + "/wlmaker/State.plist");
+    const QVariant state = plist::load(configHome() + "/wmaker-next/State.plist");
     int themeTile = plist::value(tile, "Size").toInt();
     if (themeTile < 16 || themeTile > 256) themeTile = 64;
     for (const char *pane : {"IconArea", "Dock", "Clip"}) {
@@ -116,7 +116,7 @@ TrayConfig TrayConfig::load()
 
 QStringList TrayConfig::watchedDirs()
 {
-    QStringList dirs{configHome() + "/wlmaker"};
+    QStringList dirs{configHome() + "/wmaker-next"};
     const QString theme = themeFile();
     if (!theme.isEmpty()) dirs << QFileInfo(theme).absolutePath();
     return dirs;
@@ -154,7 +154,7 @@ TrayWindow::TrayWindow(const TrayConfig &config, SniHost *host)
                        : LayerShellQt::Window::Anchors(anchorOf(config.edge) | anchorOf(config.anchor)));
     // Like the dock: on top, not reserving space; kept clear of the bar.
     ls->setExclusiveZone(0);
-    // Clear of wlmaker's panes at the same edge & corner (see TrayConfig).
+    // Clear of WMaker-Next's panes at the same edge & corner (see TrayConfig).
     QMargins margins;
     if (config.edge == "TOP") margins.setTop(config.edgeMargin);
     else if (config.edge == "BOTTOM") margins.setBottom(config.edgeMargin);
@@ -291,7 +291,7 @@ void TrayWindow::paintEvent(QPaintEvent *)
     const int n = m_shown.size();
     for (int i = 0; i < n; ++i) {
         const QRect r = tileRect(i, n);
-        // Tile background, as wlmaker draws its tiles.
+        // Tile background, as WMaker-Next draws its tiles.
         QLinearGradient g;
         if (m_config.fillType == "HGRADIENT") {
             g = QLinearGradient(r.topLeft(), r.topRight());

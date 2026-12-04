@@ -1,7 +1,0 @@
-[Desktop Entry]
-Name=Wayland Maker
-Comment=Window Maker-style Wayland compositor (wlmaker)
-Exec=/home/petr/.local/bin/wlmaker-session
-Type=Application
-DesktopNames=wlmaker
-Icon=wlmaker

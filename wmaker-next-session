@@ -1,17 +1,17 @@
 #!/bin/sh
-# Login-manager entry point for Wayland Maker (wlmaker).
-# Our tools (wlmaker, panel, settings) live in ~/.local/bin; the login
+# Login-manager entry point for WMaker-Next.
+# Our tools (wmaker-next, panel, settings) live in ~/.local/bin; the login
 # manager's PATH doesn't include it.
 export PATH="$HOME/.local/bin:$PATH"
 export XDG_SESSION_TYPE=wayland
-export XDG_CURRENT_DESKTOP=wlmaker
-export XDG_SESSION_DESKTOP=wlmaker
+export XDG_CURRENT_DESKTOP=wmaker-next
+export XDG_SESSION_DESKTOP=wmaker-next
 export MOZ_ENABLE_WAYLAND=1
 export QT_QPA_PLATFORM="wayland;xcb"
 export SDL_VIDEODRIVER=wayland
 export _JAVA_AWT_WM_NONREPARENTING=1
 
 if command -v dbus-run-session >/dev/null 2>&1 && [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
-    exec dbus-run-session "$HOME/.local/bin/wlmaker" --start_xwayland "$@"
+    exec dbus-run-session "$HOME/.local/bin/wmaker-next" --start_xwayland "$@"
 fi
-exec "$HOME/.local/bin/wlmaker" --start_xwayland "$@"
+exec "$HOME/.local/bin/wmaker-next" --start_xwayland "$@"

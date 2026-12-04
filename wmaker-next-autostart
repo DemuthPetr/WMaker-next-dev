@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs once wlmaker is up (Config.plist Autostart).
+# Runs once wmaker-next is up (Config.plist Autostart).
 
 # D-Bus- and systemd-activated apps (portals, apps started by other apps) need this session's display.
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP
@@ -29,4 +29,4 @@ SETTINGS="$HOME/.local/bin/wmaker-next-settings"
 [ -x "$SETTINGS" ] || SETTINGS=$(command -v wmaker-next-settings)
 [ -n "$SETTINGS" ] && exec "$SETTINGS" --autostart
 command -v dex >/dev/null 2>&1 || exit 0
-exec dex --autostart --environment wlmaker
+exec dex --autostart --environment wmaker-next
