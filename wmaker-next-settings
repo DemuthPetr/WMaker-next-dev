@@ -366,6 +366,8 @@ def pane_options():
         if key == "Tray":
             o["Enabled"] = _bool(d.get("Enabled"), True)
             o["ShowPassive"] = _bool(d.get("ShowPassive"), False)
+        if key == "IconArea":
+            o["Thumbnails"] = _bool(d.get("Thumbnails"), False)
         out[key] = o
     return out
 
@@ -2069,6 +2071,12 @@ def run_gui():
             w["ShowPassive"] = QCheckBox("Also idle icons (nothing to report)")
             w["ShowPassive"].setChecked(o["ShowPassive"])
             bf_.addRow("", w["ShowPassive"])
+        if key == "IconArea":
+            w["Thumbnails"] = QCheckBox("Show a picture of the window")
+            w["Thumbnails"].setToolTip("Instead of the application's icon, the mini-window shows "
+                                       "the window as it was, with the icon in a corner.")
+            w["Thumbnails"].setChecked(o["Thumbnails"])
+            bf_.addRow("", w["Thumbnails"])
         w.update({"Edge": edge_cb, "Anchor": dir_cb, "TileSize": size, "Lines": lines_sb,
                   "Order": order_cb, "Sort": sort_cb, "Layer": layer_cb})
         pane_widgets[key] = w
@@ -2082,7 +2090,7 @@ def run_gui():
                  "Order": w["Order"].currentText(),
                  "Sort": w["Sort"].currentData() if PANE_SORTS[key] else None,
                  "Layer": w["Layer"].currentData()}
-            for extra in ("Enabled", "ShowPassive"):
+            for extra in ("Enabled", "ShowPassive", "Thumbnails"):
                 if extra in w:
                     o[extra] = w[extra].isChecked()
             opts[key] = o
