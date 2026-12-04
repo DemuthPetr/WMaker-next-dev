@@ -1,5 +1,31 @@
 # Build WMaker-Next
 
+## Arch Linux: build a package
+
+`packaging/arch/PKGBUILD` builds one package, `wmaker-next-git`, with the
+compositor, its apps, and the login session, settings tool and panel from
+[`session/`](../session/). It builds the commit that is checked out;
+uncommitted changes are left out.
+
+```bash
+git clone https://github.com/DemuthPetr/WMaker-next.git
+cd WMaker-next/packaging/arch
+makepkg -si
+```
+
+`makepkg` runs the unit tests before packaging. To check that the
+dependencies are complete, build in a clean chroot instead (from the
+`devtools` package), then install the result with `pacman -U`:
+
+```bash
+extra-x86_64-build
+```
+
+Then pick "WMaker-Next" on the login screen. A copy installed to
+`~/.local/bin` (see below) takes precedence over the package.
+
+## Other distributions
+
 WMaker-Next is developed and tested primarily on Debian, hence we're using
 package names and versions as found on that distribution. The code is aimed to
 compile well on **Debian Trixie** using pre-compiled libraries; with detailed
@@ -29,13 +55,14 @@ apt-get install -y \
   git \
   libcairo2-dev \
   libncurses-dev \
+  librsvg2-dev \
   libwlroots-0.18-dev \
   pkg-config \
   plantuml \
   xwayland
 ```
 
-See the [github build workflow](../.github/workflows/build-for-linux.yml)
+See the [github build workflow](../.github/workflows/build-for-debian-trixie.yml)
 as reference.
 
 ### Get WMaker-Next

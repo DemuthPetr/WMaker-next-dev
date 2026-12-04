@@ -84,6 +84,8 @@ struct _wlmaker_overview_t {
     bool                      pressed;
     /** Where the pointer was last, in panel coordinates. NAN: not yet. */
     double                    pointer_x, pointer_y;
+    /** Whether the pointer is over the highlighted window's close button. */
+    bool                      close_hover;
 
     /** The search text, typed while open. Filters by title and app ID. */
     char                      search[128];
@@ -118,6 +120,10 @@ static void _wlmaker_overview_set_search(
 static void _wlmaker_overview_set_highlight(
     wlmaker_overview_t *overview_ptr,
     int highlight);
+static bool _wlmaker_overview_close_at(
+    wlmaker_overview_t *overview_ptr,
+    double x,
+    double y);
 static int _wlmaker_overview_window_at(
     wlmaker_overview_t *overview_ptr,
     double x,
@@ -179,6 +185,8 @@ static const int _wlmaker_overview_search_y = 24;
 static const int _wlmaker_overview_search_width = 480;
 /** Height of the search bar. */
 static const int _wlmaker_overview_search_height = 40;
+/** Radius of the close button, at the highlighted thumbnail's top right. */
+static const int _wlmaker_overview_close_radius = 13;
 
 /* == Exported methods ===================================================== */
 
@@ -316,6 +324,7 @@ void _wlmaker_overview_open(wlmaker_overview_t *overview_ptr)
     // The first window is selected: Return brings it up, as with Alt+Tab.
     overview_ptr->highlight = 0;
     overview_ptr->pressed = false;
+    overview_ptr->close_hover = false;
     overview_ptr->search[0] = '\0';
     overview_ptr->pointer_x = NAN;
     overview_ptr->pointer_y = NAN;
@@ -539,6 +548,9 @@ void _wlmaker_overview_build(wlmaker_overview_t *overview_ptr)
                                    overview_ptr->boxes[i].y);
         if (NULL != tb_ptr) wlr_buffer_drop(tb_ptr);
     }
+    // The thumbnails moved: Is the pointer still on the close button?
+    overview_ptr->close_hover = _wlmaker_overview_close_at(
+        overview_ptr, overview_ptr->pointer_x, overview_ptr->pointer_y);
     _wlmaker_overview_draw_overlay(overview_ptr);
 }
 
@@ -653,6 +665,31 @@ void _wlmaker_overview_draw_overlay(wlmaker_overview_t *overview_ptr)
         cairo_set_source_rgba(cairo_ptr, 1, 1, 1, hl ? 1.0 : 0.8);
         cairo_move_to(cairo_ptr, tx, ty);
         cairo_show_text(cairo_ptr, title);
+
+        if (hl) {
+            // Close button: An x in a circle, at the top right corner.
+            double r = _wlmaker_overview_close_radius;
+            double cx = b_ptr->x + b_ptr->width, cy = b_ptr->y;
+            cairo_new_path(cairo_ptr);  // Not joined to the title's end.
+            cairo_arc(cairo_ptr, cx, cy, r, 0, 2 * M_PI);
+            if (overview_ptr->close_hover) {
+                cairo_set_source_rgba(cairo_ptr, 0.80, 0.16, 0.16, 1.0);
+            } else {
+                cairo_set_source_rgba(cairo_ptr, 0.15, 0.15, 0.15, 0.95);
+            }
+            cairo_fill_preserve(cairo_ptr);
+            cairo_set_source_rgba(cairo_ptr, 1, 1, 1, 0.9);
+            cairo_set_line_width(cairo_ptr, 2);
+            cairo_stroke(cairo_ptr);
+            double d = r * 0.38;
+            cairo_set_line_width(cairo_ptr, 2.5);
+            cairo_set_line_cap(cairo_ptr, CAIRO_LINE_CAP_ROUND);
+            cairo_move_to(cairo_ptr, cx - d, cy - d);
+            cairo_line_to(cairo_ptr, cx + d, cy + d);
+            cairo_move_to(cairo_ptr, cx + d, cy - d);
+            cairo_line_to(cairo_ptr, cx - d, cy + d);
+            cairo_stroke(cairo_ptr);
+        }
     }
     cairo_destroy(cairo_ptr);
     wlmtk_buffer_set(&overview_ptr->overlay, buffer_ptr);
@@ -680,6 +717,9 @@ void _wlmaker_overview_set_highlight(
 {
     if (highlight == overview_ptr->highlight) return;
     overview_ptr->highlight = highlight;
+    // The close button moved along: Is the pointer still on it?
+    overview_ptr->close_hover = _wlmaker_overview_close_at(
+        overview_ptr, overview_ptr->pointer_x, overview_ptr->pointer_y);
     _wlmaker_overview_draw_overlay(overview_ptr);
 }
 
@@ -700,6 +740,21 @@ uint32_t _wlmaker_overview_request_size(
     }
     wlmtk_panel_commit(panel_ptr, 0, &_wlmaker_overview_positioning);
     return 0;
+}
+
+/* ------------------------------------------------------------------------- */
+/** Whether (x, y), panel coordinates, is on the highlighted window's close button. */
+bool _wlmaker_overview_close_at(
+    wlmaker_overview_t *overview_ptr,
+    double x,
+    double y)
+{
+    int i = overview_ptr->highlight;
+    if (0 > i || i >= overview_ptr->num_windows) return false;
+    struct wlr_box *b_ptr = &overview_ptr->boxes[i];
+    double dx = x - (b_ptr->x + b_ptr->width), dy = y - b_ptr->y;
+    double r = _wlmaker_overview_close_radius + 2;
+    return dx * dx + dy * dy <= r * r;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -740,16 +795,29 @@ bool _wlmaker_overview_overlay_pointer_accepts_motion(
     overview_ptr->pointer_x = motion_event_ptr->x;
     overview_ptr->pointer_y = motion_event_ptr->y;
 
-    int highlight = _wlmaker_overview_window_at(
+    // The close button pokes out of the thumbnail: It keeps its window.
+    if (!_wlmaker_overview_close_at(
+            overview_ptr, motion_event_ptr->x, motion_event_ptr->y)) {
+        int highlight = _wlmaker_overview_window_at(
+            overview_ptr, motion_event_ptr->x, motion_event_ptr->y);
+        if (0 <= highlight) {
+            _wlmaker_overview_set_highlight(overview_ptr, highlight);
+        }
+    }
+    bool close_hover = _wlmaker_overview_close_at(
         overview_ptr, motion_event_ptr->x, motion_event_ptr->y);
-    if (0 <= highlight) _wlmaker_overview_set_highlight(overview_ptr, highlight);
+    if (close_hover != overview_ptr->close_hover) {
+        overview_ptr->close_hover = close_hover;
+        _wlmaker_overview_draw_overlay(overview_ptr);
+    }
     return true;
 }
 
 /* ------------------------------------------------------------------------- */
 /**
  * Left button: Released over a window (pressed in the overview), brings that
- * one to the front; elsewhere, closes. Other buttons close.
+ * one to the front; on its close button, closes that window and stays open;
+ * elsewhere, closes. Other buttons close.
  */
 bool _wlmaker_overview_overlay_pointer_button(
     wlmtk_element_t *element_ptr,
@@ -767,6 +835,16 @@ bool _wlmaker_overview_overlay_pointer_button(
     overview_ptr->pressed = false;
 
     wlmtk_window_t *window_ptr = NULL;
+    if (BTN_LEFT == button_event_ptr->button &&
+        _wlmaker_overview_close_at(
+            overview_ptr,
+            element_ptr->last_pointer_motion_event.x,
+            element_ptr->last_pointer_motion_event.y)) {
+        // Once it unmaps, the overview rebuilds without it.
+        wlmtk_window_request_close(
+            overview_ptr->windows[overview_ptr->highlight]);
+        return true;
+    }
     if (BTN_LEFT == button_event_ptr->button) {
         int i = _wlmaker_overview_window_at(
             overview_ptr,
