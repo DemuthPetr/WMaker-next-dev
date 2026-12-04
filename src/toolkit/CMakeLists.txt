@@ -117,6 +117,8 @@ target_link_libraries(
   toolkit
   PUBLIC libbase PkgConfig::CAIRO PkgConfig::WLROOTS
   PRIVATE PkgConfig::WAYLAND_SERVER libbase_plist
+  # effects.c: lround() and friends.
+  PUBLIC m
 )
 if(iwyu_path_and_options)
   set_target_properties(
