@@ -368,6 +368,7 @@ def pane_options():
             o["ShowPassive"] = _bool(d.get("ShowPassive"), False)
         if key == "IconArea":
             o["Thumbnails"] = _bool(d.get("Thumbnails"), False)
+            o["ShowAll"] = _bool(d.get("ShowAll"), False)
         out[key] = o
     return out
 
@@ -2096,6 +2097,11 @@ def run_gui():
                                        "the window as it was, with the icon in a corner.")
             w["Thumbnails"].setChecked(o["Thumbnails"])
             bf_.addRow("", w["Thumbnails"])
+            w["ShowAll"] = QCheckBox("Show all windows")
+            w["ShowAll"].setToolTip("Not only the minimized windows: all of the workspace's, as a "
+                                    "taskbar. A click brings a window up, or minimizes the active one.")
+            w["ShowAll"].setChecked(o["ShowAll"])
+            bf_.addRow("", w["ShowAll"])
         w.update({"Edge": edge_cb, "Anchor": dir_cb, "TileSize": size, "Lines": lines_sb,
                   "Order": order_cb, "Sort": sort_cb, "Layer": layer_cb})
         pane_widgets[key] = w
@@ -2109,7 +2115,7 @@ def run_gui():
                  "Order": w["Order"].currentText(),
                  "Sort": w["Sort"].currentData() if PANE_SORTS[key] else None,
                  "Layer": w["Layer"].currentData()}
-            for extra in ("Enabled", "ShowPassive", "Thumbnails"):
+            for extra in ("Enabled", "ShowPassive", "Thumbnails", "ShowAll"):
                 if extra in w:
                     o[extra] = w[extra].isChecked()
             opts[key] = o
