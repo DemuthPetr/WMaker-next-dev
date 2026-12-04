@@ -2072,7 +2072,7 @@ def run_gui():
             w["ShowPassive"].setChecked(o["ShowPassive"])
             bf_.addRow("", w["ShowPassive"])
         if key == "IconArea":
-            w["Thumbnails"] = QCheckBox("Show a picture of the window")
+            w["Thumbnails"] = QCheckBox("Show Thumbnails")
             w["Thumbnails"].setToolTip("Instead of the application's icon, the mini-window shows "
                                        "the window as it was, with the icon in a corner.")
             w["Thumbnails"].setChecked(o["Thumbnails"])
