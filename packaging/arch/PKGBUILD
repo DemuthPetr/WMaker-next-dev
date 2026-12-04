@@ -1,0 +1,124 @@
+# Maintainer: DemuthPetr <214657403+DemuthPetr@users.noreply.github.com>
+#
+# WMaker-Next from this repository: the compositor and its apps, plus the
+# login session, settings tool and panel in session/. Builds the commit that
+# is checked out (HEAD) of the repository this file is in; uncommitted
+# changes are not included.
+#
+#   cd packaging/arch && makepkg -si
+#
+# Or in a clean chroot (devtools): extra-x86_64-build
+
+pkgname=wmaker-next-git
+pkgver=0.8.1.r0.g0000000
+pkgrel=1
+pkgdesc='Window Maker-style Wayland compositor (wlmaker fork), with login session, settings and panel'
+arch=(x86_64)
+url='https://github.com/DemuthPetr/WMaker-next'
+license=(Apache-2.0)
+depends=(
+  cairo
+  glibc
+  libinput
+  libxkbcommon
+  libxdg-basedir
+  librsvg
+  pixman
+  wayland
+  wlroots0.20
+  xorg-xwayland
+  # session/: panel, settings tool, scripts
+  layer-shell-qt
+  python
+  python-pyqt6
+  qt6-base
+  qt6-wayland
+  sh
+)
+makedepends=(
+  cmake
+  git
+  wayland-protocols
+)
+checkdepends=(
+  desktop-file-utils
+)
+optdepends=(
+  'dex: start XDG autostart entries'
+  'foot: default terminal'
+  'fuzzel: application launcher (Alt+F2)'
+  'swaylock: screen locking'
+  'brightnessctl: brightness keys and menu entries'
+  'xdg-desktop-portal-wlr: screen capture and sharing'
+  'polkit-kde-agent: password prompts for apps that need root'
+)
+provides=(wmaker-next)
+conflicts=(wmaker-next wlmaker)
+_repo="$(git -C "${startdir:-.}" rev-parse --show-toplevel 2>/dev/null)"
+source=(
+  "wmaker-next::git+file://${_repo}"
+  'libbase::git+https://github.com/phkaeser/libbase.git'
+  'inih::git+https://github.com/benhoyt/inih.git'
+)
+b2sums=('SKIP' 'SKIP' 'SKIP')
+
+pkgver() {
+  cd wmaker-next
+  git describe --long --tags --abbrev=7 | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
+prepare() {
+  cd wmaker-next
+  # Only the submodules the build needs; wlroots & co come from Arch.
+  git submodule init submodules/libbase submodules/inih
+  git config submodule.submodules/libbase.url "$srcdir/libbase"
+  git config submodule.submodules/inih.url "$srcdir/inih"
+  git -c protocol.file.allow=always submodule update
+}
+
+build() {
+  cmake -S wmaker-next -B build \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_BUILD_TYPE=None \
+    -Dconfig_DEBUG=OFF \
+    -Dconfig_OPTIM=ON \
+    -Wno-dev
+  cmake --build build
+
+  cmake -S wmaker-next/session/panel -B build-panel \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_BUILD_TYPE=None \
+    -Wno-dev
+  cmake --build build-panel
+}
+
+check() {
+  ctest --test-dir build --output-on-failure
+  python -m py_compile wmaker-next/session/wmaker-next-settings
+  sh -n wmaker-next/session/wmaker-next-session
+  sh -n wmaker-next/session/wmaker-next-autostart
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  DESTDIR="$pkgdir" cmake --install build-panel
+
+  cd wmaker-next/session
+  install -Dm755 -t "$pkgdir/usr/bin" \
+    wmaker-next-session wmaker-next-autostart wmaker-next-settings
+  install -Dm644 -t "$pkgdir/usr/share/applications" wmaker-next-settings.desktop
+  install -Dm644 icons/wmaker-next-settings.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/wmaker-next-settings.svg"
+  for s in 48 64 128; do
+    install -Dm644 "icons/wmaker-next-settings-$s.png" \
+      "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps/wmaker-next-settings.png"
+  done
+  # The login entry starts the session script (environment, D-Bus, autostart)
+  # instead of the bare compositor.
+  sed 's|^Exec=.*|Exec=/usr/bin/wmaker-next-session|' wmaker-next.desktop \
+    > "$pkgdir/usr/share/wayland-sessions/wmaker-next.desktop"
+
+  install -Dm644 ../README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.session.md"
+  install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" ../etc/ExampleConfig.plist
+}

@@ -6,9 +6,8 @@ dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT
 
 # Panel (clock, taskbar) and the notification server. Started first: apps
 # block on notification calls while no server answers.
-PANEL="$HOME/.local/bin/wmaker-next-panel"
-[ -x "$PANEL" ] || PANEL=$(command -v wmaker-next-panel)
-[ -n "$PANEL" ] && "$PANEL" &
+# (wmaker-next-session put ~/.local/bin on PATH.)
+command -v wmaker-next-panel >/dev/null 2>&1 && wmaker-next-panel &
 
 # Polkit authentication agent: asks for the password when an app needs root
 # (GParted, partitions, printers, ...). Plasma's is autostarted in KDE only.
@@ -25,8 +24,6 @@ done
 # Starts XDG autostart entries (~/.config/autostart, /etc/xdg/autostart), in
 # the order (and with the waits) set in wmaker-next-settings -> Autostart.
 # Without it, plain dex (no particular order).
-SETTINGS="$HOME/.local/bin/wmaker-next-settings"
-[ -x "$SETTINGS" ] || SETTINGS=$(command -v wmaker-next-settings)
-[ -n "$SETTINGS" ] && exec "$SETTINGS" --autostart
+command -v wmaker-next-settings >/dev/null 2>&1 && exec wmaker-next-settings --autostart
 command -v dex >/dev/null 2>&1 || exit 0
 exec dex --autostart --environment wmaker-next

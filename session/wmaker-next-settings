@@ -30,6 +30,8 @@ import subprocess
 import sys
 
 HOME = os.path.expanduser("~")
+# A repository checkout: session/ next to etc/ and share/. Installed: /usr/bin.
+SOURCE_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wmaker-next")
 DATA_HOME = os.environ.get("XDG_DATA_HOME", HOME + "/.local/share")
 ICON_DIR = os.path.join(DATA_HOME, "wmaker-next", "icons")
@@ -38,13 +40,42 @@ CONFIG_FILE = os.path.join(CONFIG_DIR, "Config.plist")
 PANEL_INI = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wmaker-next", "panel.ini")
 ROOT_MENU_FILE = os.path.join(CONFIG_DIR, "RootMenu.plist")
 THEMES_DIR = os.path.join(DATA_HOME, "wmaker-next", "Themes")   # Imported themes go here, too.
-SETTINGS_BIN = os.path.join(HOME, ".local", "bin", "wmaker-next-settings")
+
+
+def tool(name):
+    """Full path of one of our programs: on PATH, else in ~/.local/bin (the login session's PATH may
+    lack it), else next to this script. The name alone if none is found."""
+    for path in (shutil.which(name), os.path.join(HOME, ".local", "bin", name),
+                 os.path.join(os.path.dirname(os.path.realpath(__file__)), name)):
+        if path and os.access(path, os.X_OK):
+            return path
+    return name
+
+
+def default_file(*parts):
+    """A file of the compositor's defaults: installed (XDG config / data dirs, or the prefix this
+    script is installed to, eg. ~/.local), else in a checkout."""
+    kind, rest = parts[0], parts[1:]
+    if kind == "etc":
+        dirs = os.environ.get("XDG_CONFIG_DIRS", "/etc/xdg").split(":")
+        dirs.append(os.path.join(SOURCE_DIR, "etc", "xdg"))
+    else:
+        dirs = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
+        dirs.append(os.path.join(SOURCE_DIR, "share"))
+    for d in dirs:
+        path = os.path.join(d, "wmaker-next", *rest)
+        if os.path.exists(path):
+            return path
+    return os.path.join(SOURCE_DIR, kind, *rest)
+
+
+SETTINGS_BIN = tool("wmaker-next-settings")
 AUTOSTART_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "autostart")
 AUTOSTART_ORDER = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wmaker-next",
                                "autostart.order")
 DESKTOP_ENV = "wmaker-next"   # As wmaker-next-autostart tells dex: --environment wmaker-next.
 PLASMA_APPLETS = os.path.join(HOME, ".config", "plasma-org.kde.plasma.desktop-appletsrc")
-DEFAULT_STATE = os.path.join(HOME, "Projekty", "wlmaker", "etc", "State.plist")
+DEFAULT_STATE = default_file("etc", "State.plist")
 # The Panel section (top bar, notifications) is hidden for now; panel.ini still applies.
 SHOW_PANEL_SECTION = False
 ICON_PX = 112   # WMaker-Next scales to the tile's 56 px content; 2x stays sharp on scaled outputs.
@@ -588,7 +619,7 @@ def generate_menu(apps=None):
             ["Run...", "ShellExecute", "fuzzel"],
             ["Terminal", "LaunchTerminal"],
             applications,
-            ["WMaker-Next Settings", "Execute", os.path.join(HOME, ".local/bin/wmaker-next-settings")],
+            ["WMaker-Next Settings", "Execute", SETTINGS_BIN],
             ["Outputs...",
              ["Magnify", "OutputMagnify"],
              ["Reduce", "OutputReduce"],
@@ -1133,7 +1164,7 @@ def _default_theme():
         if os.path.basename(path) == "Default.plist":
             with open(path) as f:
                 return plist_loads(f.read())
-    with open(os.path.join(HOME, "Projekty", "wlmaker", "share", "Themes", "Default.plist")) as f:
+    with open(default_file("share", "Themes", "Default.plist")) as f:
         return plist_loads(f.read())
 
 
@@ -1583,8 +1614,7 @@ def query_displays(app=None):
     """The displays, from wmaker-next-outputs (wlr-output-management): [{name, description,
     enabled, x, y, scale, transform, mode: [w, h, mHz], modes, primary, width_mm, ...}].
     Falls back to Qt's screens (no modes) if that fails."""
-    prog = os.environ.get("WMAKER_NEXT_OUTPUTS") or shutil.which("wmaker-next-outputs") or \
-        os.path.join(HOME, ".local", "bin", "wmaker-next-outputs")
+    prog = os.environ.get("WMAKER_NEXT_OUTPUTS") or tool("wmaker-next-outputs")
     transforms = ("Normal", "Rotate90", "Rotate180", "Rotate270",
                   "Flip", "FlipAndRotate90", "FlipAndRotate180", "FlipAndRotate270")
     heads = []
@@ -2185,12 +2215,9 @@ def run_gui():
         ini.setValue("Notifications/Corner", corner.currentText())
         ini.setValue("Notifications/TimeoutMs", timeout.value() * 1000)
         ini.sync()
-        # The panel reads its configuration at start: restart it. By full
-        # path: the session's PATH may lack ~/.local/bin.
-        panel = os.path.join(HOME, ".local", "bin", "wmaker-next-panel")
+        # The panel reads its configuration at start: restart it.
+        panel = tool("wmaker-next-panel")
         if not os.access(panel, os.X_OK):
-            panel = shutil.which("wmaker-next-panel")
-        if not panel:
             raise RuntimeError("Saved, but wmaker-next-panel was not found to restart.")
         subprocess.run(["pkill", "-x", "wmaker-next-pan"], check=False)
         subprocess.Popen([panel], start_new_session=True,
@@ -2830,7 +2857,7 @@ def run_gui():
         if cur and os.path.exists(os.path.expanduser(cur)):
             return os.path.expanduser(cur)
         default = next((p for n, p in available_themes() if os.path.basename(p) == "Default.plist"), None)
-        return default or os.path.join(HOME, "Projekty", "wlmaker", "share", "Themes", "Default.plist")
+        return default or default_file("share", "Themes", "Default.plist")
 
     def load_theme_dict():
         try:
@@ -4762,7 +4789,7 @@ def run_gui():
                                        canvas.update()))
 
     def identify():
-        prog = shutil.which("wmaker-next-panel") or os.path.join(HOME, ".local", "bin", "wmaker-next-panel")
+        prog = tool("wmaker-next-panel")
         try:
             subprocess.Popen([prog, "--identify", ",".join(d["name"] for d in disp)],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -4962,7 +4989,8 @@ def main():
             print("The running WMaker-Next has no input trace yet: log out and in once.",
                   file=sys.stderr)
             return 1
-        print("Input trace toggled. Log: ~/.local/share/plasmalogin/wayland-session.log")
+        print("Input trace toggled. Log: the compositor's output, eg. "
+              "~/.local/share/plasmalogin/wayland-session.log with Plasma Login Manager.")
         return 0
     if args == ["--autostart"] or args == ["--autostart", "--dry-run"]:
         if "--dry-run" in args:
