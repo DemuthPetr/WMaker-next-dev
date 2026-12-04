@@ -10,7 +10,7 @@
 # Or in a clean chroot (devtools): extra-x86_64-build
 
 pkgname=wmaker-next-git
-pkgver=0.8.1.r98.g1c3b836
+pkgver=0.8.1.r100.gf657671
 pkgrel=1
 pkgdesc='Window Maker-style Wayland compositor (wlmaker fork), with login session, settings and panel'
 arch=(x86_64)
@@ -18,12 +18,14 @@ url='https://github.com/DemuthPetr/WMaker-next'
 license=(Apache-2.0)
 depends=(
   cairo
+  glib2
   glibc
+  hicolor-icon-theme
   libinput
+  libxcb
   libxkbcommon
   libxdg-basedir
   librsvg
-  pixman
   wayland
   wlroots0.20
   xorg-xwayland

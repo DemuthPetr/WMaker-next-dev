@@ -1,0 +1,8 @@
+# makepkg / extra-x86_64-build output
+*.pkg.tar.*
+*.log
+src/
+pkg/
+wmaker-next/
+libbase/
+inih/
