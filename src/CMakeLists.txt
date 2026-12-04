@@ -165,6 +165,9 @@ target_compile_definitions(
   wlmaker_lib PRIVATE "WLMAKER_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
 target_compile_definitions(
   wlmaker_lib PRIVATE "WLMAKER_BINARY_DIR=\"${PROJECT_BINARY_DIR}\"")
+if(config_SOURCE_FALLBACK)
+  target_compile_definitions(wlmaker_lib PRIVATE "WLMAKER_SOURCE_FALLBACK")
+endif()
 if(wmmenugen_executable)
   target_compile_definitions(
     wlmaker_lib PRIVATE "WLMAKER_WMMENUGEN_PATH=\"${wmmenugen_executable}\"")

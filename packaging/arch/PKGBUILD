@@ -10,7 +10,7 @@
 # Or in a clean chroot (devtools): extra-x86_64-build
 
 pkgname=wmaker-next-git
-pkgver=0.8.1.r97.gee12a19
+pkgver=0.8.1.r98.g1c3b836
 pkgrel=1
 pkgdesc='Window Maker-style Wayland compositor (wlmaker fork), with login session, settings and panel'
 arch=(x86_64)
@@ -82,6 +82,7 @@ build() {
     -DCMAKE_BUILD_TYPE=None \
     -Dconfig_DEBUG=OFF \
     -Dconfig_OPTIM=ON \
+    -Dconfig_SOURCE_FALLBACK=OFF \
     -Wno-dev
   cmake --build build
 

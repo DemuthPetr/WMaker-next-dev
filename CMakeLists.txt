@@ -93,6 +93,8 @@ option(config_DEBUG "Include debugging information" ON)
 option(config_OPTIM "Optimizations" OFF)
 option(config_DOXYGEN_CRITICAL "Whether to fail on doxygen warnings" OFF)
 option(config_WERROR "Make all compiler warnings into errors." OFF)
+option(config_SOURCE_FALLBACK
+  "Fall back to icons in the source tree, to run from a build directory" ON)
 set(IWYU_MODE OFF CACHE STRING "Whether to run `iwyu`. OFF, WARN or FAIL.")
 set_property(CACHE IWYU_MODE PROPERTY STRINGS "OFF" "WARN" "FAIL")
 

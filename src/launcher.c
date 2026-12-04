@@ -287,7 +287,7 @@ wlmaker_launcher_t *wlmaker_launcher_create_from_plist(
         bs_log(BS_ERROR,
                "Failed to locate \"icons/%s\" in ${XDG_DATA_DIRS}/wmaker-next",
                launcher_ptr->icon_path_ptr);
-#ifndef WLMAKER_SOURCE_DIR
+#ifndef WLMAKER_SOURCE_FALLBACK
         wlmaker_launcher_destroy(launcher_ptr);
         return NULL;
 #else

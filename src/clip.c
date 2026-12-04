@@ -293,7 +293,7 @@ wlmaker_clip_t *wlmaker_clip_create(
         bs_log(
             BS_WARNING,
             "Failed to locate ${XDG_DATA_DIRS}/wmaker-next/icons/clip-56x56.png");
-#ifdef WLMAKER_SOURCE_DIR
+#ifdef WLMAKER_SOURCE_FALLBACK
         clip_ptr->image_path_ptr = logged_strdup(
             WLMAKER_SOURCE_DIR "/share/wmaker-next/icons/clip-56x56.png");
 #endif
