@@ -173,6 +173,12 @@ struct _wlmaker_server_t {
     struct wl_signal          task_list_enabled_event;
     /** Signal: When the task list is disabled. (to be hidden) */
     struct wl_signal          task_list_disabled_event;
+    /**
+     * While the task list is shown: A minimized window it has selected. It
+     * is restored only when the task list closes on it. NULL: The selection
+     * is the activated window.
+     */
+    wlmtk_window_t            *task_list_selected_ptr;
 
     /** Called when the theme has changed. */
     struct wl_signal          theme_changed_event;
@@ -256,6 +262,30 @@ void wlmaker_server_destroy(wlmaker_server_t *server_ptr);
  * @param server_ptr
  */
 void wlmaker_server_activate_task_list(wlmaker_server_t *server_ptr);
+
+/**
+ * The window selected in the task list: A minimized one stepped onto, else
+ * the activated window of the current workspace.
+ *
+ * @param server_ptr
+ *
+ * @return The window, or NULL.
+ */
+wlmtk_window_t *wlmaker_server_task_list_selection(
+    wlmaker_server_t *server_ptr);
+
+/**
+ * Steps the task list's selection to the next (previous) window in the stable
+ * order of the switcher, minimized ones included. A shown window is
+ * activated right away; a minimized one only selected, and restored when the
+ * task list closes on it.
+ *
+ * @param server_ptr
+ * @param forward
+ */
+void wlmaker_server_task_list_step(
+    wlmaker_server_t *server_ptr,
+    bool forward);
 
 /**
  * Ends the session gracefully: Saves the session (if configured), asks the

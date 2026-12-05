@@ -554,6 +554,83 @@ void wlmaker_server_activate_task_list(wlmaker_server_t *server_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
+/** Whether the window takes part in switching (minimized ones included). */
+static bool _wlmaker_server_switchable(wlmtk_window_t *window_ptr)
+{
+    return wlmtk_window_is_iconifiable(window_ptr) &&
+        !(wlmtk_window_get_attributes(window_ptr) &
+          (WLMTK_WINDOW_ATTR_SKIP_SWITCHER | WLMTK_WINDOW_ATTR_NO_FOCUS));
+}
+
+/* ------------------------------------------------------------------------- */
+wlmtk_window_t *wlmaker_server_task_list_selection(
+    wlmaker_server_t *server_ptr)
+{
+    wlmtk_workspace_t *workspace_ptr =
+        wlmtk_root_get_current_workspace(server_ptr->root_ptr);
+    if (NULL == workspace_ptr) return NULL;
+    // The selected window may have gone meanwhile: Compare pointers only.
+    for (bs_dllist_node_t *dlnode_ptr =
+             wlmtk_workspace_get_windows_dllist(workspace_ptr)->head_ptr;
+         NULL != server_ptr->task_list_selected_ptr && NULL != dlnode_ptr;
+         dlnode_ptr = dlnode_ptr->next_ptr) {
+        if (wlmtk_window_from_dlnode(dlnode_ptr) ==
+            server_ptr->task_list_selected_ptr) {
+            return server_ptr->task_list_selected_ptr;
+        }
+    }
+    server_ptr->task_list_selected_ptr = NULL;
+    return wlmtk_workspace_get_activated_window(workspace_ptr);
+}
+
+/* ------------------------------------------------------------------------- */
+void wlmaker_server_task_list_step(
+    wlmaker_server_t *server_ptr,
+    bool forward)
+{
+    wlmtk_workspace_t *workspace_ptr =
+        wlmtk_root_get_current_workspace(server_ptr->root_ptr);
+    if (NULL == workspace_ptr) return;
+    wlmtk_window_t *current_ptr =
+        wlmaker_server_task_list_selection(server_ptr);
+    uint64_t current = (NULL != current_ptr) ?
+        wlmtk_window_get_serial(current_ptr) : 0;
+
+    // The window with the closest serial after (before) the current one;
+    // else wrap around to the first (last).
+    wlmtk_window_t *best_ptr = NULL, *wrap_ptr = NULL;
+    for (bs_dllist_node_t *dlnode_ptr =
+             wlmtk_workspace_get_windows_dllist(workspace_ptr)->head_ptr;
+         NULL != dlnode_ptr;
+         dlnode_ptr = dlnode_ptr->next_ptr) {
+        wlmtk_window_t *w = wlmtk_window_from_dlnode(dlnode_ptr);
+        if (!_wlmaker_server_switchable(w) || w == current_ptr) continue;
+        uint64_t s = wlmtk_window_get_serial(w);
+        bool after = forward ? s > current : s < current;
+        if (after && (NULL == best_ptr ||
+                      (forward ? s < wlmtk_window_get_serial(best_ptr) :
+                       s > wlmtk_window_get_serial(best_ptr)))) {
+            best_ptr = w;
+        }
+        if (NULL == wrap_ptr ||
+            (forward ? s < wlmtk_window_get_serial(wrap_ptr) :
+             s > wlmtk_window_get_serial(wrap_ptr))) {
+            wrap_ptr = w;
+        }
+    }
+    wlmtk_window_t *target_ptr = (NULL != best_ptr) ? best_ptr : wrap_ptr;
+    if (NULL == target_ptr) return;
+
+    if (wlmtk_window_is_minimized(target_ptr)) {
+        // Stepping past must not restore it: Only select it.
+        server_ptr->task_list_selected_ptr = target_ptr;
+    } else {
+        server_ptr->task_list_selected_ptr = NULL;
+        wlmtk_workspace_activate_window(workspace_ptr, target_ptr);
+    }
+}
+
+/* ------------------------------------------------------------------------- */
 struct wlr_output *wlmaker_server_get_output_at_cursor(
     wlmaker_server_t *server_ptr)
 {
@@ -638,8 +715,13 @@ static void _wlmaker_server_handle_deactivate_task_list(
 
     wlmtk_workspace_t *workspace_ptr =
         wlmtk_root_get_current_workspace(server_ptr->root_ptr);
+    // Closed on a minimized window: Restore it (activating does).
     wlmtk_window_t *window_ptr =
-        wlmtk_workspace_get_activated_window(workspace_ptr);
+        wlmaker_server_task_list_selection(server_ptr);
+    server_ptr->task_list_selected_ptr = NULL;
+    if (NULL != window_ptr && wlmtk_window_is_minimized(window_ptr)) {
+        wlmtk_workspace_activate_window(workspace_ptr, window_ptr);
+    }
     if (NULL != window_ptr) {
         wlmtk_workspace_raise_window(workspace_ptr, window_ptr);
     }

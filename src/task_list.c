@@ -103,11 +103,13 @@ static bool _wlmaker_task_list_refresh(
     const struct wlmaker_task_list_style *style_ptr);
 static struct wlr_buffer *create_wlr_buffer(
     wlmtk_workspace_t *workspace_ptr,
+    wlmtk_window_t *selected_ptr,
     const struct wlmaker_task_list_style *style_ptr);
 static void _wlmaker_task_list_draw_into_cairo(
     cairo_t *cairo_ptr,
     const struct wlmaker_task_list_style *style_ptr,
-    wlmtk_workspace_t *workspace_ptr);
+    wlmtk_workspace_t *workspace_ptr,
+    wlmtk_window_t *selected_ptr);
 static void _wlmaker_task_list_draw_tile(
     cairo_t *cairo_ptr,
     const struct wlmaker_task_list_style *style_ptr,
@@ -120,6 +122,7 @@ static bool _wlmaker_task_list_want_thumbnails(wlmaker_server_t *server_ptr,
                                                int *width_ptr);
 static int _wlmaker_task_list_windows(
     wlmtk_workspace_t *workspace_ptr,
+    wlmtk_window_t *selected_ptr,
     wlmtk_window_t **windows_ptr,
     int max_windows,
     int *active_index_ptr);
@@ -364,8 +367,10 @@ bool _wlmaker_task_list_refresh(
             _wlmaker_task_list_tile_w));
     }
 
+    wlmtk_window_t *selected_ptr =
+        wlmaker_server_task_list_selection(server_ptr);
     struct wlr_buffer *wlr_buffer_ptr = create_wlr_buffer(
-        workspace_ptr, style_ptr);
+        workspace_ptr, selected_ptr, style_ptr);
     if (NULL == wlr_buffer_ptr) return false;
 
     wlmtk_buffer_set(&task_list_ptr->buffer, wlr_buffer_ptr);
@@ -379,7 +384,8 @@ bool _wlmaker_task_list_refresh(
     int active = -1, n = 0;
     if (_wlmaker_task_list_thumbnails && NULL != workspace_ptr) {
         n = _wlmaker_task_list_windows(
-            workspace_ptr, windows, _wlmaker_task_list_max_tiles, &active);
+            workspace_ptr, selected_ptr, windows, _wlmaker_task_list_max_tiles,
+            &active);
     }
     for (int i = 0; i < _wlmaker_task_list_max_tiles; ++i) {
         wlmtk_buffer_t *thumb_ptr = &task_list_ptr->thumbs[i];
@@ -430,6 +436,7 @@ bool _wlmaker_task_list_refresh(
  */
 struct wlr_buffer *create_wlr_buffer(
     wlmtk_workspace_t *workspace_ptr,
+    wlmtk_window_t *selected_ptr,
     const struct wlmaker_task_list_style *style_ptr)
 {
     int tiles = 1;
@@ -437,7 +444,7 @@ struct wlr_buffer *create_wlr_buffer(
         wlmtk_window_t *windows[_wlmaker_task_list_max_tiles];
         int active;
         tiles = BS_MAX(1, _wlmaker_task_list_windows(
-                           workspace_ptr, windows,
+                           workspace_ptr, selected_ptr, windows,
                            _wlmaker_task_list_max_tiles, &active));
     }
     int cols = BS_MIN(tiles, _wlmaker_task_list_cols);
@@ -458,7 +465,8 @@ struct wlr_buffer *create_wlr_buffer(
         wlr_buffer_drop(wlr_buffer_ptr);
         return NULL;
     }
-    _wlmaker_task_list_draw_into_cairo(cairo_ptr, style_ptr, workspace_ptr);
+    _wlmaker_task_list_draw_into_cairo(
+        cairo_ptr, style_ptr, workspace_ptr, selected_ptr);
     cairo_destroy(cairo_ptr);
 
     return wlr_buffer_ptr;
@@ -466,19 +474,20 @@ struct wlr_buffer *create_wlr_buffer(
 
 /* ------------------------------------------------------------------------- */
 /**
- * Collects up to `max_windows` non-minimized windows of the workspace, in
- * switching order, keeping the active window within the selection.
+ * Collects up to `max_windows` windows of the workspace, minimized ones
+ * included, in switching order, keeping the selected window (`selected_ptr`,
+ * see @ref wlmaker_server_task_list_selection) within the selection.
  *
  * @return Number of windows stored in `windows_ptr`.
  */
 int _wlmaker_task_list_windows(
     wlmtk_workspace_t *workspace_ptr,
+    wlmtk_window_t *selected_ptr,
     wlmtk_window_t **windows_ptr,
     int max_windows,
     int *active_index_ptr)
 {
-    wlmtk_window_t *active_ptr =
-        wlmtk_workspace_get_activated_window(workspace_ptr);
+    wlmtk_window_t *active_ptr = selected_ptr;
     *active_index_ptr = -1;
 
     // All candidates, in the stable order they were first mapped. (Not the
@@ -490,8 +499,7 @@ int _wlmaker_task_list_windows(
          NULL != dlnode_ptr && total < 64;
          dlnode_ptr = dlnode_ptr->next_ptr) {
         wlmtk_window_t *window_ptr = wlmtk_window_from_dlnode(dlnode_ptr);
-        if (wlmtk_window_is_minimized(window_ptr) ||
-            !wlmtk_window_is_iconifiable(window_ptr) ||
+        if (!wlmtk_window_is_iconifiable(window_ptr) ||
             (wlmtk_window_get_attributes(window_ptr) &
              (WLMTK_WINDOW_ATTR_SKIP_SWITCHER | WLMTK_WINDOW_ATTR_NO_FOCUS))) continue;
         // Insertion sort by serial.
@@ -534,7 +542,8 @@ int _wlmaker_task_list_windows(
 void _wlmaker_task_list_draw_into_cairo(
     cairo_t *cairo_ptr,
     const struct wlmaker_task_list_style *style_ptr,
-    wlmtk_workspace_t *workspace_ptr)
+    wlmtk_workspace_t *workspace_ptr,
+    wlmtk_window_t *selected_ptr)
 {
     wlmaker_primitives_cairo_fill(cairo_ptr, &style_ptr->fill);
     if (NULL == workspace_ptr) return;
@@ -542,7 +551,8 @@ void _wlmaker_task_list_draw_into_cairo(
     wlmtk_window_t *windows[_wlmaker_task_list_max_tiles];
     int active = -1;
     int n = _wlmaker_task_list_windows(
-        workspace_ptr, windows, _wlmaker_task_list_max_tiles, &active);
+        workspace_ptr, selected_ptr, windows, _wlmaker_task_list_max_tiles,
+        &active);
     for (int i = 0; i < n; ++i) {
         int x, y;
         _wlmaker_task_list_tile_position(i, &x, &y);
@@ -627,8 +637,11 @@ void _wlmaker_task_list_draw_tile(
         cairo_rectangle(cairo_ptr, ix + icon + 6, iy,
                         _wlmaker_task_list_thumb_w - icon - 6, icon);
         cairo_clip(cairo_ptr);
+        // Minimized: A grey title, as in the icon area.
         cairo_set_source_argb8888(
-            cairo_ptr, active ? 0xff000000 : style_ptr->text_color);
+            cairo_ptr, active ? 0xff000000 :
+            wlmtk_window_is_minimized(window_ptr) ? 0xff8c8c8c :
+            style_ptr->text_color);
         cairo_select_font_face(cairo_ptr, style_ptr->font.face,
                                CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
         cairo_set_font_size(cairo_ptr, 12);
@@ -657,7 +670,10 @@ void _wlmaker_task_list_draw_tile(
     int ix = x + (t - icon) / 2, iy = y + (t - icon) / 2;
     if (NULL != icon_ptr) {
         cairo_set_source_surface(cairo_ptr, icon_ptr, ix, iy);
-        cairo_paint_with_alpha(cairo_ptr, active ? 1.0 : 0.75);
+        // Minimized: Fainter.
+        cairo_paint_with_alpha(
+            cairo_ptr, active ? 1.0 :
+            wlmtk_window_is_minimized(window_ptr) ? 0.4 : 0.75);
         cairo_surface_destroy(icon_ptr);
         return;
     }
@@ -831,8 +847,13 @@ struct wlr_buffer *wlmaker_task_list_render_thumbnail(
         .y0 = node_ptr->y + b.y,
         .scale = scale,
     };
+    // A minimized window is hidden: Its node is enabled just while its
+    // buffers are collected (no frame is drawn meanwhile).
+    bool enabled = node_ptr->enabled;
+    if (!enabled) wlr_scene_node_set_enabled(node_ptr, true);
     wlr_scene_node_for_each_buffer(node_ptr, _wlmaker_task_list_render_buffer,
                                    &ctx);
+    if (!enabled) wlr_scene_node_set_enabled(node_ptr, false);
     bool ok = wlr_render_pass_submit(pass_ptr);
     for (int i = 0; i < ctx.num_textures; ++i) {
         wlr_texture_destroy(ctx.textures[i]);
@@ -1008,7 +1029,8 @@ bool _wlmaker_task_list_buffer_pointer_button(
     wlmtk_window_t *windows[_wlmaker_task_list_max_tiles];
     int active;
     int n = _wlmaker_task_list_windows(
-        workspace_ptr, windows, _wlmaker_task_list_max_tiles, &active);
+        workspace_ptr, wlmaker_server_task_list_selection(task_list_ptr->server_ptr),
+        windows, _wlmaker_task_list_max_tiles, &active);
     if (index >= n) return true;
 
     task_list_ptr->clicked_ptr = windows[index];

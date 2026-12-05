@@ -428,27 +428,33 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
     // The switcher shows the windows in a stable order. Its first press goes
     // to the window used before (Alt+Tab, release: back and forth); further
     // presses, while held, step through the tiles in their order.
+    // Minimized windows are in the order too: Stepping onto one selects it,
+    // releasing restores it. The first press still skips them, unless no
+    // shown window is left to go to.
     case WLMAKER_ACTION_TASK_TO_PREVIOUS:
+    case WLMAKER_ACTION_TASK_TO_NEXT: {
+        bool forward = WLMAKER_ACTION_TASK_TO_NEXT == action;
+        wlmtk_workspace_t *workspace_ptr =
+            wlmtk_root_get_current_workspace(server_ptr->root_ptr);
         if (server_ptr->task_list_enabled) {
-            wlmtk_workspace_activate_window_in_order(
-                wlmtk_root_get_current_workspace(server_ptr->root_ptr), false);
+            wlmaker_server_task_list_step(server_ptr, forward);
         } else {
-            wlmtk_workspace_activate_previous_window(
-                wlmtk_root_get_current_workspace(server_ptr->root_ptr));
+            server_ptr->task_list_selected_ptr = NULL;
+            wlmtk_window_t *before_ptr =
+                wlmtk_workspace_get_activated_window(workspace_ptr);
+            if (forward) {
+                wlmtk_workspace_activate_next_window(workspace_ptr);
+            } else {
+                wlmtk_workspace_activate_previous_window(workspace_ptr);
+            }
+            if (before_ptr ==
+                wlmtk_workspace_get_activated_window(workspace_ptr)) {
+                wlmaker_server_task_list_step(server_ptr, forward);
+            }
         }
         wlmaker_server_activate_task_list(server_ptr);
         break;
-
-    case WLMAKER_ACTION_TASK_TO_NEXT:
-        if (server_ptr->task_list_enabled) {
-            wlmtk_workspace_activate_window_in_order(
-                wlmtk_root_get_current_workspace(server_ptr->root_ptr), true);
-        } else {
-            wlmtk_workspace_activate_next_window(
-                wlmtk_root_get_current_workspace(server_ptr->root_ptr));
-        }
-        wlmaker_server_activate_task_list(server_ptr);
-        break;
+    }
 
     case WLMAKER_ACTION_WINDOW_RAISE:
     case WLMAKER_ACTION_WINDOW_LOWER:
