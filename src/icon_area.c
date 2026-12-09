@@ -39,6 +39,7 @@
 
 #include "app_icon.h"
 #include "backend/backend.h"
+#include "backend/output_config.h"
 #include "dock.h"
 #include "task_list.h"
 #include "toolkit/toolkit.h"
@@ -67,6 +68,9 @@ struct _wlmaker_icon_area_t {
     bool                      show_all;
     /** With `show_all` and `thumbnails`: Refreshes the open windows' pictures. */
     struct wl_event_source    *refresh_timer_ptr;
+
+    /** The output it is on (state's `Output`), else the primary one. */
+    wlmbe_output_description_t output_description;
 
     /** Mini-windows, @ref wlmaker_miniwindow_t::dlnode. */
     bs_dllist_t               miniwindows;
@@ -349,12 +353,24 @@ bool wlmaker_icon_area_set_state(
     }
     wlmtk_dock_set_lines(
         icon_area_ptr->wlmtk_dock_ptr, layout.lines, layout.snake);
-    if (layout.layer != icon_area_ptr->layer) {
-        icon_area_ptr->layer = layout.layer;
-        if (NULL != wlmtk_panel_get_layer(
-                wlmtk_dock_panel(icon_area_ptr->wlmtk_dock_ptr))) {
-            _wlmaker_icon_area_attach(icon_area_ptr);
-        }
+    icon_area_ptr->layer = layout.layer;
+
+    // The output: As configured, else the primary one.
+    wlmbe_output_description_fini(&icon_area_ptr->output_description);
+    icon_area_ptr->output_description = (wlmbe_output_description_t){};
+    bspl_dict_t *output_dict_ptr =
+        NULL != dict_ptr ? bspl_dict_get_dict(dict_ptr, "Output") : NULL;
+    if (NULL != output_dict_ptr &&
+        !wlmbe_output_description_init_from_plist(
+            &icon_area_ptr->output_description, output_dict_ptr)) {
+        bs_log(BS_WARNING, "Invalid 'Output' for the icon area, using primary.");
+        wlmbe_output_description_fini(&icon_area_ptr->output_description);
+        icon_area_ptr->output_description = (wlmbe_output_description_t){};
+    }
+    // On the layer and output configured.
+    if (NULL != wlmtk_panel_get_layer(
+            wlmtk_dock_panel(icon_area_ptr->wlmtk_dock_ptr))) {
+        _wlmaker_icon_area_attach(icon_area_ptr);
     }
     _wlmaker_icon_area_sort(icon_area_ptr);
     return wlmtk_dock_set_positioning(
@@ -366,6 +382,7 @@ void wlmaker_icon_area_destroy(wlmaker_icon_area_t *icon_area_ptr)
 {
     wlmtk_util_disconnect_listener(
         &icon_area_ptr->output_layout_change_listener);
+    wlmbe_output_description_fini(&icon_area_ptr->output_description);
     wlmtk_util_disconnect_listener(&icon_area_ptr->theme_changed_listener);
     wlmtk_util_disconnect_listener(&icon_area_ptr->workspace_changed_listener);
     wlmtk_util_disconnect_listener(
@@ -879,8 +896,11 @@ void _wlmaker_icon_area_attach(wlmaker_icon_area_t *icon_area_ptr)
         wlmtk_root_get_current_workspace(server_ptr->root_ptr),
         icon_area_ptr->layer);
 
-    struct wlr_output *wlr_output_ptr = wlmbe_primary_output(
-        server_ptr->wlr_output_layout_ptr);
+    struct wlr_output *wlr_output_ptr = wlmbe_output_description_first_fnmatch(
+        &icon_area_ptr->output_description, server_ptr->wlr_output_layout_ptr);
+    if (NULL == wlr_output_ptr) {
+        wlr_output_ptr = wlmbe_primary_output(server_ptr->wlr_output_layout_ptr);
+    }
     if (NULL != current_layer_ptr) {
         wlmtk_layer_remove_panel(current_layer_ptr, panel_ptr);
     }
@@ -1064,7 +1084,7 @@ void _wlmaker_icon_area_handle_workspace_changed(
 }
 
 /* ------------------------------------------------------------------------- */
-/** Re-attaches to the (possibly new) primary output. */
+/** Re-attaches to the (possibly new) configured or primary output. */
 void _wlmaker_icon_area_handle_output_layout_change(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)

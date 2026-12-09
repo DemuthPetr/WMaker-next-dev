@@ -59,6 +59,7 @@
 #include "task_list.h"
 #include "window_rules.h"
 #include "popup_menu.h"
+#include "positions.h"
 #include "session.h"
 #include "tooltip.h"
 #include "toolkit/toolkit.h"
@@ -349,6 +350,8 @@ typedef struct {
     bool                      snap_top_maximizes;
     /** Show position & size while moving or resizing. */
     bool                      show_geometry;
+    /** An application's window opens where its last one closed. */
+    bool                      remember_positions;
 } _wlmaker_windows_config_t;
 
 /** Decoder for the "Windows" dict of the configuration. */
@@ -369,6 +372,8 @@ static const bspl_desc_t _wlmaker_windows_desc[] = {
                    snap_top_maximizes, snap_top_maximizes, true),
     BSPL_DESC_BOOL("ShowGeometry", false, _wlmaker_windows_config_t,
                    show_geometry, show_geometry, true),
+    BSPL_DESC_BOOL("RememberPositions", false, _wlmaker_windows_config_t,
+                   remember_positions, remember_positions, true),
     BSPL_DESC_SENTINEL()
 };
 
@@ -382,7 +387,7 @@ static void _wlmaker_apply_windows(
         .focus_mode = WLMTK_FOCUS_CLICK, .raise_delay_ms = -1,
         .placement = WLMTK_PLACEMENT_SMART, .snapping = true,
         .snap_distance = 8, .snap_top_maximizes = true,
-        .show_geometry = true };
+        .show_geometry = true, .remember_positions = true };
     bspl_dict_t *dict_ptr = bspl_dict_get_dict(config_dict_ptr, "Windows");
     if (NULL != dict_ptr &&
         !bspl_decode_dict(dict_ptr, _wlmaker_windows_desc, &wc)) {
@@ -391,7 +396,7 @@ static void _wlmaker_apply_windows(
             .focus_mode = WLMTK_FOCUS_CLICK, .raise_delay_ms = -1,
             .placement = WLMTK_PLACEMENT_SMART, .snapping = true,
             .snap_distance = 8, .snap_top_maximizes = true,
-        .show_geometry = true };
+        .show_geometry = true, .remember_positions = true };
     }
     wlmtk_behavior_t behavior = {
         .focus_mode = (wlmtk_focus_mode_t)wc.focus_mode,
@@ -401,6 +406,7 @@ static void _wlmaker_apply_windows(
         .snap_distance = (int)wc.snap_distance,
         .snap_top_maximizes = wc.snap_top_maximizes,
         .show_geometry = wc.show_geometry,
+        .remember_positions = wc.remember_positions,
     };
     wlmtk_behavior_set(&behavior,
                        wl_display_get_event_loop(server_ptr->wl_display_ptr));
@@ -1012,7 +1018,8 @@ int main(__UNUSED__ int argc, __UNUSED__ const char **argv)
     // Before the taskbar & others listen to mapping: They see the attributes.
     wlmaker_window_rules_ptr = wlmaker_window_rules_create(
         server_ptr, config_dict_ptr);
-    // After the rules: A restored window's saved place wins.
+    // After the rules: A remembered and a restored window's place win.
+    server_ptr->positions_ptr = wlmaker_positions_create(server_ptr);
     server_ptr->session_ptr = wlmaker_session_create(server_ptr);
 
     _wlmaker_apply_effects(server_ptr, config_dict_ptr);
@@ -1146,6 +1153,10 @@ int main(__UNUSED__ int argc, __UNUSED__ const char **argv)
     if (NULL != server_ptr->session_ptr) {
         wlmaker_session_destroy(server_ptr->session_ptr);
         server_ptr->session_ptr = NULL;
+    }
+    if (NULL != server_ptr->positions_ptr) {
+        wlmaker_positions_destroy(server_ptr->positions_ptr);
+        server_ptr->positions_ptr = NULL;
     }
     if (NULL != server_ptr->popup_menu_ptr) {
         wlmaker_popup_menu_destroy(server_ptr->popup_menu_ptr);

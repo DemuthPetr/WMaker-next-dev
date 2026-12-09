@@ -364,6 +364,22 @@ bool wlmaker_clip_set_state(
         _wlmaker_clip_handle_workspace_changed(
             &clip_ptr->workspace_changed_listener, NULL);
     }
+
+    // The output: As configured, else the primary one.
+    wlmbe_output_description_fini(&clip_ptr->output_description);
+    clip_ptr->output_description = (wlmbe_output_description_t){};
+    bspl_dict_t *output_dict_ptr = bspl_dict_get_dict(dict_ptr, "Output");
+    if (NULL != output_dict_ptr &&
+        !wlmbe_output_description_init_from_plist(
+            &clip_ptr->output_description, output_dict_ptr)) {
+        bs_log(BS_WARNING, "Invalid 'Output' for the clip, using primary.");
+        wlmbe_output_description_fini(&clip_ptr->output_description);
+        clip_ptr->output_description = (wlmbe_output_description_t){};
+    }
+    if (NULL != wlmtk_panel_get_layer(wlmtk_dock_panel(clip_ptr->wlmtk_dock_ptr))) {
+        _wlmaker_clip_handle_output_layout_change(
+            &clip_ptr->output_layout_change_listener, NULL);
+    }
     return wlmtk_dock_set_positioning(
         clip_ptr->wlmtk_dock_ptr, &args.positioning);
 }

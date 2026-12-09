@@ -34,8 +34,12 @@ How it looks, running in a window using the default theme:
 * Sleep, restart and shut down from the root menu, besides lock and log out.
 * Root menu and window menu stay open after a quick right-click, as in Window
   Maker; or press, drag and release onto an item.
-* Panes (dock, clip, icon area) placed at any edge, corner or centered, above
-  or below the windows; maximized windows keep clear of them.
+* Panes (dock, clip, icon area, tray) placed at any edge, corner or
+  centered, on any screen, above or below the windows; maximized windows keep
+  clear of them.
+* New windows open on the screen with the pointer; an application reopens
+  where its window last closed (`Windows = { RememberPositions = False; }`
+  turns that off).
 * Window snapping and tiling to halves and quarters; a geometry box while
   moving or resizing.
 * Wallpapers per workspace; a primary display; tooltips.

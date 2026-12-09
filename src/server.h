@@ -214,6 +214,8 @@ struct _wlmaker_server_t {
     struct _wlmaker_popup_menu_t *popup_menu_ptr;
     /** Session saving & restoring. */
     struct _wlmaker_session_t *session_ptr;
+    /** Where applications' windows were, see @ref wlmaker_positions_t. */
+    struct _wlmaker_positions_t *positions_ptr;
     /** While quitting: Polls for the applications to have closed. */
     struct wl_event_source    *quit_timer_ptr;
     /** While quitting: When it began, monotonic msec. */

@@ -25,6 +25,8 @@ struct TrayConfig {
     bool sortByName = false;     // Else in the order the apps appeared.
     bool showPassive = false;    // Items in "Passive" (idle) state.
     bool below = false;          // "Layer = Bottom": Below the windows, not above.
+    QString output = "*";        // The screen's name, or "*": as the compositor places it.
+    bool outputPresent = false;  // Whether that screen is connected.
     // Distance from the edge: Clear of WMaker-Next's panes (mini-windows, dock,
     // clip) placed at the same edge and corner, which the tray would cover.
     int edgeMargin = 0;

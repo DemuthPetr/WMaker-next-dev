@@ -394,6 +394,8 @@ def pane_options():
              "TileSize": num("TileSize", 0, 0, 256),
              "Layer": "Bottom" if str(d.get("Layer", "")).lower() == "bottom" else "Top",
              "Sort": (d.get("Sort") if d.get("Sort") in sorts else sorts[0]) if sorts else None}
+        out_d = d.get("Output")
+        o["Output"] = (out_d.get("Name") or "*") if isinstance(out_d, dict) else "*"
         if key == "Tray":
             o["Enabled"] = _bool(d.get("Enabled"), True)
             o["ShowPassive"] = _bool(d.get("ShowPassive"), False)
@@ -410,7 +412,9 @@ def save_pane_options(options):
     for key, o in options.items():
         d = state.setdefault(key, {})
         for k, v in o.items():
-            if v is None or (k == "TileSize" and not v):
+            if k == "Output":
+                d[k] = {"Name": v or "*"}   # "*": The primary screen.
+            elif v is None or (k == "TileSize" and not v):
                 d.pop(k, None)   # The theme's tile size; no sort for the clip.
             elif isinstance(v, bool):
                 d[k] = "True" if v else "False"
@@ -2064,6 +2068,8 @@ def run_gui():
     pnl.addStretch()
     popts = pane_options()
     pane_widgets = {}
+    # The screens to choose from: Those connected, and any configured.
+    screens = [(d["name"], d.get("description", "")) for d in query_displays()]
     for n, (key, label, _, _) in enumerate(PANES):
         o = popts[key]
         box = QGroupBox(label)
@@ -2073,6 +2079,14 @@ def run_gui():
             w["Enabled"] = QCheckBox("Show the system tray")
             w["Enabled"].setChecked(o["Enabled"])
             bf_.addRow("", w["Enabled"])
+        screen_cb = QComboBox()
+        screen_cb.addItem("Primary screen", "*")
+        for name, desc in screens:
+            screen_cb.addItem("%s — %s" % (name, desc) if desc else name, name)
+        if screen_cb.findData(o["Output"]) < 0:
+            screen_cb.addItem("%s (not connected)" % o["Output"], o["Output"])
+        screen_cb.setCurrentIndex(max(screen_cb.findData(o["Output"]), 0))
+        screen_cb.setToolTip("If that screen is not connected: On the primary screen.")
         edge_cb, dir_cb = QComboBox(), QComboBox()
         for e in EDGES:
             edge_cb.addItem(e.title() + " edge", e)
@@ -2106,6 +2120,7 @@ def run_gui():
         else:
             sort_cb.addItem("(one tile)")
             sort_cb.setEnabled(False)
+        bf_.addRow("Screen:", screen_cb)
         bf_.addRow("Position:", edge_cb)
         bf_.addRow("Direction:", dir_cb)
         bf_.addRow("Icon size:", size)
@@ -2132,7 +2147,8 @@ def run_gui():
                                     "taskbar. A click brings a window up, or minimizes the active one.")
             w["ShowAll"].setChecked(o["ShowAll"])
             bf_.addRow("", w["ShowAll"])
-        w.update({"Edge": edge_cb, "Anchor": dir_cb, "TileSize": size, "Lines": lines_sb,
+        w.update({"Output": screen_cb, "Edge": edge_cb, "Anchor": dir_cb, "TileSize": size,
+                  "Lines": lines_sb,
                   "Order": order_cb, "Sort": sort_cb, "Layer": layer_cb})
         pane_widgets[key] = w
         grid.addWidget(box, n // 2, n % 2)
@@ -2140,7 +2156,8 @@ def run_gui():
     def save_panes():
         opts = {}
         for key, w in pane_widgets.items():
-            o = {"Edge": w["Edge"].currentData(), "Anchor": w["Anchor"].currentData(),
+            o = {"Output": w["Output"].currentData(),
+                 "Edge": w["Edge"].currentData(), "Anchor": w["Anchor"].currentData(),
                  "TileSize": w["TileSize"].value(), "Lines": w["Lines"].value(),
                  "Order": w["Order"].currentText(),
                  "Sort": w["Sort"].currentData() if PANE_SORTS[key] else None,
@@ -3641,6 +3658,27 @@ def run_gui():
         place_cb.addItem(t, v)
     place_cb.setCurrentIndex(max(place_cb.findData(wcfg.get("Placement", "Smart")), 0))
     pf.addRow("Place:", place_cb)
+    remember = QCheckBox("Open an application where its window last closed")
+    remember.setToolTip("Its first window, if that spot is on a connected screen. Others, and "
+                        "applications not seen yet, are placed as above.")
+    remember.setChecked(plist_bool(wcfg.get("RememberPositions"), True))
+    forget = QPushButton("Forget positions")
+    forget.setToolTip("Forgets where all applications' windows were.")
+
+    def forget_positions():
+        try:
+            os.remove(os.path.join(CONFIG_DIR, "WindowPositions.plist"))
+        except FileNotFoundError:
+            pass
+        forget.setEnabled(False)
+    forget.clicked.connect(forget_positions)
+    forget.setEnabled(os.path.exists(os.path.join(CONFIG_DIR, "WindowPositions.plist")))
+    remember_row = QHBoxLayout()
+    remember_row.addWidget(remember)
+    remember_row.addStretch()
+    remember_row.addWidget(forget)
+    pf.addRow("", remember_row)
+    pf.addRow("", caption("New windows open on the screen with the pointer."))
     snap_box = QGroupBox("Snapping")
     snf = QFormLayout(snap_box)
     snap_on = QCheckBox("Dragging a window to a screen edge tiles it to that half, to a corner "
@@ -3670,11 +3708,13 @@ def run_gui():
             "FocusMode": focus_cb.currentData(),
             "RaiseDelay": str(raise_ms.value() if raise_on.isChecked() else -1),
             "Placement": place_cb.currentData(),
+            "RememberPositions": "True" if remember.isChecked() else "False",
             "Snapping": "True" if snap_on.isChecked() else "False",
             "SnapTopMaximizes": "True" if snap_top.isChecked() else "False",
             "SnapDistance": str(snap_d.value())},
-            {"FocusMode": "Click", "RaiseDelay": "-1", "Placement": "Smart", "Snapping": "True",
-             "SnapTopMaximizes": "True", "SnapDistance": "8"}))
+            {"FocusMode": "Click", "RaiseDelay": "-1", "Placement": "Smart",
+             "RememberPositions": "True", "Snapping": "True", "SnapTopMaximizes": "True",
+             "SnapDistance": "8"}))
     sections.append(("Windows", ("preferences-system-windows-actions", "preferences-system-windows",
                                  "window"), windows_page, save_windows))
 

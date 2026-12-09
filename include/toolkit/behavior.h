@@ -74,6 +74,8 @@ typedef struct {
     bool                      snap_top_maximizes;
     /** Whether to show position & size while moving or resizing a window. */
     bool                      show_geometry;
+    /** Whether an application's window opens where its last one closed. */
+    bool                      remember_positions;
 } wlmtk_behavior_t;
 
 /**

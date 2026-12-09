@@ -1572,8 +1572,18 @@ void _wlmtk_workspace_place_window(wlmtk_workspace_t *workspace_ptr,
     struct wlr_box wbox = wlmtk_window_get_bounding_box(window_ptr);
     if (0 >= wbox.width || 0 >= wbox.height) return;
 
+    // A new window opens on the output with the pointer, the one in use.
+    struct wlr_output *wlr_output_ptr = wlmtk_window_get_wlr_output(window_ptr);
+    if (NULL == wlr_output_ptr && NULL != workspace_ptr->wlr_output_layout_ptr) {
+        wlr_output_ptr = wlr_output_layout_output_at(
+            workspace_ptr->wlr_output_layout_ptr,
+            workspace_ptr->super_container.super_element
+            .last_pointer_motion_event.x,
+            workspace_ptr->super_container.super_element
+            .last_pointer_motion_event.y);
+    }
     struct wlr_box extents = wlmtk_workspace_get_maximize_extents(
-        workspace_ptr, wlmtk_window_get_wlr_output(window_ptr));
+        workspace_ptr, wlr_output_ptr);
 
     // The window's element origin, relative to its bounding box.
     int ex, ey;

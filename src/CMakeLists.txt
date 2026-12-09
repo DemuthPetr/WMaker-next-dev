@@ -85,6 +85,7 @@ target_sources(wlmaker_lib PRIVATE
   icon_manager.c
   popup_menu.c
   tooltip.c
+  positions.c
   session.c
   idle.c
   input_observation.c

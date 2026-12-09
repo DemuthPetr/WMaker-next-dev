@@ -8,11 +8,13 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
+#include <QGuiApplication>
 #include <QHelpEvent>
 #include <QLinearGradient>
 #include <QMargins>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QScreen>
 #include <QTimer>
 #include <QToolTip>
 #include <QWheelEvent>
@@ -54,6 +56,21 @@ bool isTrue(const QVariant &v, bool fallback)
     if (s.isEmpty()) return fallback;
     return s == "true" || s == "yes" || s == "1";
 }
+// The name of a pane's screen (State.plist's "Output"), "*" if any.
+QString outputName(const QVariant &pane)
+{
+    const QString name = plist::value(plist::value(pane, "Output"), "Name").toString();
+    return name.isEmpty() ? QStringLiteral("*") : name;
+}
+
+// The connected screen of that name, else nullptr.
+QScreen *screenNamed(const QString &name)
+{
+    for (QScreen *screen : QGuiApplication::screens()) {
+        if (screen->name() == name) return screen;
+    }
+    return nullptr;
+}
 }  // namespace
 
 // == Config ===================================================================
@@ -78,6 +95,8 @@ TrayConfig TrayConfig::load()
     c.sortByName = plist::value(tray, "Sort").toString() == "Name";
     c.showPassive = isTrue(plist::value(tray, "ShowPassive"), false);
     c.below = plist::value(tray, "Layer").toString().compare("Bottom", Qt::CaseInsensitive) == 0;
+    c.output = outputName(tray);
+    c.outputPresent = c.output != "*" && screenNamed(c.output);
 
     const QVariant theme = plist::load(themeFile());
     const QVariant tile = plist::value(theme, "Tile");
@@ -93,6 +112,7 @@ TrayConfig TrayConfig::load()
         if (plist::value(p, "Edge").toString().toUpper() != c.edge ||
             plist::value(p, "Anchor").toString().toUpper() != c.anchor) continue;
         if (QString(pane) != "Clip" && !isTrue(plist::value(p, "Enabled"), true)) continue;
+        if (outputName(p) != c.output) continue;  // On another screen.
         int paneTile = plist::value(p, "TileSize").toInt();
         if (paneTile < 16 || paneTile > 256) paneTile = themeTile;
         int paneLines = QString(pane) == "Clip" ? 1 : plist::value(p, "Lines").toInt();
@@ -127,7 +147,7 @@ bool TrayConfig::samePlacement(const TrayConfig &o) const
     return enabled == o.enabled && edge == o.edge && anchor == o.anchor &&
            tileSize == o.tileSize && showPassive == o.showPassive && lines == o.lines &&
            snake == o.snake && sortByName == o.sortByName && edgeMargin == o.edgeMargin &&
-           below == o.below;
+           below == o.below && output == o.output && outputPresent == o.outputPresent;
 }
 
 // == Window ===================================================================
@@ -139,6 +159,13 @@ TrayWindow::TrayWindow(const TrayConfig &config, SniHost *host)
     setAttribute(Qt::WA_TranslucentBackground);
     winId();  // native window: the layer-shell role must be set before show()
     auto *ls = LayerShellQt::Window::get(windowHandle());
+    // On the configured screen, if connected. Else where the compositor puts it.
+    if (QScreen *screen = config.outputPresent ? screenNamed(config.output) : nullptr) {
+        windowHandle()->setScreen(screen);
+#ifdef WMN_LAYERSHELL_SET_SCREEN
+        ls->setScreen(screen);
+#endif
+    }
     ls->setLayer(config.below ? LayerShellQt::Window::LayerBottom : LayerShellQt::Window::LayerTop);
     ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
     ls->setScope("wmaker-next-tray");
@@ -378,6 +405,9 @@ TrayController::TrayController(QObject *parent)
     // Settings are written by replacing files: watch the directories.
     connect(m_watcher, &QFileSystemWatcher::directoryChanged, m_debounce,
             qOverload<>(&QTimer::start));
+    // The configured screen may come and go (eg. on a dock).
+    connect(qGuiApp, &QGuiApplication::screenAdded, m_debounce, qOverload<>(&QTimer::start));
+    connect(qGuiApp, &QGuiApplication::screenRemoved, m_debounce, qOverload<>(&QTimer::start));
     m_config = TrayConfig::load();
     m_config.enabled = !m_config.enabled;  // Forces the first reload to set up.
     reload();
