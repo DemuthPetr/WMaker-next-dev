@@ -73,6 +73,11 @@ static void _wlmbe_output_handle_frame(
 static void _wlmbe_output_handle_request_state(
     struct wl_listener *listener_ptr,
     void *data_ptr);
+static struct wlr_output_mode *_wlmbe_output_find_mode(
+    struct wlr_output *wlr_output_ptr,
+    int32_t width,
+    int32_t height,
+    int32_t refresh);
 
 /* == Data ================================================================= */
 
@@ -152,11 +157,22 @@ wlmbe_output_t *wlmbe_output_create(
 
     // Set modes for backends that have them.
     if (attr_ptr->has_mode) {
-        wlr_output_state_set_custom_mode(
-            &state,
+        // Prefer the monitor's own mode: a custom mode gets generic CVT
+        // timings, which need more link bandwidth (eg. MST on a dock).
+        struct wlr_output_mode *mode_ptr = _wlmbe_output_find_mode(
+            output_ptr->wlr_output_ptr,
             attr_ptr->mode.width,
             attr_ptr->mode.height,
             attr_ptr->mode.refresh);
+        if (NULL != mode_ptr) {
+            wlr_output_state_set_mode(&state, mode_ptr);
+        } else {
+            wlr_output_state_set_custom_mode(
+                &state,
+                attr_ptr->mode.width,
+                attr_ptr->mode.height,
+                attr_ptr->mode.refresh);
+        }
     } else {
         if (!wl_list_empty(&output_ptr->wlr_output_ptr->modes)) {
             struct wlr_output_mode *mode_ptr = wlr_output_preferred_mode(
@@ -262,6 +278,45 @@ wlmbe_output_t *wlmbe_output_from_dlnode(bs_dllist_node_t *dlnode_ptr)
 }
 
 /* == Local (static) methods =============================================== */
+
+/* ------------------------------------------------------------------------- */
+/**
+ * Finds the output's own mode matching the dimensions, with the refresh rate
+ * closest to `refresh` (within 0.5Hz). If `refresh` is 0, the preferred
+ * mode of these dimensions, or else the one with the highest refresh rate.
+ *
+ * @param wlr_output_ptr
+ * @param width
+ * @param height
+ * @param refresh             In mHz, or 0.
+ *
+ * @return The mode, or NULL if none matches.
+ */
+struct wlr_output_mode *_wlmbe_output_find_mode(
+    struct wlr_output *wlr_output_ptr,
+    int32_t width,
+    int32_t height,
+    int32_t refresh)
+{
+    struct wlr_output_mode *best_ptr = NULL;
+    struct wlr_output_mode *mode_ptr;
+    wl_list_for_each(mode_ptr, &wlr_output_ptr->modes, link) {
+        if (mode_ptr->width != width || mode_ptr->height != height) continue;
+        if (0 >= refresh) {
+            if (mode_ptr->preferred) return mode_ptr;
+            if (NULL == best_ptr || mode_ptr->refresh > best_ptr->refresh) {
+                best_ptr = mode_ptr;
+            }
+            continue;
+        }
+        int32_t d = abs(mode_ptr->refresh - refresh);
+        if (500 < d) continue;
+        if (NULL == best_ptr || d < abs(best_ptr->refresh - refresh)) {
+            best_ptr = mode_ptr;
+        }
+    }
+    return best_ptr;
+}
 
 /* ------------------------------------------------------------------------- */
 /**
