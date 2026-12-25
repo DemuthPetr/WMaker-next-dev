@@ -16,6 +16,9 @@ export _JAVA_AWT_WM_NONREPARENTING=1
 # working) and points the commands in the configuration at the renamed tools.
 # Where the new folder exists already, missing files are copied over and the
 # old folder stays.
+NEOWMAKER_RENAME='s/wmaker-next/neowmaker/g; s/WMaker-Next/NeoWMaker/g;
+    s/\bwlm(battery|clock|cpugraph|eyes|memgraph|netgraph|tool)\b/neowm\1/g;
+    s/\bWLM(Battery|Clock|CPUGraph|Eyes|MemGraph|NetGraph)\b/NeoWM\1/g'
 neowmaker_migrate() {   # $1: parent folder, $2: rewrite the configuration files (yes/no)
     [ -d "$1/wmaker-next" ] && [ ! -L "$1/wmaker-next" ] || return 0
     if [ -e "$1/neowmaker" ]; then
@@ -29,8 +32,13 @@ neowmaker_migrate() {   # $1: parent folder, $2: rewrite the configuration files
     done
     [ "$2" = yes ] || return 0
     for f in "$1/neowmaker"/*.plist "$1/neowmaker"/*.ini "$1/neowmaker"/*.order; do
-        [ -f "$f" ] && sed -E -i 's/wmaker-next-/neowmaker-/g; s/WMaker-Next/NeoWMaker/g;
-            s/\bwlm(battery|clock|cpugraph|eyes|memgraph|netgraph|tool)\b/neowm\1/g' "$f"
+        [ -f "$f" ] && sed -E -i "$NEOWMAKER_RENAME" "$f"
+    done
+    # Autostarted dock apps (wmaker-next.wlmclock.desktop): under the new names.
+    for f in "$1/autostart"/wmaker-next.*.desktop; do
+        [ -f "$f" ] || continue
+        n="$1/autostart/$(basename "$f" | sed -E "$NEOWMAKER_RENAME")"
+        [ -e "$n" ] || { sed -E "$NEOWMAKER_RENAME" "$f" > "$n" && rm -f "$f"; }
     done
 }
 neowmaker_migrate "${XDG_CONFIG_HOME:-$HOME/.config}" yes
