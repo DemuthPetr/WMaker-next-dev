@@ -3,12 +3,12 @@
 //! for details.
 //! @include etc/RootMenu.plist
 // Definition of root menu. Follows Window Maker plist order. On the first
-// login, wmaker-next-autostart writes ~/.config/wmaker-next/RootMenu.plist
-// with the installed applications (wmaker-next-settings --generate-menu).
+// login, neowmaker-autostart writes ~/.config/neowmaker/RootMenu.plist
+// with the installed applications (neowmaker-settings --generate-menu).
 ("Root Menu",
  ("Run...", ShellExecute, "fuzzel"),
  ("Terminal", LaunchTerminal),
- ("WMaker-Next Settings", ShellExecute, "wmaker-next-settings"),
+ ("NeoWMaker Settings", ShellExecute, "neowmaker-settings"),
  ("Outputs...",
   ("Magnify", OutputMagnify),
   ("Reduce", OutputReduce),

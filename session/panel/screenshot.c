@@ -1,9 +1,9 @@
-// wmaker-next-screenshot: Saves a screenshot as PNG, through wlr-screencopy.
+// neowmaker-screenshot: Saves a screenshot as PNG, through wlr-screencopy.
 //
-//   wmaker-next-screenshot [--output NAME] [--region] [--delay SECONDS] [FILE]
+//   neowmaker-screenshot [--output NAME] [--region] [--delay SECONDS] [FILE]
 //
 // Without --output, all displays are captured, arranged as in the layout.
-// --region lets you drag a rectangle first (wmaker-next-panel --select-region).
+// --region lets you drag a rectangle first (neowmaker-panel --select-region).
 // FILE defaults to ~/Pictures/Screenshots/Screenshot_YYYY-MM-DD_HH-MM-SS.png
 // (XDG_PICTURES_DIR). Prints the file's path, and notifies (notify-send).
 #define _GNU_SOURCE
@@ -130,7 +130,7 @@ static bool capture(struct wl_display *display, struct output *o) {
     while (!o->have_buffer_info && !o->failed && wl_display_dispatch(display) != -1) {}
     if (o->failed) return false;
     size_t size = (size_t)o->stride * o->buf_height;
-    int fd = memfd_create("wmaker-next-screenshot", MFD_CLOEXEC);
+    int fd = memfd_create("neowmaker-screenshot", MFD_CLOEXEC);
     if (fd < 0 || ftruncate(fd, size) < 0) return false;
     o->data = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (MAP_FAILED == o->data) return false;
@@ -192,7 +192,7 @@ static char *pictures_dir(void) {
 }
 
 static int usage(void) {
-    fprintf(stderr, "Usage: wmaker-next-screenshot [--output NAME] [--region] [--delay SECONDS] [FILE]\n");
+    fprintf(stderr, "Usage: neowmaker-screenshot [--output NAME] [--region] [--delay SECONDS] [FILE]\n");
     return 2;
 }
 
@@ -211,10 +211,10 @@ int main(int argc, char **argv) {
     // The region first: The selection overlay must be gone before the capture.
     int rx = 0, ry = 0, rw = 0, rh = 0;
     if (region) {
-        FILE *p = popen("wmaker-next-panel --select-region", "r");
+        FILE *p = popen("neowmaker-panel --select-region", "r");
         if (!p || 4 != fscanf(p, "%d %d %d %d", &rx, &ry, &rw, &rh) || rw <= 0 || rh <= 0) {
             if (p) pclose(p);
-            fprintf(stderr, "wmaker-next-screenshot: no region selected\n");
+            fprintf(stderr, "neowmaker-screenshot: no region selected\n");
             return 1;
         }
         pclose(p);
@@ -224,13 +224,13 @@ int main(int argc, char **argv) {
 
     struct wl_display *display = wl_display_connect(NULL);
     if (!display) {
-        fprintf(stderr, "wmaker-next-screenshot: cannot connect to the Wayland display\n");
+        fprintf(stderr, "neowmaker-screenshot: cannot connect to the Wayland display\n");
         return 1;
     }
     wl_registry_add_listener(wl_display_get_registry(display), &registry_listener, NULL);
     wl_display_roundtrip(display);
     if (!shm || !screencopy || !xdg_output_manager || !outputs) {
-        fprintf(stderr, "wmaker-next-screenshot: the compositor lacks screencopy or xdg-output\n");
+        fprintf(stderr, "neowmaker-screenshot: the compositor lacks screencopy or xdg-output\n");
         return 1;
     }
     for (struct output *o = outputs; o; o = o->next) {
@@ -248,7 +248,7 @@ int main(int argc, char **argv) {
         if (only && (!o->name || strcmp(o->name, only))) continue;
         if (o->width <= 0 || o->height <= 0) continue;
         if (!capture(display, o)) {
-            fprintf(stderr, "wmaker-next-screenshot: capturing %s failed\n", o->name ? o->name : "?");
+            fprintf(stderr, "neowmaker-screenshot: capturing %s failed\n", o->name ? o->name : "?");
             continue;
         }
         double ok = (double)((o->transform & 1) ? o->buf_height : o->buf_width) / o->width;
@@ -260,7 +260,7 @@ int main(int argc, char **argv) {
         ++n;
     }
     if (!n) {
-        fprintf(stderr, "wmaker-next-screenshot: nothing captured%s%s\n",
+        fprintf(stderr, "neowmaker-screenshot: nothing captured%s%s\n",
                 only ? " for " : "", only ? only : "");
         return 1;
     }
@@ -270,7 +270,7 @@ int main(int argc, char **argv) {
         if (rx + rw < x1) x1 = rx + rw;
         if (ry + rh < y1) y1 = ry + rh;
         if (x1 <= x0 || y1 <= y0) {
-            fprintf(stderr, "wmaker-next-screenshot: the region is off the displays\n");
+            fprintf(stderr, "neowmaker-screenshot: the region is off the displays\n");
             return 1;
         }
     }
@@ -304,14 +304,14 @@ int main(int argc, char **argv) {
     cairo_status_t st = cairo_surface_write_to_png(img, path);
     cairo_surface_destroy(img);
     if (CAIRO_STATUS_SUCCESS != st) {
-        fprintf(stderr, "wmaker-next-screenshot: cannot write %s: %s\n", path, cairo_status_to_string(st));
+        fprintf(stderr, "neowmaker-screenshot: cannot write %s: %s\n", path, cairo_status_to_string(st));
         return 1;
     }
     printf("%s\n", path);
     if (!file && 0 == access("/usr/bin/notify-send", X_OK)) {
         pid_t pid = fork();
         if (0 == pid) {
-            execl("/usr/bin/notify-send", "notify-send", "-a", "WMaker-Next", "-i", path,
+            execl("/usr/bin/notify-send", "notify-send", "-a", "NeoWMaker", "-i", path,
                   "Screenshot saved", path, (char *)NULL);
             _exit(127);
         }

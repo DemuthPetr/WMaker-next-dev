@@ -34,7 +34,7 @@ extern "C" {
  * when it closed, and puts the application's next window there. Only while
  * @ref wlmtk_behavior_t::remember_positions is set.
  *
- * Kept in $XDG_CONFIG_HOME/wmaker-next/WindowPositions.plist.
+ * Kept in $XDG_CONFIG_HOME/neowmaker/WindowPositions.plist.
  *
  * @param server_ptr
  *

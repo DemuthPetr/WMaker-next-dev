@@ -292,10 +292,10 @@ wlmaker_clip_t *wlmaker_clip_create(
     if (NULL == clip_ptr->image_path_ptr) {
         bs_log(
             BS_WARNING,
-            "Failed to locate ${XDG_DATA_DIRS}/wmaker-next/icons/clip-56x56.png");
+            "Failed to locate ${XDG_DATA_DIRS}/neowmaker/icons/clip-56x56.png");
 #ifdef WLMAKER_SOURCE_FALLBACK
         clip_ptr->image_path_ptr = logged_strdup(
-            WLMAKER_SOURCE_DIR "/share/wmaker-next/icons/clip-56x56.png");
+            WLMAKER_SOURCE_DIR "/share/neowmaker/icons/clip-56x56.png");
 #endif
     }
     if (NULL == clip_ptr->image_path_ptr) {
@@ -1015,7 +1015,7 @@ static void _wlmaker_clip_run_settings(
         clip_ptr->server_ptr->config_dict_ptr, "SettingsCommand");
     const char *argv[] = {
         "/bin/sh", "-c", "exec \"$0\" \"$1\" \"$2\"",
-        NULL != cmd_ptr ? cmd_ptr : "wmaker-next-settings",
+        NULL != cmd_ptr ? cmd_ptr : "neowmaker-settings",
         option_ptr, NULL != arg_ptr ? arg_ptr : "", NULL };
     wlmaker_subprocess_monitor_run(
         clip_ptr->server_ptr->monitor_ptr,

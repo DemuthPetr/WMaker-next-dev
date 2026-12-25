@@ -57,11 +57,11 @@
         Mode = SuggestServer;
     };
     KeyBindings = {
-        // Screenshots (wmaker-next-screenshot, to ~/Pictures/Screenshots or
+        // Screenshots (neowmaker-screenshot, to ~/Pictures/Screenshots or
         // the XDG pictures directory): all displays, a region, in 5 s.
-        "Print" = (ShellExecute, "wmaker-next-screenshot");
-        "Shift+Print" = (ShellExecute, "wmaker-next-screenshot --region");
-        "Ctrl+Print" = (ShellExecute, "wmaker-next-screenshot --delay 5");
+        "Print" = (ShellExecute, "neowmaker-screenshot");
+        "Shift+Print" = (ShellExecute, "neowmaker-screenshot --region");
+        "Ctrl+Print" = (ShellExecute, "neowmaker-screenshot --delay 5");
         "Ctrl+Alt+Backspace" = Quit;
 
         "Ctrl+Alt+L" = LockScreen;
@@ -166,10 +166,10 @@
         IdleSeconds = 300;
         Command = "/usr/bin/swaylock";
     };
-    // Optional array: Commands to start once WMaker-Next is running. The
+    // Optional array: Commands to start once NeoWMaker is running. The
     // session's autostart starts the panel and the XDG autostart entries.
     Autostart = (
-        "wmaker-next-autostart"
+        "neowmaker-autostart"
     );
     Outputs = (
         {

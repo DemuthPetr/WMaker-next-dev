@@ -36,7 +36,7 @@ public:
         auto *ls = LayerShellQt::Window::get(windowHandle());
         ls->setLayer(LayerShellQt::Window::LayerOverlay);
         ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityExclusive);
-        ls->setScope("wmaker-next-region");
+        ls->setScope("neowmaker-region");
         ls->setAnchors(LayerShellQt::Window::Anchors(
             LayerShellQt::Window::AnchorTop | LayerShellQt::Window::AnchorBottom |
             LayerShellQt::Window::AnchorLeft | LayerShellQt::Window::AnchorRight));

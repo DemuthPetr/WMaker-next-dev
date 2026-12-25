@@ -36,7 +36,7 @@ extern "C" {
  * application windows (app ID, workspace, position, size, state) to
  * `Session.plist` in wlmaker's config dir. At the next start, windows of the
  * saved applications are put back where they were, once each, as they map.
- * Relaunching the applications is up to the session (wmaker-next-settings
+ * Relaunching the applications is up to the session (neowmaker-settings
  * --restore-session, from the autostart).
  *
  * @param server_ptr

@@ -40,7 +40,7 @@ Bar::Bar(const PanelConfig &config, ToplevelManager *toplevels)
     auto *ls = LayerShellQt::Window::get(windowHandle());
     ls->setLayer(LayerShellQt::Window::LayerTop);
     ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
-    ls->setScope("wmaker-next-panel");
+    ls->setScope("neowmaker-panel");
     const bool bottom = config.position == "bottom";
     ls->setAnchors(LayerShellQt::Window::Anchors(
         LayerShellQt::Window::AnchorLeft | LayerShellQt::Window::AnchorRight |

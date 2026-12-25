@@ -124,16 +124,16 @@ void wlmaker_positions_destroy(wlmaker_positions_t *positions_ptr)
 /* == Local (static) methods =============================================== */
 
 /* ------------------------------------------------------------------------- */
-/** Path to `WindowPositions.plist`, in $XDG_CONFIG_HOME/wmaker-next. */
+/** Path to `WindowPositions.plist`, in $XDG_CONFIG_HOME/neowmaker. */
 char *_wlmaker_positions_path(void)
 {
     const char *config_ptr = getenv("XDG_CONFIG_HOME");
     if (NULL != config_ptr && '\0' != *config_ptr) {
-        return bs_strdupf("%s/wmaker-next/WindowPositions.plist", config_ptr);
+        return bs_strdupf("%s/neowmaker/WindowPositions.plist", config_ptr);
     }
     const char *home_ptr = getenv("HOME");
     if (NULL == home_ptr) return NULL;
-    return bs_strdupf("%s/.config/wmaker-next/WindowPositions.plist", home_ptr);
+    return bs_strdupf("%s/.config/neowmaker/WindowPositions.plist", home_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -180,7 +180,7 @@ bool _wlmaker_positions_save(wlmaker_positions_t *positions_ptr)
         free(path_ptr);
         return false;
     }
-    fprintf(f, "// Written by WMaker-Next: Where application windows were.\n"
+    fprintf(f, "// Written by NeoWMaker: Where application windows were.\n"
             "{\n  Windows = (\n");
     for (bs_dllist_node_t *dlnode_ptr = positions_ptr->entries.head_ptr;
          NULL != dlnode_ptr;

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=NeoWMaker
+Comment=Window Maker-style desktop, native Wayland compositor
+Exec=@CMAKE_INSTALL_PREFIX@/bin/neowmaker
+Type=Application
+Icon=neowmaker

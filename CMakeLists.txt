@@ -22,8 +22,8 @@ cmake_minimum_required(VERSION 3.14)
 project(
   wlmaker
   VERSION "0.8.1"
-  DESCRIPTION "WMaker-Next - A Wayland compositor inspired by Window Maker"
-  HOMEPAGE_URL "https://github.com/DemuthPetr/WMaker-next"
+  DESCRIPTION "NeoWMaker - A Window Maker-style compositor, native to Wayland"
+  HOMEPAGE_URL "https://github.com/DemuthPetr/NeoWMaker"
   LANGUAGES C)
 
 # Requires out-of-source builds.
@@ -68,9 +68,9 @@ endif()
 include(GNUInstallDirs)
 if(CMAKE_INSTALL_PREFIX STREQUAL "/usr")
   # For targets /usr, forces configurations into XDG config default path.
-  set(WLMAKER_INSTALL_CONFIG_DIR "/etc/xdg/wmaker-next")
+  set(WLMAKER_INSTALL_CONFIG_DIR "/etc/xdg/neowmaker")
 else()
-  set(WLMAKER_INSTALL_CONFIG_DIR "${CMAKE_INSTALL_SYSCONFDIR}/xdg/wmaker-next")
+  set(WLMAKER_INSTALL_CONFIG_DIR "${CMAKE_INSTALL_SYSCONFDIR}/xdg/neowmaker")
 endif()
 include(CTest)
 find_package(PkgConfig REQUIRED)

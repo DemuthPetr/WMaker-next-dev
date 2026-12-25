@@ -294,7 +294,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
 
     case WLMAKER_ACTION_REBOOT:
     case WLMAKER_ACTION_POWER_OFF:
-        // As Quit: The applications close first. Then wmaker-next runs this,
+        // As Quit: The applications close first. Then neowmaker runs this,
         // as it exits.
         server_ptr->after_quit_command_ptr =
             WLMAKER_ACTION_REBOOT == action ?
@@ -360,7 +360,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         if (NULL == app_id_ptr || 0 == *app_id_ptr) break;
         argv = (const char*[]){
             "/bin/sh", "-c", "exec \"$0\" --dock-add \"$1\"",
-            NULL != cmd_ptr ? cmd_ptr : "wmaker-next-settings",
+            NULL != cmd_ptr ? cmd_ptr : "neowmaker-settings",
             app_id_ptr, NULL };
         wlmaker_subprocess_monitor_run(
             server_ptr->monitor_ptr,
@@ -370,7 +370,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
 
     case WLMAKER_ACTION_WINDOW_ATTRIBUTES: {
         // Opens the attributes inspector (Config.plist AttributesCommand,
-        // wmaker-next-settings by default) for the window's application.
+        // neowmaker-settings by default) for the window's application.
         workspace_ptr = wlmtk_root_get_current_workspace(server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
         if (NULL == window_ptr) break;
@@ -381,7 +381,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         // App ID & title come from the client: Arguments, never shell code.
         argv = (const char*[]){
             "/bin/sh", "-c", "exec \"$0\" --attributes \"$1\" \"$2\"",
-            NULL != cmd_ptr ? cmd_ptr : "wmaker-next-settings",
+            NULL != cmd_ptr ? cmd_ptr : "neowmaker-settings",
             NULL != app_id_ptr ? app_id_ptr : "",
             NULL != title_ptr ? title_ptr : "",
             NULL };

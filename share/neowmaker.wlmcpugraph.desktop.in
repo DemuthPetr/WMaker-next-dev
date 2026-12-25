@@ -1,9 +1,9 @@
 [Desktop Entry]
 Name=WLMCPUGraph
-GenericName="WMaker-Next CPU usage graph dockapp"
+GenericName="NeoWMaker CPU usage graph dockapp"
 Comment="Display CPU usage"
 Exec=@CMAKE_INSTALL_PREFIX@/bin/wlmcpugraph
 Type=Application
 Categories=Utility;Monitor;
-Keywords=cpu;monitoring;dockapp;wmaker-next
+Keywords=cpu;monitoring;dockapp;neowmaker
 Icon=wlmcpugraph

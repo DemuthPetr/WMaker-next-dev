@@ -1,13 +1,13 @@
 #!/bin/sh
-# Runs once wmaker-next is up (Config.plist Autostart).
+# Runs once neowmaker is up (Config.plist Autostart).
 
 # D-Bus- and systemd-activated apps (portals, apps started by other apps) need this session's display.
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP
 
 # Panel (clock, taskbar) and the notification server. Started first: apps
 # block on notification calls while no server answers.
-# (wmaker-next-session put ~/.local/bin on PATH.)
-command -v wmaker-next-panel >/dev/null 2>&1 && wmaker-next-panel &
+# (neowmaker-session put ~/.local/bin on PATH.)
+command -v neowmaker-panel >/dev/null 2>&1 && neowmaker-panel &
 
 # Polkit authentication agent: asks for the password when an app needs root
 # (GParted, partitions, printers, ...). Plasma's is autostarted in KDE only.
@@ -23,15 +23,15 @@ done
 
 # First login: a root menu listing the installed applications. The
 # compositor re-reads it on the signal that --apply sends.
-if [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/wmaker-next/RootMenu.plist" ] &&
-       command -v wmaker-next-settings >/dev/null 2>&1; then
-    wmaker-next-settings --generate-menu >/dev/null 2>&1 &&
-        wmaker-next-settings --apply >/dev/null 2>&1
+if [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/neowmaker/RootMenu.plist" ] &&
+       command -v neowmaker-settings >/dev/null 2>&1; then
+    neowmaker-settings --generate-menu >/dev/null 2>&1 &&
+        neowmaker-settings --apply >/dev/null 2>&1
 fi
 
 # Starts XDG autostart entries (~/.config/autostart, /etc/xdg/autostart), in
-# the order (and with the waits) set in wmaker-next-settings -> Autostart.
+# the order (and with the waits) set in neowmaker-settings -> Autostart.
 # Without it, plain dex (no particular order).
-command -v wmaker-next-settings >/dev/null 2>&1 && exec wmaker-next-settings --autostart
+command -v neowmaker-settings >/dev/null 2>&1 && exec neowmaker-settings --autostart
 command -v dex >/dev/null 2>&1 || exit 0
-exec dex --autostart --environment wmaker-next
+exec dex --autostart --environment neowmaker

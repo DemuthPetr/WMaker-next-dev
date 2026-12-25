@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=NeoWMaker
+Comment=Window Maker-style desktop, native Wayland compositor
+Exec=neowmaker-session
+Type=Application
+DesktopNames=neowmaker
+Icon=neowmaker

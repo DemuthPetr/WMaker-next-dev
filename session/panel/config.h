@@ -1,4 +1,4 @@
-// WMaker-Next panel configuration: ~/.config/wmaker-next/panel.ini
+// NeoWMaker panel configuration: ~/.config/neowmaker/panel.ini
 #pragma once
 
 #include <QColor>

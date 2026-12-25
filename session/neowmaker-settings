@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""wmaker-next-settings: WMaker-Next preferences, in the spirit of Window Maker's WPrefs.
+"""neowmaker-settings: NeoWMaker preferences, in the spirit of Window Maker's WPrefs.
 
 Dock launchers; the panes (dock, clip, mini-windows, system tray): placement, icon size,
 lines, order and sorting; window effects, themes, the Alt+Tab switcher, autostart apps and the
 generated root menu. Themes: installed ones, classic Window Maker imports, and a browser for
 Window Maker themes on opendesktop.org (download, preview, apply). Saving applies the changes
-to the running WMaker-Next (SIGHUP).
+to the running NeoWMaker (SIGHUP).
 
 GUI (PyQt6) by default. Headless helpers:
-  wmaker-next-settings --import-plasma-dock   replace the dock launchers with Plasma's panel launchers
-  wmaker-next-settings --generate-menu        write RootMenu.plist with an Applications menu by category
-  wmaker-next-settings --theme NAME|FILE      use a theme ("Default" for the built-in one) and apply it
-  wmaker-next-settings --import-theme FILE    convert a Window Maker theme (.style, .themed, tarball)
-  wmaker-next-settings --apply                make the running WMaker-Next re-read its configuration
-  wmaker-next-settings --autostart            start the autostart apps, in the order set here
+  neowmaker-settings --import-plasma-dock   replace the dock launchers with Plasma's panel launchers
+  neowmaker-settings --generate-menu        write RootMenu.plist with an Applications menu by category
+  neowmaker-settings --theme NAME|FILE      use a theme ("Default" for the built-in one) and apply it
+  neowmaker-settings --import-theme FILE    convert a Window Maker theme (.style, .themed, tarball)
+  neowmaker-settings --apply                make the running NeoWMaker re-read its configuration
+  neowmaker-settings --autostart            start the autostart apps, in the order set here
 """
 import os
 import re
@@ -32,14 +32,14 @@ import sys
 HOME = os.path.expanduser("~")
 # A repository checkout: session/ next to etc/ and share/. Installed: /usr/bin.
 SOURCE_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wmaker-next")
+CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "neowmaker")
 DATA_HOME = os.environ.get("XDG_DATA_HOME", HOME + "/.local/share")
-ICON_DIR = os.path.join(DATA_HOME, "wmaker-next", "icons")
+ICON_DIR = os.path.join(DATA_HOME, "neowmaker", "icons")
 STATE_FILE = os.path.join(CONFIG_DIR, "State.plist")
 CONFIG_FILE = os.path.join(CONFIG_DIR, "Config.plist")
-PANEL_INI = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wmaker-next", "panel.ini")
+PANEL_INI = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "neowmaker", "panel.ini")
 ROOT_MENU_FILE = os.path.join(CONFIG_DIR, "RootMenu.plist")
-THEMES_DIR = os.path.join(DATA_HOME, "wmaker-next", "Themes")   # Imported themes go here, too.
+THEMES_DIR = os.path.join(DATA_HOME, "neowmaker", "Themes")   # Imported themes go here, too.
 
 
 def tool(name):
@@ -63,25 +63,25 @@ def default_file(*parts):
         dirs = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
         dirs.append(os.path.join(SOURCE_DIR, "share"))
     for d in dirs:
-        path = os.path.join(d, "wmaker-next", *rest)
+        path = os.path.join(d, "neowmaker", *rest)
         if os.path.exists(path):
             return path
     return os.path.join(SOURCE_DIR, kind, *rest)
 
 
-SETTINGS_BIN = tool("wmaker-next-settings")
+SETTINGS_BIN = tool("neowmaker-settings")
 AUTOSTART_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "autostart")
-AUTOSTART_ORDER = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "wmaker-next",
+AUTOSTART_ORDER = os.path.join(os.environ.get("XDG_CONFIG_HOME", HOME + "/.config"), "neowmaker",
                                "autostart.order")
-DESKTOP_ENV = "wmaker-next"   # As wmaker-next-autostart tells dex: --environment wmaker-next.
+DESKTOP_ENV = "neowmaker"   # As neowmaker-autostart tells dex: --environment neowmaker.
 PLASMA_APPLETS = os.path.join(HOME, ".config", "plasma-org.kde.plasma.desktop-appletsrc")
 DEFAULT_STATE = default_file("etc", "State.plist")
 # The Panel section (top bar, notifications) is hidden for now; panel.ini still applies.
 SHOW_PANEL_SECTION = False
-ICON_PX = 112   # WMaker-Next scales to the tile's 56 px content; 2x stays sharp on scaled outputs.
+ICON_PX = 112   # NeoWMaker scales to the tile's 56 px content; 2x stays sharp on scaled outputs.
 
 
-# == GNUstep-style text plist (the subset WMaker-Next's libbase reads) ==========
+# == GNUstep-style text plist (the subset NeoWMaker's libbase reads) ==========
 
 class PlistError(Exception):
     pass
@@ -238,7 +238,7 @@ def shown(entry):
     if entry.get("Type") != "Application" or entry.get("NoDisplay") == "true" or entry.get("Hidden") == "true":
         return False
     only = [x for x in entry.get("OnlyShowIn", "").split(";") if x]
-    return not only or "wmaker-next" in only or "wlmaker" in only
+    return not only or "neowmaker" in only or "wlmaker" in only
 
 
 def all_apps():
@@ -298,7 +298,7 @@ def use_desktop_icon_theme():
 
 
 def render_icon(entry, size=ICON_PX):
-    """Renders the entry's icon into WMaker-Next's icon dir, returns the file name relative to it."""
+    """Renders the entry's icon into NeoWMaker's icon dir, returns the file name relative to it."""
     from PyQt6.QtCore import QSize
     from PyQt6.QtGui import QIcon
 
@@ -340,7 +340,7 @@ def save_dock(launchers, options=None):
 
 
 def write_state(state):
-    write_atomic(STATE_FILE, "// Written by wmaker-next-settings.\n" + plist_dumps(state) + "\n")
+    write_atomic(STATE_FILE, "// Written by neowmaker-settings.\n" + plist_dumps(state) + "\n")
 
 
 # Panes placed along a screen edge: (State.plist key, label, default edge, default anchor).
@@ -407,7 +407,7 @@ def pane_options():
 
 
 def save_pane_options(options):
-    """options: as pane_options(). WMaker-Next and the tray (panel) apply them live."""
+    """options: as pane_options(). NeoWMaker and the tray (panel) apply them live."""
     state = load_state()
     for key, o in options.items():
         d = state.setdefault(key, {})
@@ -529,7 +529,7 @@ def launcher_dialog(parent, launcher, title="Dock icon settings"):
     icon_row = QHBoxLayout()
     for w in (preview, icon_edit, browse_b):
         icon_row.addWidget(w)
-    auto = QCheckBox("Start when WMaker-Next starts")
+    auto = QCheckBox("Start when NeoWMaker starts")
     auto.setChecked(plist_bool(launcher.get("AutoLaunch")))
     lock = QCheckBox("Lock (prevent accidental removal)")
     lock.setChecked(plist_bool(launcher.get("Lock")))
@@ -564,7 +564,7 @@ def launcher_dialog(parent, launcher, title="Dock icon settings"):
         launcher.pop("Lock", None)
     v = icon_name["value"].strip()
     if v and v != launcher.get("Icon"):
-        # WMaker-Next reads icons from its icon dir: Render the chosen one there.
+        # NeoWMaker reads icons from its icon dir: Render the chosen one there.
         launcher["Icon"] = render_icon({"Icon": v, "_id": os.path.splitext(os.path.basename(v))[0] or "icon"})
     return launcher
 
@@ -594,9 +594,9 @@ SESSION_MENU = ["Session...",
                 ["Restart", "Reboot"],
                 ["Shut Down", "PowerOff"]]
 SCREENSHOT_MENU = ["Screenshot",
-                   ["All displays", "ShellExecute", "wmaker-next-screenshot"],
-                   ["Region...", "ShellExecute", "wmaker-next-screenshot --region"],
-                   ["In 5 seconds", "ShellExecute", "wmaker-next-screenshot --delay 5"],
+                   ["All displays", "ShellExecute", "neowmaker-screenshot"],
+                   ["Region...", "ShellExecute", "neowmaker-screenshot --region"],
+                   ["In 5 seconds", "ShellExecute", "neowmaker-screenshot --delay 5"],
                    ["Open screenshots folder", "ShellExecute",
                     "xdg-open \"$(xdg-user-dir PICTURES)/Screenshots\""]]
 
@@ -623,7 +623,7 @@ def generate_menu(apps=None):
             ["Run...", "ShellExecute", "fuzzel"],
             ["Terminal", "LaunchTerminal"],
             applications,
-            ["WMaker-Next Settings", "Execute", SETTINGS_BIN],
+            ["NeoWMaker Settings", "Execute", SETTINGS_BIN],
             ["Outputs...",
              ["Magnify", "OutputMagnify"],
              ["Reduce", "OutputReduce"],
@@ -690,7 +690,7 @@ def load_root_menu():
 
 
 def save_root_menu(menu):
-    text = "// Written by wmaker-next-settings (Menu).\n" + plist_dumps(menu) + "\n"
+    text = "// Written by neowmaker-settings (Menu).\n" + plist_dumps(menu) + "\n"
     plist_loads(text)
     write_atomic(ROOT_MENU_FILE, text)
 
@@ -774,7 +774,7 @@ def autostart_all():
 
 
 def load_autostart_order():
-    """[(desktop file name, delay in seconds)], as set in wmaker-next-settings."""
+    """[(desktop file name, delay in seconds)], as set in neowmaker-settings."""
     order = []
     try:
         with open(AUTOSTART_ORDER) as f:
@@ -793,7 +793,7 @@ def load_autostart_order():
 
 
 def save_autostart_order(order):
-    write_atomic(AUTOSTART_ORDER, "# Start order of autostart apps, written by wmaker-next-settings.\n"
+    write_atomic(AUTOSTART_ORDER, "# Start order of autostart apps, written by neowmaker-settings.\n"
                  "# <desktop file> [seconds to wait before starting it]. Unlisted apps start last.\n"
                  + "".join("%s%s\n" % (name, " %g" % delay if delay else "") for name, delay in order))
 
@@ -813,7 +813,7 @@ def run_autostart():
     dex runs each entry (Exec, TryExec, Path, Terminal), as `dex --autostart` would."""
     dex = shutil.which("dex")
     if not dex:
-        print("wmaker-next-settings: dex is not installed.", file=sys.stderr)
+        print("neowmaker-settings: dex is not installed.", file=sys.stderr)
         return 1
     started = []
     for e in autostart_all():
@@ -826,7 +826,7 @@ def run_autostart():
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             started.append(e["_path"])
         except OSError as ex:
-            print("wmaker-next-settings: can't start %s: %s" % (e["_id"], ex), file=sys.stderr)
+            print("neowmaker-settings: can't start %s: %s" % (e["_id"], ex), file=sys.stderr)
     # Then the applications of the last session (Window Maker's session saving).
     restore_session(started)
     return 0
@@ -884,8 +884,8 @@ def save_effects(effects):
         text = text[:span[0]] + block + text[span[1]:]
     else:
         i = text.index("{")
-        text = text[:i + 1] + "\n    // Look & feel, see wmaker-next-settings.\n    " + block + text[i + 1:]
-    plist_loads(text)  # Refuse to write something WMaker-Next can't read.
+        text = text[:i + 1] + "\n    // Look & feel, see neowmaker-settings.\n    " + block + text[i + 1:]
+    plist_loads(text)  # Refuse to write something NeoWMaker can't read.
     write_atomic(CONFIG_FILE, text)
     return True
 
@@ -893,7 +893,7 @@ def save_effects(effects):
 # == Themes =================================================================
 
 def theme_dirs():
-    return [THEMES_DIR] + [os.path.join(d, "wmaker-next", "Themes") for d in
+    return [THEMES_DIR] + [os.path.join(d, "neowmaker", "Themes") for d in
                            os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if d]
 
 
@@ -936,12 +936,12 @@ def save_theme(path):
     if path:
         i = text.index("{")
         text = text[:i + 1] + '\n    ThemeFile = %s;' % _plist_str(path) + text[i + 1:]
-    plist_loads(text)  # Refuse to write something WMaker-Next can't read.
+    plist_loads(text)  # Refuse to write something NeoWMaker can't read.
     write_atomic(CONFIG_FILE, text)
 
 
 def _wlmaker_pids():
-    """This session's WMaker-Next: The one holding our WAYLAND_DISPLAY's lock file. All of the
+    """This session's NeoWMaker: The one holding our WAYLAND_DISPLAY's lock file. All of the
     user's, when not run inside a Wayland session (eg. from a console)."""
     display = os.environ.get("WAYLAND_DISPLAY")
     runtime = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
@@ -966,7 +966,7 @@ def _all_wlmaker_pids():
             continue
         try:
             with open("/proc/%s/comm" % pid) as f:
-                if f.read().strip() not in ("wmaker-next", "wlmaker"):  # wlmaker: before the rename
+                if f.read().strip() not in ("neowmaker", "wmaker-next", "wlmaker"):  # earlier names
                     continue
             if os.stat("/proc/" + pid).st_uid == uid:
                 out.append(int(pid))
@@ -976,7 +976,7 @@ def _all_wlmaker_pids():
 
 
 def _handles_sighup(pid, sig=signal.SIGHUP):
-    """A WMaker-Next that handles the signal has it blocked (signalfd); older ones would die from it."""
+    """A NeoWMaker that handles the signal has it blocked (signalfd); older ones would die from it."""
     try:
         with open("/proc/%d/status" % pid) as f:
             for line in f:
@@ -987,7 +987,7 @@ def _handles_sighup(pid, sig=signal.SIGHUP):
     return False
 
 
-# -- Session (Config.plist Session, WMaker-Next's Session.plist) --------------------
+# -- Session (Config.plist Session, NeoWMaker's Session.plist) --------------------
 
 SESSION_FILE = os.path.join(CONFIG_DIR, "Session.plist")
 
@@ -1007,7 +1007,7 @@ def session_windows():
 
 
 def save_session_now():
-    """Has the running WMaker-Next save its session (SIGUSR1). Returns how many did."""
+    """Has the running NeoWMaker save its session (SIGUSR1). Returns how many did."""
     n = 0
     for pid in _wlmaker_pids():
         if _handles_sighup(pid, signal.SIGUSR1):
@@ -1017,7 +1017,7 @@ def save_session_now():
 
 
 def restore_session(started_paths=()):
-    """Launches the applications of the saved session, once each; WMaker-Next puts their
+    """Launches the applications of the saved session, once each; NeoWMaker puts their
     windows back. Skips apps already started (autostart, dock auto-launch) and this tool."""
     if not session_save_on_exit():
         return 0
@@ -1030,7 +1030,7 @@ def restore_session(started_paths=()):
             started.update(os.path.basename(w) for w in str(l.get("CommandLine", "")).split())
     n = 0
     for app_id in dict.fromkeys(w["AppId"] for w in session_windows()):
-        if app_id in ("wmaker-next-settings", "wmaker-next-panel"):
+        if app_id in ("neowmaker-settings", "neowmaker-panel"):
             continue
         e = find_app(app_id, apps)
         if e is not None:
@@ -1040,7 +1040,7 @@ def restore_session(started_paths=()):
         elif shutil.which(app_id):
             cmd = [app_id]
         else:
-            print("wmaker-next-settings: no application for %s in the session" % app_id, file=sys.stderr)
+            print("neowmaker-settings: no application for %s in the session" % app_id, file=sys.stderr)
             continue
         try:
             subprocess.Popen(cmd, start_new_session=True,
@@ -1048,12 +1048,12 @@ def restore_session(started_paths=()):
             started.add(os.path.basename(e["_path"]) if e else app_id)
             n += 1
         except OSError as ex:
-            print("wmaker-next-settings: can't start %s: %s" % (app_id, ex), file=sys.stderr)
+            print("neowmaker-settings: can't start %s: %s" % (app_id, ex), file=sys.stderr)
     return n
 
 
 def apply_live():
-    """Makes running WMaker-Next instances re-read configuration and state. Returns (applied, too_old)."""
+    """Makes running NeoWMaker instances re-read configuration and state. Returns (applied, too_old)."""
     applied = too_old = 0
     for pid in _wlmaker_pids():
         if _handles_sighup(pid):
@@ -1067,16 +1067,16 @@ def apply_live():
 def apply_message():
     applied, too_old = apply_live()
     if too_old and not applied:
-        return "Saved. The running WMaker-Next predates live reload: log out and in once to apply."
+        return "Saved. The running NeoWMaker predates live reload: log out and in once to apply."
     if not applied:
-        return "Saved. (WMaker-Next isn't running; applies at the next login.)"
+        return "Saved. (NeoWMaker isn't running; applies at the next login.)"
     return "Saved and applied."
 
 
 # -- Window Maker themes ------------------------------------------------------
 # A WM theme is a "style" plist (in Foo.themed/, or Foo.style), using textures
 # like (solid, black), (hgradient, c1, c2), (tpixmap, file, color). Converted to
-# a WMaker-Next theme: Based on the Default theme, with WM's colors and fonts.
+# a NeoWMaker theme: Based on the Default theme, with WM's colors and fonts.
 
 def _wm_color(v):
     from PyQt6.QtGui import QColor
@@ -1173,7 +1173,7 @@ def _default_theme():
 
 
 def convert_wm_style(style, name):
-    """WMaker-Next theme (dict) from a Window Maker style (dict)."""
+    """NeoWMaker theme (dict) from a Window Maker style (dict)."""
     t = _default_theme()
     t["Name"] = name
     win, tb = t["Window"], t["Window"]["TitleBar"]
@@ -1255,7 +1255,7 @@ def import_wm_theme(path, name=None, dest_dir=THEMES_DIR):
         raise RuntimeError("%s is not a Window Maker style." % path)
     theme = convert_wm_style(style, name)
     dest = os.path.join(dest_dir, re.sub(r"[^A-Za-z0-9_.+-]", "_", name) + ".plist")
-    write_atomic(dest, "// Converted from Window Maker theme %s by wmaker-next-settings.\n" % path
+    write_atomic(dest, "// Converted from Window Maker theme %s by neowmaker-settings.\n" % path
                  + plist_dumps(theme) + "\n")
     return dest
 
@@ -1357,7 +1357,7 @@ def save_config_entry(key, value):
         else:
             i = text.index("{")
             text = text[:i + 1] + "\n    " + block + text[i + 1:]
-    parsed = plist_loads(text)  # Refuse to write something WMaker-Next can't read.
+    parsed = plist_loads(text)  # Refuse to write something NeoWMaker can't read.
     if value is not None and str(parsed.get(key)) != str(_plist_normal(value)):
         raise RuntimeError("Could not write %s into %s." % (key, CONFIG_FILE))
     write_atomic(CONFIG_FILE, text)
@@ -1418,7 +1418,7 @@ def plist_num(v, default, kind=float):
         return default
 
 
-# -- WMaker-Next actions, for key bindings and hot corners ----------------------
+# -- NeoWMaker actions, for key bindings and hot corners ----------------------
 # (name, label, group). Arg-taking ones: ShellExecute, Execute (a command),
 # ThemeLoadFromFile (a theme file).
 ACTIONS = [
@@ -1469,7 +1469,7 @@ ACTIONS = [
     ("LockScreen", "Lock the screen", "Session"),
     ("InhibitLockBegin", "Keep the screen from locking", "Session"),
     ("InhibitLockEnd", "Allow the screen to lock again", "Session"),
-    ("Quit", "Log out (quit WMaker-Next)", "Session"),
+    ("Quit", "Log out (quit NeoWMaker)", "Session"),
     ("Suspend", "Sleep (lock, then suspend)", "Session"),
     ("Reboot", "Restart the computer (applications close first)", "Session"),
     ("PowerOff", "Shut down the computer (applications close first)", "Session"),
@@ -1522,7 +1522,7 @@ def xkb_catalog():
 
 
 class UsKeymap:
-    """Names keys as WMaker-Next matches them: By the US layout's keysym (libxkbcommon)."""
+    """Names keys as NeoWMaker matches them: By the US layout's keysym (libxkbcommon)."""
 
     def __init__(self):
         import ctypes
@@ -1584,14 +1584,14 @@ def workspaces():
     return [w for w in ws if isinstance(w, dict) and w.get("Name")] or [{"Name": "Main"}]
 
 
-WALLPAPER_DIR = os.path.join(DATA_HOME, "wmaker-next", "wallpapers")
+WALLPAPER_DIR = os.path.join(DATA_HOME, "neowmaker", "wallpapers")
 WALLPAPER_MODES = (("Fill", "Fill (crop to cover)"), ("Scale", "Scale (fit inside)"),
                    ("Stretch", "Stretch"), ("Center", "Center"), ("Tile", "Tile"))
-WALLPAPER_MAX = 7680   # Longer sides get scaled down: WMaker-Next keeps the image in memory.
+WALLPAPER_MAX = 7680   # Longer sides get scaled down: NeoWMaker keeps the image in memory.
 
 
 def wallpaper_png(path):
-    """A PNG WMaker-Next can load for the image at path: the file itself if it is a PNG of
+    """A PNG NeoWMaker can load for the image at path: the file itself if it is a PNG of
     sensible size, else a converted copy in WALLPAPER_DIR. None if unreadable."""
     from PyQt6.QtCore import Qt
     from PyQt6.QtGui import QImageReader
@@ -1615,10 +1615,10 @@ def wallpaper_png(path):
 
 
 def query_displays(app=None):
-    """The displays, from wmaker-next-outputs (wlr-output-management): [{name, description,
+    """The displays, from neowmaker-outputs (wlr-output-management): [{name, description,
     enabled, x, y, scale, transform, mode: [w, h, mHz], modes, primary, width_mm, ...}].
     Falls back to Qt's screens (no modes) if that fails."""
-    prog = os.environ.get("WMAKER_NEXT_OUTPUTS") or tool("wmaker-next-outputs")
+    prog = os.environ.get("NEOWMAKER_OUTPUTS") or tool("neowmaker-outputs")
     transforms = ("Normal", "Rotate90", "Rotate180", "Rotate270",
                   "Flip", "FlipAndRotate90", "FlipAndRotate180", "FlipAndRotate270")
     heads = []
@@ -1773,9 +1773,9 @@ def save_window_attributes(rules):
 
 # == Theme store: Window Maker themes on opendesktop.org (OCS API) ===========
 
-STORE_API = os.environ.get("WMAKER_NEXT_STORE_API", "https://api.opendesktop.org/ocs/v1")
+STORE_API = os.environ.get("NEOWMAKER_STORE_API", "https://api.opendesktop.org/ocs/v1")
 STORE_CATEGORY = "144"     # "Window-Maker Themes"
-STORE_CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "wmaker-next", "store")
+STORE_CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "neowmaker", "store")
 STORE_MAX_DOWNLOAD = 64 << 20
 # Sort presets: (label, list column, descending). Columns: Name, Author, Rating, Downloads, Updated.
 STORE_SORTS = (("Latest", 4, True), ("Top rated", 2, True), ("Most downloaded", 3, True),
@@ -1911,10 +1911,10 @@ def run_gui():
                                  QTreeWidgetItem, QVBoxLayout, QWidget)
 
     app = QApplication(sys.argv)
-    app.setApplicationName("wmaker-next-settings")
-    app.setDesktopFileName("wmaker-next-settings")
+    app.setApplicationName("neowmaker-settings")
+    app.setDesktopFileName("neowmaker-settings")
     use_desktop_icon_theme()
-    app.setWindowIcon(QIcon.fromTheme("wmaker-next-settings"))
+    app.setWindowIcon(QIcon.fromTheme("neowmaker-settings"))
 
     # Window Maker look: Fusion with the classic grey palette and Helvetica.
     app.setStyle("Fusion")
@@ -2233,10 +2233,10 @@ def run_gui():
         ini.setValue("Notifications/TimeoutMs", timeout.value() * 1000)
         ini.sync()
         # The panel reads its configuration at start: restart it.
-        panel = tool("wmaker-next-panel")
+        panel = tool("neowmaker-panel")
         if not os.access(panel, os.X_OK):
-            raise RuntimeError("Saved, but wmaker-next-panel was not found to restart.")
-        subprocess.run(["pkill", "-x", "wmaker-next-pan"], check=False)
+            raise RuntimeError("Saved, but neowmaker-panel was not found to restart.")
+        subprocess.run(["pkill", "-x", "neowmaker-panel"], check=False)
         subprocess.Popen([panel], start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if SHOW_PANEL_SECTION:
@@ -2368,7 +2368,7 @@ def run_gui():
     def fetch(url, done):
         """GET `url`; calls done(data, error)."""
         req = QNetworkRequest(QUrl(url))
-        req.setRawHeader(b"User-Agent", b"wmaker-next-settings")
+        req.setRawHeader(b"User-Agent", b"neowmaker-settings")
         req.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
                          QNetworkRequest.RedirectPolicy.NoLessSafeRedirectPolicy)
         reply = nam.get(req)
@@ -3178,7 +3178,7 @@ def run_gui():
         t["Name"] = "%s (custom)" % base
         os.makedirs(THEMES_DIR, exist_ok=True)
         path = os.path.join(THEMES_DIR, re.sub(r"[^\w.-]+", "_", base) + "-custom.plist")
-        text = "// Edited in WMaker-Next Settings -> Appearance.\n" + plist_dumps(t) + "\n"
+        text = "// Edited in NeoWMaker Settings -> Appearance.\n" + plist_dumps(t) + "\n"
         plist_loads(text)   # Refuse to write something unreadable.
         write_atomic(path, text)
         save_theme(path)
@@ -3374,7 +3374,7 @@ def run_gui():
 
     def sess_save_now():
         if not save_session_now():
-            QMessageBox.information(win, "Session", "The running WMaker-Next can't save a session "
+            QMessageBox.information(win, "Session", "The running NeoWMaker can't save a session "
                                     "(it predates session saving): log out and in once.")
             return
         QTimer.singleShot(500, sess_refresh)
@@ -3783,7 +3783,7 @@ def run_gui():
     us_keys = UsKeymap()
 
     class KeyCapture(QPushButton):
-        """Click, then press the key combination: Shows it as WMaker-Next writes it."""
+        """Click, then press the key combination: Shows it as NeoWMaker writes it."""
 
         def __init__(self, combo=""):
             super().__init__(combo or "Click to set keys")
@@ -4138,7 +4138,7 @@ def run_gui():
     wsl = QVBoxLayout(ws_page)
     wsl.addWidget(caption("Workspaces, in order. Double-click a name to rename it. Removing "
                           "happens from the end, and skips a workspace that is shown or holds "
-                          "windows (WMaker-Next keeps it until it is empty)."))
+                          "windows (NeoWMaker keeps it until it is empty)."))
     ws_list = QListWidget()
     ws_list.setIconSize(QSize(64, 40))
     ws_role = Qt.ItemDataRole.UserRole
@@ -4421,7 +4421,7 @@ def run_gui():
         if "Primary" in e:
             d["primary"] = plist_bool(e.get("Primary"), False)
     if disp and not any(d["primary"] for d in disp):
-        # As WMaker-Next: The first in the layout holds dock & clip.
+        # As NeoWMaker: The first in the layout holds dock & clip.
         min(disp, key=lambda d: (not d["enabled"], d["y"], d["x"]))["primary"] = True
 
     class DisplayCanvas(QWidget):
@@ -4674,7 +4674,7 @@ def run_gui():
     if not disp:
         sel_box.setEnabled(False)
         canvas.hide()
-        dsl.insertWidget(1, QLabel("No displays found (is WMaker-Next running?)."))
+        dsl.insertWidget(1, QLabel("No displays found (is NeoWMaker running?)."))
 
     filling = [False]
 
@@ -4829,7 +4829,7 @@ def run_gui():
                                        canvas.update()))
 
     def identify():
-        prog = tool("wmaker-next-panel")
+        prog = tool("neowmaker-panel")
         try:
             subprocess.Popen([prog, "--identify", ",".join(d["name"] for d in disp)],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -4933,7 +4933,7 @@ def run_gui():
 
     # -- The WPrefs frame: icon row on top, section below, buttons at the bottom.
     win = QWidget()
-    win.setWindowTitle("WMaker-Next Settings")
+    win.setWindowTitle("NeoWMaker Settings")
     win.resize(900, 660)
     outer = QVBoxLayout(win)
     icon_frame = QFrame()
@@ -4992,7 +4992,7 @@ def run_gui():
                 errors.append("%s: %s" % (name, e))
         status.setText(apply_message())
         if errors:
-            QMessageBox.warning(win, "WMaker-Next Settings", "\n".join(errors))
+            QMessageBox.warning(win, "NeoWMaker Settings", "\n".join(errors))
         for fn in list(after_apply):
             fn()
         after_apply.clear()
@@ -5018,15 +5018,15 @@ def run_gui():
 def main():
     args = sys.argv[1:]
     if args == ["--input-trace"]:
-        # Toggles WMaker-Next's input trace (SIGUSR2): Each mouse/touchpad button
-        # event is logged to the session log. Only a WMaker-Next that handles it.
+        # Toggles NeoWMaker's input trace (SIGUSR2): Each mouse/touchpad button
+        # event is logged to the session log. Only a NeoWMaker that handles it.
         n = 0
         for pid in _wlmaker_pids():
             if _handles_sighup(pid, signal.SIGUSR2):
                 os.kill(pid, signal.SIGUSR2)
                 n += 1
         if not n:
-            print("The running WMaker-Next has no input trace yet: log out and in once.",
+            print("The running NeoWMaker has no input trace yet: log out and in once.",
                   file=sys.stderr)
             return 1
         print("Input trace toggled. Log: the compositor's output, eg. "
@@ -5042,12 +5042,12 @@ def main():
     gui_cli = ("--launcher", "--dock-add", "--rename-workspace", "--add-workspace",
                "--remove-last-workspace")
     if any(a in args for a in gui_cli):
-        # From WMaker-Next's menus: The dock's 'Settings...', the window menu's 'Add to
+        # From NeoWMaker's menus: The dock's 'Settings...', the window menu's 'Add to
         # dock', the clip's workspace items. Small dialogs, then apply.
         from PyQt6.QtWidgets import QApplication, QInputDialog, QMessageBox
-        app = QApplication(["wmaker-next-settings"])
-        app.setApplicationName("wmaker-next-settings")
-        app.setDesktopFileName("wmaker-next-settings")
+        app = QApplication(["neowmaker-settings"])
+        app.setApplicationName("neowmaker-settings")
+        app.setDesktopFileName("neowmaker-settings")
         app.setStyle("Fusion")
         use_desktop_icon_theme()
         opt = next(a for a in args if a in gui_cli)
@@ -5104,9 +5104,9 @@ def main():
         i = args.index("--attributes")
         app_id = args[i + 1] if len(args) > i + 1 else ""
         title = args[i + 2] if len(args) > i + 2 else None
-        app = QApplication(["wmaker-next-settings"])
-        app.setApplicationName("wmaker-next-settings")
-        app.setDesktopFileName("wmaker-next-settings")
+        app = QApplication(["neowmaker-settings"])
+        app.setApplicationName("neowmaker-settings")
+        app.setDesktopFileName("neowmaker-settings")
         app.setStyle("Fusion")
         use_desktop_icon_theme()
         rules = dict(config_dict().get("WindowAttributes") or {})
@@ -5118,7 +5118,7 @@ def main():
         try:
             save_window_attributes(rules)
         except (OSError, RuntimeError, PlistError) as e:
-            print("wmaker-next-settings: %s" % e, file=sys.stderr)
+            print("neowmaker-settings: %s" % e, file=sys.stderr)
             return 1
         print(apply_message())
         return 0
@@ -5131,12 +5131,12 @@ def main():
                 save_theme(resolve_theme(args[args.index("--theme") + 1]))
             print(apply_message())
         except (IndexError, OSError, PlistError, RuntimeError) as e:
-            print("wmaker-next-settings: %s" % e, file=sys.stderr)
+            print("neowmaker-settings: %s" % e, file=sys.stderr)
             return 1
         return 0
     if "--import-plasma-dock" in args or "--generate-menu" in args:
         from PyQt6.QtWidgets import QApplication
-        _app = QApplication(["wmaker-next-settings", "-platform", "offscreen"])  # icon theme lookup needs a QGuiApplication
+        _app = QApplication(["neowmaker-settings", "-platform", "offscreen"])  # icon theme lookup needs a QGuiApplication
         use_desktop_icon_theme()
         apps = all_apps()
         if "--import-plasma-dock" in args:

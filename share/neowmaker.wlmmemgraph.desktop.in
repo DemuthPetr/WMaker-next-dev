@@ -1,9 +1,9 @@
 [Desktop Entry]
 Name=WLMMemGraph
-GenericName="WMaker-Next memory usage graph dockapp"
+GenericName="NeoWMaker memory usage graph dockapp"
 Comment="Display memory usage"
 Exec=@CMAKE_INSTALL_PREFIX@/bin/wlmmemgraph
 Type=Application
 Categories=Utility;Monitor;
-Keywords=memory;monitoring;dockapp;wmaker-next
+Keywords=memory;monitoring;dockapp;neowmaker
 Icon=wlmmemgraph

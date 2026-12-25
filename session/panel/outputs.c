@@ -1,4 +1,4 @@
-// wmaker-next-outputs: Prints the compositor's displays as JSON, through
+// neowmaker-outputs: Prints the compositor's displays as JSON, through
 // wlr-output-management. The settings tool uses it for the display modes
 // and the current arrangement, which Qt doesn't tell.
 //
@@ -154,13 +154,13 @@ static void json_str(const char *s) {
 int main(void) {
     struct wl_display *display = wl_display_connect(NULL);
     if (!display) {
-        fprintf(stderr, "wmaker-next-outputs: cannot connect to the Wayland display\n");
+        fprintf(stderr, "neowmaker-outputs: cannot connect to the Wayland display\n");
         return 1;
     }
     wl_registry_add_listener(wl_display_get_registry(display), &registry_listener, NULL);
     wl_display_roundtrip(display);
     if (!manager) {
-        fprintf(stderr, "wmaker-next-outputs: no wlr-output-management\n");
+        fprintf(stderr, "neowmaker-outputs: no wlr-output-management\n");
         return 2;
     }
     while (!done && wl_display_dispatch(display) != -1) {}

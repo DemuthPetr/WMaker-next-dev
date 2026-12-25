@@ -491,7 +491,7 @@ void popup(const QString &service, const QString &path, const QPoint &pos, QWidg
         auto *menu = new QMenu(p);
         menu->setAttribute(Qt::WA_DeleteOnClose);
         build(menu, root, service, path);
-        if (qEnvironmentVariableIsSet("WMAKER_NEXT_TRAY_TEST")) {
+        if (qEnvironmentVariableIsSet("NEOWMAKER_TRAY_TEST")) {
             QStringList labels;
             for (QAction *a : menu->actions()) {
                 labels << (a->isSeparator() ? QStringLiteral("---")

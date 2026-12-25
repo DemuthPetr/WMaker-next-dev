@@ -77,7 +77,7 @@ NotificationPopup::NotificationPopup(const PanelConfig &config, uint id, const Q
     auto *ls = LayerShellQt::Window::get(windowHandle());
     ls->setLayer(LayerShellQt::Window::LayerOverlay);
     ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
-    ls->setScope("wmaker-next-notification");
+    ls->setScope("neowmaker-notification");
     ls->setExclusiveZone(0);
     LayerShellQt::Window::Anchors anchors;
     const QString &c = config.notificationCorner;
@@ -221,10 +221,10 @@ QStringList NotificationServer::GetCapabilities()
 QString NotificationServer::GetServerInformation(QString &vendor, QString &version,
                                                  QString &spec_version)
 {
-    vendor = "WMaker-Next";
+    vendor = "NeoWMaker";
     version = "1.0";
     spec_version = "1.2";
-    return "wmaker-next-panel";
+    return "neowmaker-panel";
 }
 
 uint NotificationServer::Notify(const QString &app_name, uint replaces_id,

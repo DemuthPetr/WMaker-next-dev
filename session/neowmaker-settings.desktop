@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=NeoWMaker Settings
+Comment=Dock, panel, effects, autostart and menu for NeoWMaker
+Exec=neowmaker-settings
+Icon=neowmaker-settings
+Categories=Settings;
+OnlyShowIn=neowmaker;

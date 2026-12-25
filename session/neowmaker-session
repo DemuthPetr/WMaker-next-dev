@@ -1,0 +1,41 @@
+#!/bin/sh
+# Login-manager entry point for NeoWMaker.
+# Installed to /usr/bin by a package, or to ~/.local/bin from source: the
+# login manager's PATH lacks the latter. A copy in ~/.local/bin comes first.
+export PATH="$HOME/.local/bin:$PATH"
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=neowmaker
+export XDG_SESSION_DESKTOP=neowmaker
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM="wayland;xcb"
+export SDL_VIDEODRIVER=wayland
+export _JAVA_AWT_WM_NONREPARENTING=1
+
+# Until December 2026 this project was called WMaker-Next: the first login
+# moves its configuration and data to the new name (a link keeps the old path
+# working) and points the commands in the configuration at the renamed tools.
+# Where the new folder exists already, missing files are copied over and the
+# old folder stays.
+neowmaker_migrate() {   # $1: parent folder, $2: rewrite the configuration files (yes/no)
+    [ -d "$1/wmaker-next" ] && [ ! -L "$1/wmaker-next" ] || return 0
+    if [ -e "$1/neowmaker" ]; then
+        cp -an "$1/wmaker-next/." "$1/neowmaker/"
+    else
+        mv "$1/wmaker-next" "$1/neowmaker" && ln -s neowmaker "$1/wmaker-next"
+    fi
+    # Files named after the old tools (eg. icons/wmaker-next-settings.png): a copy under the new name.
+    find "$1/neowmaker/" -name '*wmaker-next*' ! -type d | while read -r f; do
+        cp -an "$f" "$(dirname "$f")/$(basename "$f" | sed 's/wmaker-next/neowmaker/g')"
+    done
+    [ "$2" = yes ] || return 0
+    for f in "$1/neowmaker"/*.plist "$1/neowmaker"/*.ini "$1/neowmaker"/*.order; do
+        [ -f "$f" ] && sed -i 's/wmaker-next-/neowmaker-/g; s/WMaker-Next/NeoWMaker/g' "$f"
+    done
+}
+neowmaker_migrate "${XDG_CONFIG_HOME:-$HOME/.config}" yes
+neowmaker_migrate "${XDG_DATA_HOME:-$HOME/.local/share}" no
+
+if command -v dbus-run-session >/dev/null 2>&1 && [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+    exec dbus-run-session neowmaker --start_xwayland "$@"
+fi
+exec neowmaker --start_xwayland "$@"

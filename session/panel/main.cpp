@@ -1,4 +1,4 @@
-// wmaker-next-panel: clock bar, notification server and system tray for WMaker-Next.
+// neowmaker-panel: clock bar, notification server and system tray for NeoWMaker.
 #include "bar.h"
 #include "config.h"
 #include "identify.h"
@@ -37,8 +37,8 @@ void useDesktopIconTheme()
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
-    app.setApplicationName("wmaker-next-panel");
-    app.setDesktopFileName("wmaker-next-panel");
+    app.setApplicationName("neowmaker-panel");
+    app.setDesktopFileName("neowmaker-panel");
     app.setQuitOnLastWindowClosed(false);
     useDesktopIconTheme();
 
@@ -58,7 +58,7 @@ int main(int argc, char **argv)
 
     NotificationServer server(config);
     if (config.notifications && !server.registerService()) {
-        std::fprintf(stderr, "wmaker-next-panel: org.freedesktop.Notifications is taken, "
+        std::fprintf(stderr, "neowmaker-panel: org.freedesktop.Notifications is taken, "
                              "not serving notifications.\n");
     }
 

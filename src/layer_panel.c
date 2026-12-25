@@ -451,7 +451,7 @@ void _wlmaker_layer_panel_handle_surface_commit(
     // clear of it, at the edge it's anchored to.
     const char *namespace_ptr = layer_panel_ptr->wlr_layer_surface_v1_ptr->namespace;
     if (NULL != namespace_ptr &&
-        0 == strcmp(namespace_ptr, "wmaker-next-tray") &&
+        0 == strcmp(namespace_ptr, "neowmaker-tray") &&
         0 == pos.exclusive_zone) {
         pos.keep_clear_edges = pos.anchor;
     }

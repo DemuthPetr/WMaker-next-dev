@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=WMaker-Next Settings
-Comment=Dock, panel, effects, autostart and menu for WMaker-Next
-Exec=wmaker-next-settings
-Icon=wmaker-next-settings
-Categories=Settings;
-OnlyShowIn=wmaker-next;

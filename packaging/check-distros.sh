@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds and tests the checked-out commit of WMaker-Next (compositor, panel,
+# Builds and tests the checked-out commit of NeoWMaker (compositor, panel,
 # settings tool) in podman containers of several distributions.
 #
 #   packaging/check-distros.sh              # all: arch debian ubuntu fedora opensuse
@@ -7,12 +7,12 @@
 #   packaging/check-distros.sh --refresh    # re-create the images with the build packages
 #
 # Each distribution's packages are installed once, into a local image
-# (localhost/wmaker-next-check-<name>). Logs: ~/.cache/wmaker-next-check/.
+# (localhost/neowmaker-check-<name>). Logs: ~/.cache/neowmaker-check/.
 # Uncommitted changes are not included: commit first.
 set -u
 
 REPO="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)" || exit 1
-LOGS="${XDG_CACHE_HOME:-$HOME/.cache}/wmaker-next-check"
+LOGS="${XDG_CACHE_HOME:-$HOME/.cache}/neowmaker-check"
 
 # Per distribution: base image, and the command installing the build packages.
 declare -A IMAGE INSTALL
@@ -51,9 +51,9 @@ cmake --build /build/b -j"$(nproc)"
 ctest --test-dir /build/b --output-on-failure
 cmake -S /build/src/session/panel -B /build/p -Wno-dev
 cmake --build /build/p -j"$(nproc)"
-python3 -m py_compile /build/src/session/wmaker-next-settings
-sh -n /build/src/session/wmaker-next-session
-sh -n /build/src/session/wmaker-next-autostart'
+python3 -m py_compile /build/src/session/neowmaker-settings
+sh -n /build/src/session/neowmaker-session
+sh -n /build/src/session/neowmaker-autostart'
 
 refresh=false
 distros=()
@@ -75,24 +75,24 @@ for sm in submodules/libbase submodules/inih; do
     git -C "$REPO/$sm" archive HEAD | tar -x -C "$SRC/$sm"
 done
 mkdir -p "$LOGS"
-echo "WMaker-Next $(git -C "$REPO" describe --tags --always) -> logs in $LOGS"
+echo "NeoWMaker $(git -C "$REPO" describe --tags --always) -> logs in $LOGS"
 
 declare -A RESULT
 for d in "${distros[@]}"; do
-    img="localhost/wmaker-next-check-$d"
+    img="localhost/neowmaker-check-$d"
     log="$LOGS/$d.log"
     : > "$log"
     if $refresh || ! podman image exists "$img"; then
         printf '%-9s installing build packages...\n' "$d"
-        podman rm -f "wmaker-next-check-$d" >/dev/null 2>&1
-        if ! podman run --name "wmaker-next-check-$d" "${IMAGE[$d]}" sh -c "${INSTALL[$d]}" \
+        podman rm -f "neowmaker-check-$d" >/dev/null 2>&1
+        if ! podman run --name "neowmaker-check-$d" "${IMAGE[$d]}" sh -c "${INSTALL[$d]}" \
                 >> "$log" 2>&1 ||
-           ! podman commit -q "wmaker-next-check-$d" "$img" >> "$log" 2>&1; then
-            podman rm -f "wmaker-next-check-$d" >/dev/null 2>&1
+           ! podman commit -q "neowmaker-check-$d" "$img" >> "$log" 2>&1; then
+            podman rm -f "neowmaker-check-$d" >/dev/null 2>&1
             RESULT[$d]="FAILED (packages, see $log)"
             continue
         fi
-        podman rm -f "wmaker-next-check-$d" >/dev/null 2>&1
+        podman rm -f "neowmaker-check-$d" >/dev/null 2>&1
     fi
     printf '%-9s building and testing...\n' "$d"
     if podman run --rm -v "$SRC:/src:ro,Z" --tmpfs /build:exec "$img" sh -c "$BUILD" \

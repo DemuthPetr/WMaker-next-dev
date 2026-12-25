@@ -3,6 +3,7 @@
 *.log
 src/
 pkg/
+neowmaker/
 wmaker-next/
 libbase/
 inih/

@@ -26,7 +26,7 @@ public:
         auto *ls = LayerShellQt::Window::get(windowHandle());
         ls->setLayer(LayerShellQt::Window::LayerOverlay);
         ls->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
-        ls->setScope("wmaker-next-identify");
+        ls->setScope("neowmaker-identify");
         ls->setAnchors(LayerShellQt::Window::Anchors());  // Centered.
         ls->setExclusiveZone(-1);
 #ifdef WMN_LAYERSHELL_SET_SCREEN

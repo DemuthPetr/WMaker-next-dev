@@ -1,15 +1,15 @@
-# Build WMaker-Next
+# Build NeoWMaker
 
 ## Arch Linux: build a package
 
-`packaging/arch/PKGBUILD` builds one package, `wmaker-next-git`, with the
+`packaging/arch/PKGBUILD` builds one package, `neowmaker-git`, with the
 compositor, its apps, and the login session, settings tool and panel from
 [`session/`](../session/). It builds the commit that is checked out;
 uncommitted changes are left out.
 
 ```bash
-git clone https://github.com/DemuthPetr/WMaker-next.git
-cd WMaker-next/packaging/arch
+git clone https://github.com/DemuthPetr/NeoWMaker.git
+cd NeoWMaker/packaging/arch
 makepkg -si
 ```
 
@@ -21,7 +21,7 @@ dependencies are complete, build in a clean chroot instead (from the
 extra-x86_64-build
 ```
 
-Then pick "WMaker-Next" on the login screen. A copy installed to
+Then pick "NeoWMaker" on the login screen. A copy installed to
 `~/.local/bin` (see below) takes precedence over the package.
 
 ## Check the build on several distributions
@@ -31,11 +31,11 @@ Then pick "WMaker-Next" on the login screen. A copy installed to
 Fedora and openSUSE Tumbleweed; its package lists double as the build
 dependencies for each. Pass names to check only some (`fedora debian`),
 `--refresh` to update the installed packages. Logs go to
-`~/.cache/wmaker-next-check/`.
+`~/.cache/neowmaker-check/`.
 
 ## Other distributions
 
-WMaker-Next is developed and tested primarily on Debian, hence we're using
+NeoWMaker is developed and tested primarily on Debian, hence we're using
 package names and versions as found on that distribution. The code is aimed to
 compile well on **Debian Trixie** using pre-compiled libraries; with detailed
 build intructions just below.
@@ -74,18 +74,18 @@ apt-get install -y \
 See the [github build workflow](../.github/workflows/build-for-debian-trixie.yml)
 as reference.
 
-### Get WMaker-Next
+### Get NeoWMaker
 
 ```
-git clone https://github.com/DemuthPetr/WMaker-next.git
-(cd WMaker-next && git submodule update --init submodules/)
+git clone https://github.com/DemuthPetr/NeoWMaker.git
+(cd NeoWMaker && git submodule update --init submodules/)
 ```
 
 Run the commands below from the directory you cloned the source into.
 
-### Configure, build and install WMaker-Next
+### Configure, build and install NeoWMaker
 
-WMaker-Next and tools will be installed to `${HOME}/.local`:
+NeoWMaker and tools will be installed to `${HOME}/.local`:
 
 ```bash
 cmake -DCMAKE_INSTALL_PREFIX="${HOME}/.local" -B build/
@@ -102,15 +102,15 @@ built & installed. See the [github build workflow for
 Bookworm](../.github/workflows/build-for-bookworm-wlroots-018.yml) as reference
 and for the list of packages.
 
-### Get WMaker-Next
+### Get NeoWMaker
 
 ```
-git clone https://github.com/DemuthPetr/WMaker-next.git
+git clone https://github.com/DemuthPetr/NeoWMaker.git
 ```
 
 ### Get, build and install dependencies
 
-WMaker-Next is still in development and is depending on a set of rapidly
+NeoWMaker is still in development and is depending on a set of rapidly
 evolving libraries. To keep the API between code and dependencies synchronized,
 some dependencies are included as github submodules. Here's how to configure
 and build these.
@@ -129,7 +129,7 @@ git submodule update --init --checkout --recursive --merge
  make)
 ```
 
-## Configure, build and install WMaker-Next
+## Configure, build and install NeoWMaker
 
 ```bash
 LD_LIBRARY_PATH="${HOME}/.local/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)" \
@@ -151,7 +151,7 @@ environment. See [running instructions](RUN.md) for more details.
 ```bash
 LD_LIBRARY_PATH="${HOME}/.local/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)" \
 PKG_CONFIG_PATH="${HOME}/.local/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)/pkgconfig/:${HOME}/.local/share/pkgconfig/" \
-${HOME}/.local/bin/wmaker-next
+${HOME}/.local/bin/neowmaker
 ```
 
 Please report if something doesn´t work for you.

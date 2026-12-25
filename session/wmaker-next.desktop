@@ -1,7 +1,0 @@
-[Desktop Entry]
-Name=WMaker-Next
-Comment=Window Maker-style Wayland compositor
-Exec=wmaker-next-session
-Type=Application
-DesktopNames=wmaker-next
-Icon=wmaker-next

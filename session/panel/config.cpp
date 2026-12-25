@@ -8,7 +8,7 @@
 QString PanelConfig::path()
 {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
-           + "/wmaker-next/panel.ini";
+           + "/neowmaker/panel.ini";
 }
 
 PanelConfig PanelConfig::load()
