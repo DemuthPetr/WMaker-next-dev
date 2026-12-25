@@ -42,20 +42,20 @@
 /* == Declarations ========================================================= */
 
 /** Type of wlr_session_lock_surface_v1_configure(). */
-typedef uint32_t (*_wlmaker_lock_surface_configure_t)(
+typedef uint32_t (*_neowmaker_lock_surface_configure_t)(
     struct wlr_session_lock_surface_v1 *lock_surface,
     uint32_t width, uint32_t height);
 /** Type of wlr_session_lock_v1_send_locked(). */
-typedef void (*_wlmaker_lock_send_locked_t)(
+typedef void (*_neowmaker_lock_send_locked_t)(
     struct wlr_session_lock_v1 *lock);
 
 /** State of the session lock manager. */
-struct _wlmaker_lock_mgr_t {
+struct _neowmaker_lock_mgr_t {
     /** The wlroots session lock manager. */
     struct wlr_session_lock_manager_v1 *wlr_session_lock_manager_v1_ptr;
 
-    /** Reference to the wlmaker server. */
-    wlmaker_server_t          *server_ptr;
+    /** Reference to the neowmaker server. */
+    neowmaker_server_t          *server_ptr;
 
     /** Listener for the `new_lock` signal of `wlr_session_lock_manager_v1`. */
     struct wl_listener        new_lock_listener;
@@ -64,12 +64,12 @@ struct _wlmaker_lock_mgr_t {
 };
 
 /** Forward declaration: Lock. */
-typedef struct _wlmaker_lock_t wlmaker_lock_t;
+typedef struct _neowmaker_lock_t neowmaker_lock_t;
 /** Forward declaration: Output. */
-typedef struct _wlmaker_lock_output_t wlmaker_lock_output_t;
+typedef struct _neowmaker_lock_output_t neowmaker_lock_output_t;
 
 /** State of the session lock. */
-struct _wlmaker_lock_t {
+struct _neowmaker_lock_t {
     /** The wlroots session lock. */
     struct wlr_session_lock_v1 *wlr_session_lock_v1_ptr;
     /** Seat for the session. */
@@ -81,9 +81,9 @@ struct _wlmaker_lock_t {
     struct wlr_output_layout  *wlr_output_layout_ptr;
 
     /** Injected method: Configure the lock surface. */
-    _wlmaker_lock_surface_configure_t injected_surface_configure;
+    _neowmaker_lock_surface_configure_t injected_surface_configure;
     /** Injected method: Confirm session lock. */
-    _wlmaker_lock_send_locked_t injected_send_locked;
+    _neowmaker_lock_send_locked_t injected_send_locked;
 
     /** Container holding the lock surfaces. */
     wlmtk_container_t         container;
@@ -97,13 +97,13 @@ struct _wlmaker_lock_t {
 
     /** Tracks all the outputs. */
     wlmtk_output_tracker_t    *output_tracker_ptr;
-    /** Outputs with surface. Via @ref wlmaker_lock_output_t::dlnode. */
+    /** Outputs with surface. Via @ref neowmaker_lock_output_t::dlnode. */
     bs_dllist_t               outputs;
 };
 
 /** An active output, that should then also get locked. */
-struct _wlmaker_lock_output_t {
-    /** Element of @ref wlmaker_lock_t::outputs. */
+struct _neowmaker_lock_output_t {
+    /** Element of @ref neowmaker_lock_t::outputs. */
     bs_dllist_node_t          dlnode;
 
     /** The wlroots session lock surface. */
@@ -111,7 +111,7 @@ struct _wlmaker_lock_output_t {
     /** Toolkit surface for the associated wl_surface. */
     wlmtk_surface_t           *wlmtk_surface_ptr;
     /** Back-link to the lock. */
-    wlmaker_lock_t            *lock_ptr;
+    neowmaker_lock_t            *lock_ptr;
     /** Whether this lock surface got committed, ie. is ready to lock. */
     bool                      committed;
 
@@ -124,69 +124,69 @@ struct _wlmaker_lock_output_t {
     struct wl_listener        surface_commit_listener;
 };
 
-static void _wlmaker_lock_mgr_handle_new_lock(
+static void _neowmaker_lock_mgr_handle_new_lock(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_lock_mgr_handle_destroy(
+static void _neowmaker_lock_mgr_handle_destroy(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
-static wlmaker_lock_t *_wlmaker_lock_create(
+static neowmaker_lock_t *_neowmaker_lock_create(
     struct wlr_session_lock_v1 *wlr_session_lock_v1_ptr,
     struct wlr_output_layout *wlr_output_layout_ptr,
     struct wlr_seat *wlr_seat_ptr,
     wlmtk_root_t *root_ptr,
-    _wlmaker_lock_surface_configure_t injected_surface_configure,
-    _wlmaker_lock_send_locked_t injected_send_locked);
-static void _wlmaker_lock_destroy(wlmaker_lock_t *lock_ptr);
-static wlmtk_element_t *_wlmaker_lock_element(wlmaker_lock_t *lock_ptr);
+    _neowmaker_lock_surface_configure_t injected_surface_configure,
+    _neowmaker_lock_send_locked_t injected_send_locked);
+static void _neowmaker_lock_destroy(neowmaker_lock_t *lock_ptr);
+static wlmtk_element_t *_neowmaker_lock_element(neowmaker_lock_t *lock_ptr);
 
-static void _wlmaker_lock_handle_new_surface(
+static void _neowmaker_lock_handle_new_surface(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_lock_handle_unlock(
+static void _neowmaker_lock_handle_unlock(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_lock_handle_destroy(
+static void _neowmaker_lock_handle_destroy(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
-static void *_wlmaker_lock_output_create(
+static void *_neowmaker_lock_output_create(
     struct wlr_output *wlr_output_ptr,
     void *ud_ptr);
-static void _wlmaker_lock_output_update(
+static void _neowmaker_lock_output_update(
     struct wlr_output *wlr_output_ptr,
     void *ud_ptr,
     void *output_ptr);
-static void _wlmaker_lock_output_destroy(
+static void _neowmaker_lock_output_destroy(
     struct wlr_output *wlr_output_ptr,
     void *ud_ptr,
     void *output_ptr);
 
-static bool _wlmaker_lock_output_create_surface(
-    wlmaker_lock_output_t *lock_output_ptr,
+static bool _neowmaker_lock_output_create_surface(
+    neowmaker_lock_output_t *lock_output_ptr,
     struct wlr_session_lock_surface_v1 *wlr_session_lock_surface_v1_ptr,
-    wlmaker_lock_t *lock_ptr);
-static void _wlmaker_lock_output_destroy_surface(
-    wlmaker_lock_output_t *lock_output_ptr);
-static void _wlmaker_lock_output_handle_surface_destroy(
+    neowmaker_lock_t *lock_ptr);
+static void _neowmaker_lock_output_destroy_surface(
+    neowmaker_lock_output_t *lock_output_ptr);
+static void _neowmaker_lock_output_handle_surface_destroy(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_lock_output_handle_surface_commit(
+static void _neowmaker_lock_output_handle_surface_commit(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static bool _wlmaker_lock_output_surface_is_committed(
+static bool _neowmaker_lock_output_surface_is_committed(
     bs_dllist_node_t *dlnode_ptr,
     void *ud_ptr);
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_lock_mgr_t *wlmaker_lock_mgr_create(
-    wlmaker_server_t *server_ptr)
+neowmaker_lock_mgr_t *neowmaker_lock_mgr_create(
+    neowmaker_server_t *server_ptr)
 {
-    wlmaker_lock_mgr_t *lock_mgr_ptr = logged_calloc(
-        1, sizeof(wlmaker_lock_mgr_t));
+    neowmaker_lock_mgr_t *lock_mgr_ptr = logged_calloc(
+        1, sizeof(neowmaker_lock_mgr_t));
     if (NULL == lock_mgr_ptr) return NULL;
     lock_mgr_ptr->server_ptr = server_ptr;
 
@@ -195,24 +195,24 @@ wlmaker_lock_mgr_t *wlmaker_lock_mgr_create(
     if (NULL == lock_mgr_ptr->wlr_session_lock_manager_v1_ptr) {
         bs_log(BS_ERROR, "Failed wlr_session_lock_manager_v1_create(%p)",
                server_ptr->wl_display_ptr);
-        wlmaker_lock_mgr_destroy(lock_mgr_ptr);
+        neowmaker_lock_mgr_destroy(lock_mgr_ptr);
         return NULL;
     }
 
     wlmtk_util_connect_listener_signal(
         &lock_mgr_ptr->wlr_session_lock_manager_v1_ptr->events.new_lock,
         &lock_mgr_ptr->new_lock_listener,
-        _wlmaker_lock_mgr_handle_new_lock);
+        _neowmaker_lock_mgr_handle_new_lock);
     wlmtk_util_connect_listener_signal(
         &lock_mgr_ptr->wlr_session_lock_manager_v1_ptr->events.destroy,
         &lock_mgr_ptr->destroy_listener,
-        _wlmaker_lock_mgr_handle_destroy);
+        _neowmaker_lock_mgr_handle_destroy);
 
     return lock_mgr_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_lock_mgr_destroy(wlmaker_lock_mgr_t *lock_mgr_ptr)
+void neowmaker_lock_mgr_destroy(neowmaker_lock_mgr_t *lock_mgr_ptr)
 {
     wlmtk_util_disconnect_listener(&lock_mgr_ptr->destroy_listener);
     wlmtk_util_disconnect_listener(&lock_mgr_ptr->new_lock_listener);
@@ -232,15 +232,15 @@ void wlmaker_lock_mgr_destroy(wlmaker_lock_mgr_t *lock_mgr_ptr)
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_lock_mgr_handle_new_lock(
+void _neowmaker_lock_mgr_handle_new_lock(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_lock_mgr_t *lock_mgr_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_lock_mgr_t, new_lock_listener);
+    neowmaker_lock_mgr_t *lock_mgr_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_lock_mgr_t, new_lock_listener);
     struct wlr_session_lock_v1 *wlr_session_lock_v1_ptr = data_ptr;
 
-    wlmaker_lock_t *lock_ptr = _wlmaker_lock_create(
+    neowmaker_lock_t *lock_ptr = _neowmaker_lock_create(
         wlr_session_lock_v1_ptr,
         lock_mgr_ptr->server_ptr->wlr_output_layout_ptr,
         lock_mgr_ptr->server_ptr->wlr_seat_ptr,
@@ -270,14 +270,14 @@ void _wlmaker_lock_mgr_handle_new_lock(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_lock_mgr_handle_destroy(
+void _neowmaker_lock_mgr_handle_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_lock_mgr_t *lock_mgr_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_lock_mgr_t, destroy_listener);
+    neowmaker_lock_mgr_t *lock_mgr_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_lock_mgr_t, destroy_listener);
 
-    wlmaker_lock_mgr_destroy(lock_mgr_ptr);
+    neowmaker_lock_mgr_destroy(lock_mgr_ptr);
 }
 
 /* == lock methods ========================================================= */
@@ -295,15 +295,15 @@ void _wlmaker_lock_mgr_handle_destroy(
  *
  * @return The lock handle or NULL on error.
  */
-wlmaker_lock_t *_wlmaker_lock_create(
+neowmaker_lock_t *_neowmaker_lock_create(
     struct wlr_session_lock_v1 *wlr_session_lock_v1_ptr,
     struct wlr_output_layout *wlr_output_layout_ptr,
     struct wlr_seat *wlr_seat_ptr,
     wlmtk_root_t *root_ptr,
-    _wlmaker_lock_surface_configure_t injected_surface_configure,
-    _wlmaker_lock_send_locked_t injected_send_locked)
+    _neowmaker_lock_surface_configure_t injected_surface_configure,
+    _neowmaker_lock_send_locked_t injected_send_locked)
 {
-    wlmaker_lock_t *lock_ptr = logged_calloc(1, sizeof(wlmaker_lock_t));
+    neowmaker_lock_t *lock_ptr = logged_calloc(1, sizeof(neowmaker_lock_t));
     if (NULL == lock_ptr) return NULL;
     lock_ptr->wlr_session_lock_v1_ptr = wlr_session_lock_v1_ptr;
     lock_ptr->wlr_output_layout_ptr = wlr_output_layout_ptr;
@@ -315,27 +315,27 @@ wlmaker_lock_t *_wlmaker_lock_create(
     lock_ptr->output_tracker_ptr = wlmtk_output_tracker_create(
         wlr_output_layout_ptr,
         lock_ptr,
-        _wlmaker_lock_output_create,
-        _wlmaker_lock_output_update,
-        _wlmaker_lock_output_destroy);
+        _neowmaker_lock_output_create,
+        _neowmaker_lock_output_update,
+        _neowmaker_lock_output_destroy);
 
     if (!wlmtk_container_init(&lock_ptr->container)) {
-        _wlmaker_lock_destroy(lock_ptr);
+        _neowmaker_lock_destroy(lock_ptr);
         return NULL;
     }
 
     wlmtk_util_connect_listener_signal(
         &lock_ptr->wlr_session_lock_v1_ptr->events.new_surface,
         &lock_ptr->new_surface_listener,
-        _wlmaker_lock_handle_new_surface);
+        _neowmaker_lock_handle_new_surface);
     wlmtk_util_connect_listener_signal(
         &lock_ptr->wlr_session_lock_v1_ptr->events.unlock,
         &lock_ptr->unlock_listener,
-        _wlmaker_lock_handle_unlock);
+        _neowmaker_lock_handle_unlock);
     wlmtk_util_connect_listener_signal(
         &lock_ptr->wlr_session_lock_v1_ptr->events.destroy,
         &lock_ptr->destroy_listener,
-        _wlmaker_lock_handle_destroy);
+        _neowmaker_lock_handle_destroy);
 
     return lock_ptr;
 }
@@ -346,7 +346,7 @@ wlmaker_lock_t *_wlmaker_lock_create(
  *
  * @param lock_ptr
  */
-void _wlmaker_lock_destroy(wlmaker_lock_t *lock_ptr)
+void _neowmaker_lock_destroy(neowmaker_lock_t *lock_ptr)
 {
     if (NULL != lock_ptr->output_tracker_ptr) {
         wlmtk_output_tracker_destroy(lock_ptr->output_tracker_ptr);
@@ -358,7 +358,7 @@ void _wlmaker_lock_destroy(wlmaker_lock_t *lock_ptr)
     wlmtk_util_disconnect_listener(&lock_ptr->new_surface_listener);
 
     wlmtk_root_lock_unreference(lock_ptr->root_ptr,
-                                _wlmaker_lock_element(lock_ptr));
+                                _neowmaker_lock_element(lock_ptr));
     wlmtk_container_fini(&lock_ptr->container);
 
     free(lock_ptr);
@@ -366,30 +366,30 @@ void _wlmaker_lock_destroy(wlmaker_lock_t *lock_ptr)
 
 /* ------------------------------------------------------------------------- */
 /**
- * @returns Pointer to @ref wlmtk_element_t of @ref wlmaker_lock_t::container.
+ * @returns Pointer to @ref wlmtk_element_t of @ref neowmaker_lock_t::container.
  * */
-wlmtk_element_t *_wlmaker_lock_element(wlmaker_lock_t *lock_ptr)
+wlmtk_element_t *_neowmaker_lock_element(neowmaker_lock_t *lock_ptr)
 {
     return &lock_ptr->container.super_element;
 }
 
 /* ------------------------------------------------------------------------- */
 /** Locks the session, if all output surfaces are ready & not locked yet. */
-void _wlmaker_lock_if_ready(wlmaker_lock_t *lock_ptr)
+void _neowmaker_lock_if_ready(neowmaker_lock_t *lock_ptr)
 {
     if (bs_dllist_empty(&lock_ptr->outputs)) return;
     if (!bs_dllist_all(&lock_ptr->outputs,
-                       _wlmaker_lock_output_surface_is_committed,
+                       _neowmaker_lock_output_surface_is_committed,
                        NULL)) return;
     if (wlmtk_root_locked(lock_ptr->root_ptr)) return;
 
-    if (!wlmtk_root_lock(lock_ptr->root_ptr, _wlmaker_lock_element(lock_ptr))) {
+    if (!wlmtk_root_lock(lock_ptr->root_ptr, _neowmaker_lock_element(lock_ptr))) {
         if (NULL != lock_ptr->wlr_session_lock_v1_ptr->resource) {
             wl_resource_post_error(
                 lock_ptr->wlr_session_lock_v1_ptr->resource,
                 WL_DISPLAY_ERROR_INVALID_METHOD,
                 "Failed wlmtk_root_lock(%p, %p): Already locked?",
-                lock_ptr->root_ptr, _wlmaker_lock_element(lock_ptr));
+                lock_ptr->root_ptr, _neowmaker_lock_element(lock_ptr));
         }
         return;
     }
@@ -398,11 +398,11 @@ void _wlmaker_lock_if_ready(wlmaker_lock_t *lock_ptr)
     // Grant keyboard focus to the first-found surface that's committed.
     bs_dllist_node_t *dlnode_ptr = bs_dllist_find(
         &lock_ptr->outputs,
-        _wlmaker_lock_output_surface_is_committed,
+        _neowmaker_lock_output_surface_is_committed,
         NULL);
     if (NULL == dlnode_ptr) return;
-    wlmaker_lock_output_t *lock_output_ptr = BS_CONTAINER_OF(
-        dlnode_ptr, wlmaker_lock_output_t, dlnode);
+    neowmaker_lock_output_t *lock_output_ptr = BS_CONTAINER_OF(
+        dlnode_ptr, neowmaker_lock_output_t, dlnode);
     wlmtk_surface_set_activated(lock_output_ptr->wlmtk_surface_ptr, true);
 
     // Root is locked. Send confirmation to the client.
@@ -417,12 +417,12 @@ void _wlmaker_lock_if_ready(wlmaker_lock_t *lock_ptr)
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_lock_handle_new_surface(
+void _neowmaker_lock_handle_new_surface(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_lock_t *lock_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_lock_t, new_surface_listener);
+    neowmaker_lock_t *lock_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_lock_t, new_surface_listener);
     struct wlr_session_lock_surface_v1 *wlr_session_lock_surface_v1_ptr =
         data_ptr;
 
@@ -440,7 +440,7 @@ void _wlmaker_lock_handle_new_surface(
     }
 
     // Additionally, we expect the output to be part of the output layout.
-    wlmaker_lock_output_t *lock_output_ptr = wlmtk_output_tracker_get_output(
+    neowmaker_lock_output_t *lock_output_ptr = wlmtk_output_tracker_get_output(
         lock_ptr->output_tracker_ptr,
         wlr_session_lock_surface_v1_ptr->output);
     if (NULL == lock_output_ptr) {
@@ -456,14 +456,14 @@ void _wlmaker_lock_handle_new_surface(
         return;
     }
 
-    if (!_wlmaker_lock_output_create_surface(
+    if (!_neowmaker_lock_output_create_surface(
             lock_output_ptr,
             wlr_session_lock_surface_v1_ptr,
             lock_ptr)) {
         wl_resource_post_error(
             wlr_session_lock_surface_v1_ptr->resource,
             WL_DISPLAY_ERROR_NO_MEMORY,
-            "Failed _wlmaker_lock_output_create_surface(%p, %p, %p)",
+            "Failed _neowmaker_lock_output_create_surface(%p, %p, %p)",
             lock_output_ptr,
             wlr_session_lock_surface_v1_ptr->surface,
             lock_ptr);
@@ -482,15 +482,15 @@ void _wlmaker_lock_handle_new_surface(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_lock_handle_unlock(
+void _neowmaker_lock_handle_unlock(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    __UNUSED__ wlmaker_lock_t *lock_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_lock_t, unlock_listener);
+    __UNUSED__ neowmaker_lock_t *lock_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_lock_t, unlock_listener);
 
     wlmtk_element_set_visible(&lock_ptr->container.super_element, false);
-    wlmtk_root_unlock(lock_ptr->root_ptr, _wlmaker_lock_element(lock_ptr));
+    wlmtk_root_unlock(lock_ptr->root_ptr, _neowmaker_lock_element(lock_ptr));
 }
 
 /* ------------------------------------------------------------------------- */
@@ -500,26 +500,26 @@ void _wlmaker_lock_handle_unlock(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_lock_handle_destroy(
+void _neowmaker_lock_handle_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_lock_t *lock_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_lock_t, destroy_listener);
-    _wlmaker_lock_destroy(lock_ptr);
+    neowmaker_lock_t *lock_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_lock_t, destroy_listener);
+    _neowmaker_lock_destroy(lock_ptr);
 }
 
 /* == Lock output methods ================================================== */
 
 /* ------------------------------------------------------------------------- */
 /** Ctor for the lock output. */
-void *_wlmaker_lock_output_create(
+void *_neowmaker_lock_output_create(
     __UNUSED__ struct wlr_output *wlr_output_ptr,
     void *ud_ptr)
 {
-    wlmaker_lock_t *lock_ptr = ud_ptr;
-    wlmaker_lock_output_t *lock_output_ptr = logged_calloc(
-        1, sizeof(wlmaker_lock_output_t));
+    neowmaker_lock_t *lock_ptr = ud_ptr;
+    neowmaker_lock_output_t *lock_output_ptr = logged_calloc(
+        1, sizeof(neowmaker_lock_output_t));
     if (NULL == lock_output_ptr) return NULL;
     lock_output_ptr->lock_ptr = lock_ptr;
 
@@ -529,13 +529,13 @@ void *_wlmaker_lock_output_create(
 
 /* ------------------------------------------------------------------------- */
 /** Layout update: Dimensions of the surface might have changed. Update. */
-void _wlmaker_lock_output_update(
+void _neowmaker_lock_output_update(
     __UNUSED__ struct wlr_output *wlr_output_ptr,
     void *ud_ptr,
     void *output_ptr)
 {
-    wlmaker_lock_t *lock_ptr = ud_ptr;
-    wlmaker_lock_output_t *lock_output_ptr = output_ptr;
+    neowmaker_lock_t *lock_ptr = ud_ptr;
+    neowmaker_lock_output_t *lock_output_ptr = output_ptr;
 
     // The output dimensions may have changed. Send a configure().
     lock_ptr->injected_surface_configure(
@@ -555,15 +555,15 @@ void _wlmaker_lock_output_update(
 
 /* ------------------------------------------------------------------------- */
 /** Dtor for the lock output. */
-void _wlmaker_lock_output_destroy(
+void _neowmaker_lock_output_destroy(
     __UNUSED__ struct wlr_output *wlr_output_ptr,
     void *ud_ptr,
     void *output_ptr)
 {
-    wlmaker_lock_t *lock_ptr = ud_ptr;
-    wlmaker_lock_output_t *lock_output_ptr = output_ptr;
+    neowmaker_lock_t *lock_ptr = ud_ptr;
+    neowmaker_lock_output_t *lock_output_ptr = output_ptr;
 
-    _wlmaker_lock_output_destroy_surface(lock_output_ptr);
+    _neowmaker_lock_output_destroy_surface(lock_output_ptr);
     bs_dllist_remove(
         &lock_output_ptr->lock_ptr->outputs,
         &lock_output_ptr->dlnode);
@@ -573,11 +573,11 @@ void _wlmaker_lock_output_destroy(
     // is activated.
     bs_dllist_node_t *dlnode_ptr = bs_dllist_find(
         &lock_ptr->outputs,
-        _wlmaker_lock_output_surface_is_committed,
+        _neowmaker_lock_output_surface_is_committed,
         NULL);
     if (NULL == dlnode_ptr) return;
     lock_output_ptr = BS_CONTAINER_OF(
-        dlnode_ptr, wlmaker_lock_output_t, dlnode);
+        dlnode_ptr, neowmaker_lock_output_t, dlnode);
     wlmtk_surface_set_activated(lock_output_ptr->wlmtk_surface_ptr, true);
 }
 
@@ -591,10 +591,10 @@ void _wlmaker_lock_output_destroy(
  *
  * @return The lock surface or NULL on error.
  */
-bool _wlmaker_lock_output_create_surface(
-    wlmaker_lock_output_t *lock_output_ptr,
+bool _neowmaker_lock_output_create_surface(
+    neowmaker_lock_output_t *lock_output_ptr,
     struct wlr_session_lock_surface_v1 *wlr_session_lock_surface_v1_ptr,
-    wlmaker_lock_t *lock_ptr)
+    neowmaker_lock_t *lock_ptr)
 {
     if (NULL != lock_output_ptr->wlr_session_lock_surface_v1_ptr) {
         bs_log(BS_ERROR, "Lock %p, output %p already has surface %p (vs %p)",
@@ -613,18 +613,18 @@ bool _wlmaker_lock_output_create_surface(
     if (NULL == lock_output_ptr->wlmtk_surface_ptr) {
         bs_log(BS_ERROR, "Failed wlmtk_surface_create(%p)",
                wlr_session_lock_surface_v1_ptr->surface);
-        _wlmaker_lock_output_destroy_surface(lock_output_ptr);
+        _neowmaker_lock_output_destroy_surface(lock_output_ptr);
         return false;
     }
 
     wlmtk_util_connect_listener_signal(
         &wlr_session_lock_surface_v1_ptr->events.destroy,
         &lock_output_ptr->destroy_listener,
-        _wlmaker_lock_output_handle_surface_destroy);
+        _neowmaker_lock_output_handle_surface_destroy);
     wlmtk_util_connect_listener_signal(
         &wlr_session_lock_surface_v1_ptr->surface->events.commit,
         &lock_output_ptr->surface_commit_listener,
-        _wlmaker_lock_output_handle_surface_commit);
+        _neowmaker_lock_output_handle_surface_commit);
 
     // We need computed & scaled output resolution for setting the lock
     // surface's dimensions.
@@ -657,8 +657,8 @@ bool _wlmaker_lock_output_create_surface(
  *
  * @param lock_output_ptr
  */
-void _wlmaker_lock_output_destroy_surface(
-    wlmaker_lock_output_t *lock_output_ptr)
+void _neowmaker_lock_output_destroy_surface(
+    neowmaker_lock_output_t *lock_output_ptr)
 {
     bs_log(BS_INFO, "Lock %p, output %p: Destroying lock surface %p",
            lock_output_ptr->lock_ptr,
@@ -689,13 +689,13 @@ void _wlmaker_lock_output_destroy_surface(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_lock_output_handle_surface_destroy(
+void _neowmaker_lock_output_handle_surface_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_lock_output_t *lock_output_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_lock_output_t, destroy_listener);
-    _wlmaker_lock_output_destroy_surface(lock_output_ptr);
+    neowmaker_lock_output_t *lock_output_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_lock_output_t, destroy_listener);
+    _neowmaker_lock_output_destroy_surface(lock_output_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -709,12 +709,12 @@ void _wlmaker_lock_output_handle_surface_destroy(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_lock_output_handle_surface_commit(
+void _neowmaker_lock_output_handle_surface_commit(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_lock_output_t *lock_output_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_lock_output_t, surface_commit_listener);
+    neowmaker_lock_output_t *lock_output_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_lock_output_t, surface_commit_listener);
     struct wlr_session_lock_surface_v1 *wlr_session_lock_surface_v1_ptr =
         lock_output_ptr->wlr_session_lock_surface_v1_ptr;
 
@@ -722,18 +722,18 @@ void _wlmaker_lock_output_handle_surface_commit(
     if (wlr_session_lock_surface_v1_ptr->current.configure_serial >=
         lock_output_ptr->configure_serial) {
         lock_output_ptr->committed = true;
-        _wlmaker_lock_if_ready(lock_output_ptr->lock_ptr);
+        _neowmaker_lock_if_ready(lock_output_ptr->lock_ptr);
     }
 }
 
 /* ------------------------------------------------------------------------- */
-/** Iterator for @ref wlmaker_lock_t::outputs. Is the output committed? */
-bool _wlmaker_lock_output_surface_is_committed(
+/** Iterator for @ref neowmaker_lock_t::outputs. Is the output committed? */
+bool _neowmaker_lock_output_surface_is_committed(
     bs_dllist_node_t *dlnode_ptr,
     __UNUSED__ void *ud_ptr)
 {
-    wlmaker_lock_output_t *lock_output_ptr = BS_CONTAINER_OF(
-        dlnode_ptr, wlmaker_lock_output_t, dlnode);
+    neowmaker_lock_output_t *lock_output_ptr = BS_CONTAINER_OF(
+        dlnode_ptr, neowmaker_lock_output_t, dlnode);
     return (NULL != lock_output_ptr->wlr_session_lock_surface_v1_ptr &&
             lock_output_ptr->committed);
 }
@@ -754,15 +754,15 @@ static void _init_test_session_lock(
 static void _init_test_surface(struct wlr_surface *wlr_surface_ptr);
 
 /** Unit test cases. */
-const bs_test_case_t wlmaker_lock_mgr_test_cases[] = {
+const bs_test_case_t neowmaker_lock_mgr_test_cases[] = {
     { true, "lock_unlock", test_lock_unlock },
     { true, "lock_crash", test_lock_crash },
     { true, "lock_multi_output", test_lock_multi_output },
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_lock_mgr_test_set = BS_TEST_SET(
-    true, "lock_mgr", wlmaker_lock_mgr_test_cases);
+const bs_test_set_t neowmaker_lock_mgr_test_set = BS_TEST_SET(
+    true, "lock_mgr", neowmaker_lock_mgr_test_cases);
 
 /** Return value for @ref _mock_wlr_session_lock_surface_v1_configure. */
 static uint32_t _mock_configure_serial;
@@ -817,7 +817,7 @@ void _init_test_surface(struct wlr_surface *wlr_surface_ptr)
 /** Tests locking & unlocking, proper sequence, single output. */
 void test_lock_unlock(bs_test_t *test_ptr)
 {
-    wlmaker_server_t server = { .wl_display_ptr = wl_display_create() };
+    neowmaker_server_t server = { .wl_display_ptr = wl_display_create() };
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, server.wl_display_ptr);
     server.wlr_output_layout_ptr = wlr_output_layout_create(
         server.wl_display_ptr);
@@ -839,7 +839,7 @@ void test_lock_unlock(bs_test_t *test_ptr)
     struct wlr_session_lock_v1 wlr_session_lock_v1 = {};
     _init_test_session_lock(&wlr_session_lock_v1);
 
-    wlmaker_lock_t *lock_ptr = _wlmaker_lock_create(
+    neowmaker_lock_t *lock_ptr = _neowmaker_lock_create(
         &wlr_session_lock_v1,
         server.wlr_output_layout_ptr,
         NULL,
@@ -885,7 +885,7 @@ void test_lock_unlock(bs_test_t *test_ptr)
     BS_TEST_VERIFY_TRUE(test_ptr, wlmtk_workspace_enabled(workspace_ptr));
     BS_TEST_VERIFY_FALSE(test_ptr, wlmtk_root_locked(server.root_ptr));
 
-    _wlmaker_lock_destroy(lock_ptr);
+    _neowmaker_lock_destroy(lock_ptr);
     wlmtk_root_remove_workspace(server.root_ptr, workspace_ptr);
     wlmtk_workspace_destroy(workspace_ptr);
     wlmtk_root_destroy(server.root_ptr);
@@ -896,7 +896,7 @@ void test_lock_unlock(bs_test_t *test_ptr)
 /** Tests locking, and then the session lock going away: Must remain locked. */
 void test_lock_crash(bs_test_t *test_ptr)
 {
-    wlmaker_server_t server = { .wl_display_ptr = wl_display_create() };
+    neowmaker_server_t server = { .wl_display_ptr = wl_display_create() };
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, server.wl_display_ptr);
     server.wlr_output_layout_ptr = wlr_output_layout_create(
         server.wl_display_ptr);
@@ -918,7 +918,7 @@ void test_lock_crash(bs_test_t *test_ptr)
     struct wlr_session_lock_v1 wlr_session_lock_v1 = {};
     _init_test_session_lock(&wlr_session_lock_v1);
 
-    wlmaker_lock_t *lock_ptr = _wlmaker_lock_create(
+    neowmaker_lock_t *lock_ptr = _neowmaker_lock_create(
         &wlr_session_lock_v1,
         server.wlr_output_layout_ptr,
         NULL,
@@ -953,7 +953,7 @@ void test_lock_crash(bs_test_t *test_ptr)
     BS_TEST_VERIFY_TRUE(test_ptr, wlmtk_root_locked(server.root_ptr));
 
     // No unlock. If the session lock is destroyed without: Lock remains.
-    _wlmaker_lock_destroy(lock_ptr);
+    _neowmaker_lock_destroy(lock_ptr);
     BS_TEST_VERIFY_FALSE(test_ptr, wlmtk_workspace_enabled(workspace_ptr));
     BS_TEST_VERIFY_TRUE(test_ptr, wlmtk_root_locked(server.root_ptr));
 
@@ -967,7 +967,7 @@ void test_lock_crash(bs_test_t *test_ptr)
 /** Tests locking with multiple outputs. Lock only when all outputs covered. */
 void test_lock_multi_output(bs_test_t *test_ptr)
 {
-    wlmaker_server_t server = { .wl_display_ptr = wl_display_create() };
+    neowmaker_server_t server = { .wl_display_ptr = wl_display_create() };
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, server.wl_display_ptr);
     server.wlr_output_layout_ptr = wlr_output_layout_create(
         server.wl_display_ptr);
@@ -995,7 +995,7 @@ void test_lock_multi_output(bs_test_t *test_ptr)
     struct wlr_session_lock_v1 wlr_session_lock_v1 = {};
     _init_test_session_lock(&wlr_session_lock_v1);
 
-    wlmaker_lock_t *lock_ptr = _wlmaker_lock_create(
+    neowmaker_lock_t *lock_ptr = _neowmaker_lock_create(
         &wlr_session_lock_v1,
         server.wlr_output_layout_ptr,
         NULL,
@@ -1138,7 +1138,7 @@ void test_lock_multi_output(bs_test_t *test_ptr)
     BS_TEST_VERIFY_TRUE(test_ptr, wlmtk_workspace_enabled(workspace_ptr));
     BS_TEST_VERIFY_FALSE(test_ptr, wlmtk_root_locked(server.root_ptr));
 
-    _wlmaker_lock_destroy(lock_ptr);
+    _neowmaker_lock_destroy(lock_ptr);
     wlmtk_root_remove_workspace(server.root_ptr, workspace_ptr);
     wlmtk_workspace_destroy(workspace_ptr);
     wlmtk_root_destroy(server.root_ptr);

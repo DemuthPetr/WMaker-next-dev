@@ -84,7 +84,7 @@ struct wlmim_device {
 
     /** The input device. */
     struct wlr_input_device   *wlr_input_device_ptr;
-    /** Handle to the wlmaker actual device. */
+    /** Handle to the neowmaker actual device. */
     void                      *handle_ptr;
     /** Listener for the `destroy` signal of `wlr_input_device`. */
     struct wl_listener        destroy_listener;

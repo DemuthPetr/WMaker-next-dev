@@ -23,8 +23,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef __WLMAKER_INPUT_MANAGER_H__
-#define __WLMAKER_INPUT_MANAGER_H__
+#ifndef __NEOWMAKER_INPUT_MANAGER_H__
+#define __NEOWMAKER_INPUT_MANAGER_H__
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -294,5 +294,5 @@ extern const bs_test_set_t    wlmim_test_set;
 }  // extern "C"
 #endif  // __cplusplus
 
-#endif  // __WLMAKER_INPUT_MANAGER_H__
+#endif  // __NEOWMAKER_INPUT_MANAGER_H__
 /* == End of manager.h ===================================================== */

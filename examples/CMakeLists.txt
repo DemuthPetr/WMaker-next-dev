@@ -17,7 +17,7 @@
 # cmake -DCMAKE_INSTALL_PREFIX:PATH=${HOME}/.local . -B build
 
 cmake_minimum_required(VERSION 3.13)
-project(wlmaker VERSION 0.1
+project(neowmaker VERSION 0.1
   DESCRIPTION "Wayland Maker - Examples & Tools")
 
 # Requires out-of-source builds.

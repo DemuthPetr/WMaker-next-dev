@@ -90,7 +90,7 @@ void wlmtk_layer_remove_panel(wlmtk_layer_t *layer_ptr,
  * Calls @ref wlmtk_panel_compute_dimensions for each contained panel.
  *
  * The Wayland protocol spells it is 'undefined' how panels (layer shells)
- * are stacked and configured within a layer. For wlmaker, we'll configure
+ * are stacked and configured within a layer. For neowmaker, we'll configure
  * the panels in sequence as they were added (found in the container, back
  * to front).
  *
@@ -132,7 +132,7 @@ bool wlmtk_layer_get_clear_area(
  * Calls @ref wlmtk_panel_compute_dimensions for each contained panel.
  *
  * The Wayland protocol spells it is 'undefined' how panels (layer shells)
- * are stacked and configured within a layer. For wlmaker, we'll configure
+ * are stacked and configured within a layer. For neowmaker, we'll configure
  * the panels in sequence as they were added (found in the container, back
  * to front).
  *

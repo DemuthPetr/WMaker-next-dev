@@ -33,9 +33,9 @@
 /* == Declarations ========================================================= */
 
 /** State of the rules. */
-struct _wlmaker_window_rules_t {
+struct _neowmaker_window_rules_t {
     /** Back-link to the server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
     /** The WindowAttributes dict: Application pattern -> attributes. */
     bspl_dict_t               *rules_dict_ptr;
     /** Listener for @ref wlmtk_root_events_t::window_mapped. */
@@ -65,7 +65,7 @@ typedef struct {
     _tristate_t               start_centered;
     /** StartWorkspace, 1-based; 0 for none. */
     int                       start_workspace;
-} _wlmaker_window_attrs_t;
+} _neowmaker_window_attrs_t;
 
 /** Attribute names, and their @ref wlmtk_window_attribute_t bit. */
 static const struct { const char *name_ptr; uint32_t bit; } _attribute_bits[] = {
@@ -79,18 +79,18 @@ static const struct { const char *name_ptr; uint32_t bit; } _attribute_bits[] = 
     { "Unfocusable", WLMTK_WINDOW_ATTR_NO_FOCUS },
 };
 
-static void _wlmaker_window_rules_handle_window_mapped(
+static void _neowmaker_window_rules_handle_window_mapped(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_window_rules_t *wlmaker_window_rules_create(
-    wlmaker_server_t *server_ptr,
+neowmaker_window_rules_t *neowmaker_window_rules_create(
+    neowmaker_server_t *server_ptr,
     bspl_dict_t *config_dict_ptr)
 {
-    wlmaker_window_rules_t *rules_ptr = logged_calloc(1, sizeof(*rules_ptr));
+    neowmaker_window_rules_t *rules_ptr = logged_calloc(1, sizeof(*rules_ptr));
     if (NULL == rules_ptr) return NULL;
     rules_ptr->server_ptr = server_ptr;
     rules_ptr->rules_dict_ptr = bspl_dict_ref(
@@ -98,12 +98,12 @@ wlmaker_window_rules_t *wlmaker_window_rules_create(
     wlmtk_util_connect_listener_signal(
         &wlmtk_root_events(server_ptr->root_ptr)->window_mapped,
         &rules_ptr->window_mapped_listener,
-        _wlmaker_window_rules_handle_window_mapped);
+        _neowmaker_window_rules_handle_window_mapped);
     return rules_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_window_rules_destroy(wlmaker_window_rules_t *rules_ptr)
+void neowmaker_window_rules_destroy(neowmaker_window_rules_t *rules_ptr)
 {
     wlmtk_util_disconnect_listener(&rules_ptr->window_mapped_listener);
     if (NULL != rules_ptr->rules_dict_ptr) {
@@ -127,7 +127,7 @@ static _tristate_t _bool_value(bspl_dict_t *dict_ptr, const char *key_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Applies the attributes of one rule over `attrs_ptr`. */
-static void _merge_rule(bspl_dict_t *dict_ptr, _wlmaker_window_attrs_t *attrs_ptr)
+static void _merge_rule(bspl_dict_t *dict_ptr, _neowmaker_window_attrs_t *attrs_ptr)
 {
     for (size_t i = 0; i < sizeof(_attribute_bits) / sizeof(_attribute_bits[0]);
          ++i) {
@@ -163,7 +163,7 @@ typedef struct {
     /** Pass: 0 for "*", 1 for patterns, 2 for exact names. */
     int                       pass;
     /** Merged attributes. */
-    _wlmaker_window_attrs_t   *attrs_ptr;
+    _neowmaker_window_attrs_t   *attrs_ptr;
 } _match_arg_t;
 
 /* ------------------------------------------------------------------------- */
@@ -196,11 +196,11 @@ static bool _match_iterator(
 
 /* ------------------------------------------------------------------------- */
 /** @return the window's merged attributes: "*", then patterns, then exact. */
-static _wlmaker_window_attrs_t _attrs_for(
-    wlmaker_window_rules_t *rules_ptr,
+static _neowmaker_window_attrs_t _attrs_for(
+    neowmaker_window_rules_t *rules_ptr,
     wlmtk_window_t *window_ptr)
 {
-    _wlmaker_window_attrs_t attrs = {
+    _neowmaker_window_attrs_t attrs = {
         .keep_on_top = _UNSET, .keep_at_bottom = _UNSET,
         .omnipresent = _UNSET, .start_maximized = _UNSET,
         .start_miniaturized = _UNSET, .start_centered = _UNSET };
@@ -219,7 +219,7 @@ static _wlmaker_window_attrs_t _attrs_for(
 /** Applies the lasting attributes: Decoration, lists, focus, layers. */
 static void _apply_lasting(
     wlmtk_window_t *window_ptr,
-    const _wlmaker_window_attrs_t *attrs_ptr)
+    const _neowmaker_window_attrs_t *attrs_ptr)
 {
     wlmtk_window_set_attributes(window_ptr, attrs_ptr->attributes);
     if (_UNSET != attrs_ptr->keep_on_top) {
@@ -236,17 +236,17 @@ static void _apply_lasting(
 
 /* ------------------------------------------------------------------------- */
 /** Applies the rules to a window being mapped. */
-void _wlmaker_window_rules_handle_window_mapped(
+void _neowmaker_window_rules_handle_window_mapped(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_window_rules_t *rules_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_window_rules_t, window_mapped_listener);
+    neowmaker_window_rules_t *rules_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_window_rules_t, window_mapped_listener);
     wlmtk_window_t *window_ptr = data_ptr;
     // Application windows only: Not menus & other internal windows.
     if (!wlmtk_window_is_iconifiable(window_ptr)) return;
 
-    _wlmaker_window_attrs_t attrs = _attrs_for(rules_ptr, window_ptr);
+    _neowmaker_window_attrs_t attrs = _attrs_for(rules_ptr, window_ptr);
     _apply_lasting(window_ptr, &attrs);
 
     // Start attributes: Once per window (not when moved to a workspace).
@@ -280,7 +280,7 @@ static void _reapply_window(bs_dllist_node_t *dlnode_ptr, void *ud_ptr)
 {
     wlmtk_window_t *window_ptr = wlmtk_window_from_dlnode(dlnode_ptr);
     if (!wlmtk_window_is_iconifiable(window_ptr)) return;
-    _wlmaker_window_attrs_t attrs = _attrs_for(ud_ptr, window_ptr);
+    _neowmaker_window_attrs_t attrs = _attrs_for(ud_ptr, window_ptr);
     _apply_lasting(window_ptr, &attrs);
 }
 
@@ -294,8 +294,8 @@ static void _reapply_workspace(bs_dllist_node_t *dlnode_ptr, void *ud_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_window_rules_set_config(
-    wlmaker_window_rules_t *rules_ptr,
+void neowmaker_window_rules_set_config(
+    neowmaker_window_rules_t *rules_ptr,
     bspl_dict_t *config_dict_ptr)
 {
     bspl_dict_t *new_ptr = bspl_dict_ref(

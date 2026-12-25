@@ -85,7 +85,7 @@ struct _wlmbe_backend_t {
 
     /**
      * A list of @ref wlmbe_output_config_t items, configured through
-     * wlmaker's configuration file.
+     * neowmaker's configuration file.
      *
      * Discovered outputs are attempted to matched through
      * @ref wlmbe_output_config_fnmatches for configured attributes.
@@ -93,7 +93,7 @@ struct _wlmbe_backend_t {
     bs_dllist_t               output_configs;
     /**
      * Another list of @ref wlmbe_output_config_t items. This is
-     * initialized from wlmaker's state file upon startup, ie. in
+     * initialized from neowmaker's state file upon startup, ie. in
      * @ref wlmbe_backend_create.
      *
      * If a discovered output equals to one of the nodes here, it's attributes

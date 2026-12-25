@@ -40,28 +40,28 @@ extern "C" {
  *
  * @return true on success.
  */
-bool wlmaker_tooltip_init(
+bool neowmaker_tooltip_init(
     struct wl_event_loop *wl_event_loop_ptr,
     struct wlr_output_layout *wlr_output_layout_ptr,
     struct wlr_scene_tree *wlr_scene_tree_ptr);
 
 /** Tears down tooltips. */
-void wlmaker_tooltip_fini(void);
+void neowmaker_tooltip_fini(void);
 
 /**
  * Schedules the tooltip `text_ptr` for `element_ptr`. Replaces any other.
  *
- * @param owner_ptr           Identifies who asked, for @ref wlmaker_tooltip_hide.
+ * @param owner_ptr           Identifies who asked, for @ref neowmaker_tooltip_hide.
  * @param text_ptr            Text to show. Copied.
  * @param element_ptr         The element to show it beside.
  */
-void wlmaker_tooltip_show(
+void neowmaker_tooltip_show(
     void *owner_ptr,
     const char *text_ptr,
     wlmtk_element_t *element_ptr);
 
 /** Hides (or cancels) the tooltip, if it was shown for `owner_ptr`. */
-void wlmaker_tooltip_hide(void *owner_ptr);
+void neowmaker_tooltip_hide(void *owner_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

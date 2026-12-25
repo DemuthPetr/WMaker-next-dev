@@ -23,7 +23,7 @@
 #include <stdbool.h>
 
 /** Forward declaration: Session state. */
-typedef struct _wlmaker_session_t wlmaker_session_t;
+typedef struct _neowmaker_session_t neowmaker_session_t;
 
 #include "server.h"
 
@@ -34,7 +34,7 @@ extern "C" {
 /**
  * Session saving, as Window Maker's "save session on exit": Saves the
  * application windows (app ID, workspace, position, size, state) to
- * `Session.plist` in wlmaker's config dir. At the next start, windows of the
+ * `Session.plist` in neowmaker's config dir. At the next start, windows of the
  * saved applications are put back where they were, once each, as they map.
  * Relaunching the applications is up to the session (neowmaker-settings
  * --restore-session, from the autostart).
@@ -43,19 +43,19 @@ extern "C" {
  *
  * @return The session handle, or NULL on error.
  */
-wlmaker_session_t *wlmaker_session_create(wlmaker_server_t *server_ptr);
+neowmaker_session_t *neowmaker_session_create(neowmaker_server_t *server_ptr);
 
 /** Destroys the session handle. */
-void wlmaker_session_destroy(wlmaker_session_t *session_ptr);
+void neowmaker_session_destroy(neowmaker_session_t *session_ptr);
 
 /** Saves the current windows. @return true on success. */
-bool wlmaker_session_save(wlmaker_session_t *session_ptr);
+bool neowmaker_session_save(neowmaker_session_t *session_ptr);
 
 /** Removes the saved session. */
-void wlmaker_session_clear(wlmaker_session_t *session_ptr);
+void neowmaker_session_clear(neowmaker_session_t *session_ptr);
 
 /** Whether the configuration asks to save the session on exit. */
-bool wlmaker_session_save_on_exit(wlmaker_session_t *session_ptr);
+bool neowmaker_session_save_on_exit(neowmaker_session_t *session_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

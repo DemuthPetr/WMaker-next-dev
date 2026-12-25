@@ -63,7 +63,7 @@ typedef struct {
     /** Pointer state, if & when the seat has the capability. */
     struct wl_pointer         *wl_pointer_ptr;
     /** The bound Toplevel Icon Manager. Will be NULL if not supported. */
-    struct zwlmaker_icon_manager_v1 *icon_manager_ptr;
+    struct zneowmaker_icon_manager_v1 *icon_manager_ptr;
     /** The bound XDG decoration manager. NULL if not supported. */
     struct zxdg_decoration_manager_v1 *xdg_decoration_manager_ptr;
     /** The bound Input Observation. */

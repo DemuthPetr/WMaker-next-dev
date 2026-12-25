@@ -48,7 +48,7 @@
 
 /* == Declarations ========================================================= */
 
-/** State and tools for handling wlmaker cursors. */
+/** State and tools for handling neowmaker cursors. */
 struct _wlmim_cursor_t {
     /** Points to a `wlr_cursor`. */
     struct wlr_cursor         *wlr_cursor_ptr;

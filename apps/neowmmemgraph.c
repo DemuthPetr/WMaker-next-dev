@@ -1,8 +1,8 @@
 /* ========================================================================= */
 /**
- * @file wlmmemgraph.c
+ * @file neowmmemgraph.c
  *
- * Memory usage graph dock-app for wlmaker.
+ * Memory usage graph dock-app for neowmaker.
  *
  * @copyright
  * Copyright (c) 2026 Philipp Kaeser (kaeser@gubbe.ch)
@@ -30,7 +30,7 @@
 #include <string.h>
 
 /** Application name. */
-static const char _app_name[] = "wlmmemgraph";
+static const char _app_name[] = "neowmmemgraph";
 /** Application help. */
 static const char _app_help[] =
     "Displays memory usage as a scrolling graph.\n"
@@ -314,4 +314,4 @@ int main(const int argc, const char **argv)
     return wlm_graph_app_run(argc, argv, &config);
 }
 
-/* == End of wlmmemgraph.c ================================================= */
+/* == End of neowmmemgraph.c ================================================= */

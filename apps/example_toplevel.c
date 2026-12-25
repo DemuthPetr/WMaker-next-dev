@@ -1,6 +1,6 @@
 /* ========================================================================= */
 /**
- * @file wlmclock.c
+ * @file neowmclock.c
  *
  * Example app for libwlclient.
  *

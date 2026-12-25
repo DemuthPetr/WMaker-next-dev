@@ -2,11 +2,11 @@
 [Desktop Entry]
 Name=WaylandMaker
 Comment=A Wayland compositor inspired by Window Maker
-Exec=/usr/local/bin/wlmaker
-TryExec=./wlmaker
+Exec=/usr/local/bin/neowmaker
+TryExec=./neowmaker
 Path=/usr/local
 Type=Application
-Icon=wlmaker
+Icon=neowmaker
 Hidden=false
 NoDisplay=false
 Terminal=true

@@ -1,4 +1,4 @@
-# Instructions for releasing wlmaker
+# Instructions for releasing neowmaker
 
 * Update [CMakeLists.txt]:
   * Set a new `VERSION` in the `PROJECT` directive.

@@ -1,9 +1,9 @@
 [Desktop Entry]
-Name=WLMNetGraph
+Name=NeoWMNetGraph
 GenericName="NeoWMaker network usage graph dockapp"
 Comment="Display network usage"
-Exec=@CMAKE_INSTALL_PREFIX@/bin/wlmnetgraph
+Exec=@CMAKE_INSTALL_PREFIX@/bin/neowmnetgraph
 Type=Application
 Categories=Utility;Monitor;
 Keywords=network;monitoring;dockapp;neowmaker
-Icon=wlmnetgraph
+Icon=neowmnetgraph

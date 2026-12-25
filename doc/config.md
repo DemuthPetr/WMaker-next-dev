@@ -1,12 +1,12 @@
-# Configuring wlmaker {#config}
+# Configuring neowmaker {#config}
 
 # Configuration file {#config_file}
 
-wlmaker is highly configurable, and uses a human-readable configuration file in
+neowmaker is highly configurable, and uses a human-readable configuration file in
 [human-readable Property List](https://en.wikipedia.org/wiki/Property_list)
 format.
 
-wlmaker will load try loading a configuration file from these locations:
+neowmaker will load try loading a configuration file from these locations:
 * If a `--config_file=<FILE>` argument is provided, load `<FILE>`;
 * if not given: from the "config home" according to XDG base directory spec;
 * if not found there: from any of the preference-ordered "config directories",
@@ -55,17 +55,17 @@ By default, Wayland clients (using the
 [XDG Shell](https://wayland.app/protocols/xdg-shell)) will draw window
 decorations themselves. For clients that implement and obey the
 [XDG decoration](https://wayland.app/protocols/xdg-decoration-unstable-v1)
-protocol, wlmaker can whether decorations are drawn by the server, ie. by
-wlmaker.
+protocol, neowmaker can whether decorations are drawn by the server, ie. by
+neowmaker.
 
-For X11 clients, wlmaker will add decorations if the client requests.
+For X11 clients, neowmaker will add decorations if the client requests.
 
-Permitted modes (see @ref _wlmaker_config_decoration_desc):
+Permitted modes (see @ref _neowmaker_config_decoration_desc):
 * `SuggestClient`: Requests the client to draw decoration.
-* `SuggestServer`: Requests wlmaker to add decorations.
-* `EnforceClient`: wlmaker will refuse to draw decorations, even if the client
+* `SuggestServer`: Requests neowmaker to add decorations.
+* `EnforceClient`: neowmaker will refuse to draw decorations, even if the client
   requests.
-* `EnforceServer`: wlmaker will add decorations, even if the client refuses.
+* `EnforceServer`: neowmaker will add decorations, even if the client refuses.
 
 Example:
 @snippet{trimleft} etc/ExampleConfig.plist Decoration
@@ -73,11 +73,11 @@ Example:
 ## KeyBindings {#config_keybindings}
 
 A dictionary, where each *key* and *value* define a binding of a key
-combination to a wlmaker action. The dictionary may be empty.
+combination to a neowmaker action. The dictionary may be empty.
 
 See @ref wlmim_keyboard_modifiers for the supported modifiers.
 
-See @ref wlmaker_action_desc for the list of permitted actions.
+See @ref neowmaker_action_desc for the list of permitted actions.
 
 Example:
 @snippet{trimleft} etc/ExampleConfig.plist KeyBindings
@@ -91,11 +91,11 @@ It must have the following items:
 * `TriggerDelay`: Delay for the pointer residing in a corner before triggering
   the corresponding `Enter` event.
 * `TopLeftEnter`, `TopRightEnter`, `BottomLeftEnter`, `BottomRightEnter`: Sets
-  the action (@ref wlmaker_action_desc) to trigger when entering the corner.
+  the action (@ref neowmaker_action_desc) to trigger when entering the corner.
 * `TopLeftLeave`, `TopRightLeave`, `BottomLeftLeave`, `BottomRightLeave`: Sets
-  the action (@ref wlmaker_action_desc) to trigger when entering the corner.
+  the action (@ref neowmaker_action_desc) to trigger when entering the corner.
 
-Note: As of wlmaker 0.5, the corners are relative to the total layout. They may
+Note: As of neowmaker 0.5, the corners are relative to the total layout. They may
 not be reachable when using multiple outputs that don't have the same
 resolution.
 
@@ -118,22 +118,22 @@ Example:
 ## Autostart {#config_autostart}
 
 An array of strings, each denoting an executable that will be executed once
-wlmaker has started.
+neowmaker has started.
 
 Example:
 @snippet{trimleft} etc/ExampleConfig.plist Autostart
 
 ## Outputs {#config_output}
 
-Using the `Outputs` array, wlmaker will configure and combine monitors into a
+Using the `Outputs` array, neowmaker will configure and combine monitors into a
 multi-monitor setup as configured. When an output (monitor) is detected,
-wlmaker will first see if the output is found in *State*. Otherwise, it will
+neowmaker will first see if the output is found in *State*. Otherwise, it will
 scan the `Outputs` array for an entry that matches `Name`, `Manufacturer`,
 `Model` and `Serial`. Once found, it checks `Enabled` whether that output
 should be used. If so, the settings from `Scale`, `Transformation`, `Position`
 and `Mode` will be applied.
 
-wlmaker supports the
+neowmaker supports the
 [wlr output management](https://wayland.app/protocols/wlr-output-management-unstable-v1)
 protocol for dynamically modifying the output device configuration. There are
 third-party tools (`wlr-randr`, `wldisplays`, ...) to dynamically set output

@@ -18,8 +18,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef __WLMAKER_OUTPUT_TRACKER_H__
-#define __WLMAKER_OUTPUT_TRACKER_H__
+#ifndef __NEOWMAKER_OUTPUT_TRACKER_H__
+#define __NEOWMAKER_OUTPUT_TRACKER_H__
 
 #include <libbase/libbase.h>
 
@@ -142,5 +142,5 @@ extern const bs_test_set_t wlmtk_output_tracker_test_set;
 }  // extern "C"
 #endif  // __cplusplus
 
-#endif  // __WLMAKER_OUTPUT_TRACKER_H__
+#endif  // __NEOWMAKER_OUTPUT_TRACKER_H__
 /* == End of output_tracker.h ============================================== */

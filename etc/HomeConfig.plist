@@ -1,4 +1,4 @@
-// Base configuration for wlmaker: Keyboard and autostarted applications.
+// Base configuration for neowmaker: Keyboard and autostarted applications.
 {
   Keyboard = {
     XkbRMLVO = {
@@ -36,7 +36,7 @@
     IdleSeconds = 300;
     Command = "/usr/bin/swaylock";
   };
-  // Optional array: Commands to start once wlmaker is running.
+  // Optional array: Commands to start once neowmaker is running.
   Autostart = (
     "/usr/bin/foot"
   );

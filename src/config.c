@@ -18,7 +18,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * Configurables for wlmaker. Currently, this file lists hardcoded entities,
+ * Configurables for neowmaker. Currently, this file lists hardcoded entities,
  * and mainly serves as a catalog about which entities should be dynamically
  * configurable.
  */
@@ -41,57 +41,57 @@
 
 /* == Declarations ========================================================= */
 
-static bspl_object_t *_wlmaker_plist_load(
+static bspl_object_t *_neowmaker_plist_load(
     const char *name_ptr,
     const char *fname_ptr,
     const uint8_t *default_data_ptr,
     size_t default_data_size);
-static bspl_dict_t *_wlmaker_config_from_plist(const char *fname_ptr);
+static bspl_dict_t *_neowmaker_config_from_plist(const char *fname_ptr);
 
 /* == Data ================================================================= */
 
 /** Descriptor for decoding the "Clip" dictionary. */
-static const bspl_desc_t _wlmaker_clip_style_desc[] = {
+static const bspl_desc_t _neowmaker_clip_style_desc[] = {
     BSPL_DESC_DICT(
-        "Font", true, wlmaker_config_clip_style_t, font, font,
+        "Font", true, neowmaker_config_clip_style_t, font, font,
         wlmtk_style_font_desc),
     BSPL_DESC_ARGB32(
-        "TextColor", true, wlmaker_config_clip_style_t,
+        "TextColor", true, neowmaker_config_clip_style_t,
         text_color, text_color, 0),
     BSPL_DESC_SENTINEL()
 };
 
 /** Desciptor for decoding the style information from a plist. */
-const bspl_desc_t wlmaker_config_style_desc[] = {
+const bspl_desc_t neowmaker_config_style_desc[] = {
     BSPL_DESC_ARGB32(
-        "BackgroundColor", true, wlmaker_config_style_t, background_color,
+        "BackgroundColor", true, neowmaker_config_style_t, background_color,
         background_color, 0),
     BSPL_DESC_DICT(
-        "Tile", true, wlmaker_config_style_t, tile, tile,
+        "Tile", true, neowmaker_config_style_t, tile, tile,
         wlmtk_tile_style_desc),
     BSPL_DESC_DICT(
-        "Dock", true, wlmaker_config_style_t, dock, dock,
+        "Dock", true, neowmaker_config_style_t, dock, dock,
         wlmtk_dock_style_desc),
     BSPL_DESC_CUSTOM(
-        "Window", true, wlmaker_config_style_t,
+        "Window", true, neowmaker_config_style_t,
         window_style_ptr, has_window_style,
         wlmtk_window_style_decode, NULL,
         wlmtk_window_style_decode_init,
         wlmtk_window_style_decode_fini),
     BSPL_DESC_CUSTOM(
-        "Menu", true, wlmaker_config_style_t,
+        "Menu", true, neowmaker_config_style_t,
         menu_style_ptr, has_menu_style,
         wlmtk_menu_style_decode, NULL,
         wlmtk_menu_style_decode_init,
         wlmtk_menu_style_decode_fini),
     BSPL_DESC_DICT(
-        "TaskList", true, wlmaker_config_style_t, task_list, task_list,
-        wlmaker_task_list_style_desc),
+        "TaskList", true, neowmaker_config_style_t, task_list, task_list,
+        neowmaker_task_list_style_desc),
     BSPL_DESC_DICT(
-        "Clip", true, wlmaker_config_style_t, clip, clip,
-        _wlmaker_clip_style_desc),
+        "Clip", true, neowmaker_config_style_t, clip, clip,
+        _neowmaker_clip_style_desc),
     BSPL_DESC_DICT(
-        "Cursor", true, wlmaker_config_style_t, cursor, cursor,
+        "Cursor", true, neowmaker_config_style_t, cursor, cursor,
         wlmim_cursor_style_desc),
     BSPL_DESC_SENTINEL()
 };
@@ -99,8 +99,8 @@ const bspl_desc_t wlmaker_config_style_desc[] = {
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-bspl_object_t *wlmaker_config_object_load(
-    wlmaker_files_t *files_ptr,
+bspl_object_t *neowmaker_config_object_load(
+    neowmaker_files_t *files_ptr,
     const char *name_ptr,
     const char *arg_fname_ptr,
     const char *xdg_config_fname_ptr,
@@ -109,11 +109,11 @@ bspl_object_t *wlmaker_config_object_load(
 {
     char *fname_ptr = NULL;
     if (NULL == arg_fname_ptr && NULL != files_ptr) {
-        fname_ptr = wlmaker_files_xdg_config_find(
+        fname_ptr = neowmaker_files_xdg_config_find(
             files_ptr, xdg_config_fname_ptr, S_IFREG);
     }
 
-    bspl_object_t *object_ptr = _wlmaker_plist_load(
+    bspl_object_t *object_ptr = _neowmaker_plist_load(
         name_ptr,
         NULL != arg_fname_ptr ? arg_fname_ptr : fname_ptr,
         default_data_ptr,
@@ -123,13 +123,13 @@ bspl_object_t *wlmaker_config_object_load(
 }
 
 /* ------------------------------------------------------------------------- */
-bspl_dict_t *wlmaker_config_load(
-    wlmaker_files_t *files_ptr,
+bspl_dict_t *neowmaker_config_load(
+    neowmaker_files_t *files_ptr,
     const char *fname_ptr)
 {
     // NULL on errors (eg. a typo in the file): At startup, main() reports
     // it; a reload (SIGHUP) keeps what it has.
-    bspl_object_t *object_ptr = wlmaker_config_object_load(
+    bspl_object_t *object_ptr = neowmaker_config_object_load(
         files_ptr,
         "neowmaker config",
         fname_ptr,
@@ -142,13 +142,13 @@ bspl_dict_t *wlmaker_config_load(
 }
 
 /* ------------------------------------------------------------------------- */
-bspl_dict_t *wlmaker_state_load(
-    wlmaker_files_t *files_ptr,
+bspl_dict_t *neowmaker_state_load(
+    neowmaker_files_t *files_ptr,
     const char *fname_ptr)
 {
     // NULL on errors (eg. a typo in the file): At startup, main() reports
     // it; a reload (SIGHUP) keeps what it has.
-    bspl_object_t *object_ptr = wlmaker_config_object_load(
+    bspl_object_t *object_ptr = neowmaker_config_object_load(
         files_ptr,
         "neowmaker state",
         fname_ptr,
@@ -161,18 +161,18 @@ bspl_dict_t *wlmaker_state_load(
 }
 
 /* ------------------------------------------------------------------------- */
-bool wlmaker_theme_load(
-    wlmaker_files_t *files_ptr,
+bool neowmaker_theme_load(
+    neowmaker_files_t *files_ptr,
     const char *arg_fname_ptr,
-    wlmaker_config_style_t *style_ptr)
+    neowmaker_config_style_t *style_ptr)
 {
     char *fname_ptr = NULL;
     if (NULL != files_ptr) {
-        fname_ptr = wlmaker_files_xdg_data_find(
+        fname_ptr = neowmaker_files_xdg_data_find(
             files_ptr, "Themes/Default.plist", S_IFREG);
     }
 
-    bspl_object_t *o = _wlmaker_plist_load(
+    bspl_object_t *o = _neowmaker_plist_load(
         "Theme",
         NULL != arg_fname_ptr ? arg_fname_ptr : fname_ptr,
         embedded_binary_theme_data,
@@ -185,16 +185,16 @@ bool wlmaker_theme_load(
         return NULL;
     }
 
-    wlmaker_config_style_t tmp_style = {};
+    neowmaker_config_style_t tmp_style = {};
     bool rv = bspl_decode_dict(
         style_dict_ptr,
-        wlmaker_config_style_desc,
+        neowmaker_config_style_desc,
         &tmp_style);
     bspl_dict_unref(style_dict_ptr);
 
     if (!rv || NULL == tmp_style.window_style_ptr) return false;
 
-    bspl_decoded_destroy(wlmaker_config_style_desc, style_ptr);
+    bspl_decoded_destroy(neowmaker_config_style_desc, style_ptr);
     *style_ptr = tmp_style;
     return true;
 }
@@ -203,7 +203,7 @@ bool wlmaker_theme_load(
 
 /* ------------------------------------------------------------------------- */
 /** Loads a plist object from the file or the default data. */
-bspl_object_t *_wlmaker_plist_load(
+bspl_object_t *_neowmaker_plist_load(
     const char *name_ptr,
     const char *fname_ptr,
     const uint8_t *default_data_ptr,
@@ -231,7 +231,7 @@ bspl_object_t *_wlmaker_plist_load(
 
 /* ------------------------------------------------------------------------- */
 /** Loads a plist dict from fname_ptr. Returns NULL on error. */
-bspl_dict_t *_wlmaker_config_from_plist(const char *fname_ptr)
+bspl_dict_t *_neowmaker_config_from_plist(const char *fname_ptr)
 {
     bspl_object_t *obj_ptr = bspl_create_object_from_plist_file(fname_ptr);
     if (NULL == obj_ptr) {
@@ -257,15 +257,15 @@ static void test_file(bs_test_t *test_ptr);
 static void test_style_file(bs_test_t *test_ptr);
 
 /** Unit test cases. */
-static const bs_test_case_t wlmaker_config_test_cases[] = {
+static const bs_test_case_t neowmaker_config_test_cases[] = {
     { true, "embedded", test_embedded },
     { true, "file", test_file },
     { true, "style_file", test_style_file },
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_config_test_set = BS_TEST_SET(
-    true, "config", wlmaker_config_test_cases);
+const bs_test_set_t neowmaker_config_test_set = BS_TEST_SET(
+    true, "config", neowmaker_config_test_cases);
 
 /* ------------------------------------------------------------------------- */
 /** Verifies that the embedded config loads. */
@@ -304,26 +304,26 @@ void test_file(bs_test_t *test_ptr)
 {
     bspl_dict_t *dict_ptr;
 
-#ifndef WLMAKER_SOURCE_DIR
-#error "Missing definition of WLMAKER_SOURCE_DIR!"
+#ifndef NEOWMAKER_SOURCE_DIR
+#error "Missing definition of NEOWMAKER_SOURCE_DIR!"
 #endif
-    dict_ptr = _wlmaker_config_from_plist(
-        WLMAKER_SOURCE_DIR "/etc/Config.plist");
+    dict_ptr = _neowmaker_config_from_plist(
+        NEOWMAKER_SOURCE_DIR "/etc/Config.plist");
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, dict_ptr);
     bspl_dict_unref(dict_ptr);
 
-    dict_ptr = _wlmaker_config_from_plist(
-        WLMAKER_SOURCE_DIR "/etc/ExampleConfig.plist");
+    dict_ptr = _neowmaker_config_from_plist(
+        NEOWMAKER_SOURCE_DIR "/etc/ExampleConfig.plist");
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, dict_ptr);
     bspl_dict_unref(dict_ptr);
 
-    dict_ptr = _wlmaker_config_from_plist(
-        WLMAKER_SOURCE_DIR "/etc/HomeConfig.plist");
+    dict_ptr = _neowmaker_config_from_plist(
+        NEOWMAKER_SOURCE_DIR "/etc/HomeConfig.plist");
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, dict_ptr);
     bspl_dict_unref(dict_ptr);
 
-    dict_ptr = _wlmaker_config_from_plist(
-        WLMAKER_SOURCE_DIR "/etc/State.plist");
+    dict_ptr = _neowmaker_config_from_plist(
+        NEOWMAKER_SOURCE_DIR "/etc/State.plist");
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, dict_ptr);
     bspl_dict_unref(dict_ptr);
 }
@@ -332,19 +332,19 @@ void test_file(bs_test_t *test_ptr)
 /** Loads and decodes the style file. */
 void test_style_file(bs_test_t *test_ptr)
 {
-    wlmaker_config_style_t cs = {};
+    neowmaker_config_style_t cs = {};
 
-#ifndef WLMAKER_SOURCE_DIR
-#error "Missing definition of WLMAKER_SOURCE_DIR!"
+#ifndef NEOWMAKER_SOURCE_DIR
+#error "Missing definition of NEOWMAKER_SOURCE_DIR!"
 #endif
 
-    const char *f = WLMAKER_SOURCE_DIR "/share/Themes/Default.plist";
-    BS_TEST_VERIFY_TRUE(test_ptr, wlmaker_theme_load(NULL, f, &cs));
-    bspl_decoded_destroy(wlmaker_config_style_desc, &cs);
+    const char *f = NEOWMAKER_SOURCE_DIR "/share/Themes/Default.plist";
+    BS_TEST_VERIFY_TRUE(test_ptr, neowmaker_theme_load(NULL, f, &cs));
+    bspl_decoded_destroy(neowmaker_config_style_desc, &cs);
 
-    f = WLMAKER_SOURCE_DIR "/share/Themes/Debian.plist";
-    BS_TEST_VERIFY_TRUE(test_ptr, wlmaker_theme_load(NULL, f, &cs));
-    bspl_decoded_destroy(wlmaker_config_style_desc, &cs);
+    f = NEOWMAKER_SOURCE_DIR "/share/Themes/Debian.plist";
+    BS_TEST_VERIFY_TRUE(test_ptr, neowmaker_theme_load(NULL, f, &cs));
+    bspl_decoded_destroy(neowmaker_config_style_desc, &cs);
 }
 
 /* == End of config.c ====================================================== */

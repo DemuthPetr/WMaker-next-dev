@@ -18,15 +18,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef __WLMAKER_ROOT_MENU_H__
-#define __WLMAKER_ROOT_MENU_H__
+#ifndef __NEOWMAKER_ROOT_MENU_H__
+#define __NEOWMAKER_ROOT_MENU_H__
 
 #include <libbase/libbase.h>
 
 #include "toolkit/toolkit.h"
 
 /** Forward declaration: State of root menu. */
-typedef struct _wlmaker_root_menu_t wlmaker_root_menu_t;
+typedef struct _neowmaker_root_menu_t neowmaker_root_menu_t;
 
 #include "task_list.h"
 
@@ -44,8 +44,8 @@ extern "C" {
  *
  * @return Handle of the root menu, or NULL on error.
  */
-wlmaker_root_menu_t *wlmaker_root_menu_create(
-    wlmaker_server_t *server_ptr,
+neowmaker_root_menu_t *neowmaker_root_menu_create(
+    neowmaker_server_t *server_ptr,
     const char *arg_root_menu_file_ptr,
     wlmtk_window_style_ref_t *window_style_ref_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr);
@@ -55,16 +55,16 @@ wlmaker_root_menu_t *wlmaker_root_menu_create(
  *
  * @param root_menu_ptr
  */
-void wlmaker_root_menu_destroy(wlmaker_root_menu_t *root_menu_ptr);
+void neowmaker_root_menu_destroy(neowmaker_root_menu_t *root_menu_ptr);
 
 /** @return the window holding the root menu. */
-wlmtk_window_t *wlmaker_root_menu_window(wlmaker_root_menu_t *root_menu_ptr);
+wlmtk_window_t *neowmaker_root_menu_window(neowmaker_root_menu_t *root_menu_ptr);
 
 /** @return Pointer to @ref wlmtk_menu_t of the root menu. */
-wlmtk_menu_t *wlmaker_root_menu_menu(wlmaker_root_menu_t *root_menu_ptr);
+wlmtk_menu_t *neowmaker_root_menu_menu(neowmaker_root_menu_t *root_menu_ptr);
 
 /** Unit test set. */
-extern const bs_test_set_t wlmaker_root_menu_test_set;
+extern const bs_test_set_t neowmaker_root_menu_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"

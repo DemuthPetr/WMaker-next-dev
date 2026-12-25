@@ -37,7 +37,7 @@ struct wl_event_source;
 /* == Declarations ========================================================= */
 
 /** State of the subprocess monitor. */
-struct _wlmaker_subprocess_monitor_t {
+struct _neowmaker_subprocess_monitor_t {
     /** Reference to the event loop. */
     struct wl_event_loop      *wl_event_loop_ptr;
     /** Event source used for monitoring SIGCHLD. */
@@ -59,8 +59,8 @@ struct _wlmaker_subprocess_monitor_t {
 };
 
 /** A subprocess. */
-struct _wlmaker_subprocess_handle_t {
-    /** Element of @ref wlmaker_subprocess_monitor_t `subprocesses`. */
+struct _neowmaker_subprocess_handle_t {
+    /** Element of @ref neowmaker_subprocess_monitor_t `subprocesses`. */
     bs_dllist_node_t          dlnode;
     /** Points to the subprocess. */
     bs_subprocess_t           *subprocess_ptr;
@@ -75,108 +75,108 @@ struct _wlmaker_subprocess_handle_t {
     struct wl_event_source    *stderr_wl_event_source_ptr;
 
     /** Callback:  The subprocess was terminated. */
-    wlmaker_subprocess_terminated_callback_t terminated_callback;
+    neowmaker_subprocess_terminated_callback_t terminated_callback;
     /** Argument to all the callbacks. */
     void                      *userdata_ptr;
-    /** Subprocess's windows. @ref wlmaker_subprocess_window_t::dlnode. */
+    /** Subprocess's windows. @ref neowmaker_subprocess_window_t::dlnode. */
     bs_dllist_t               windows;
 
     /** Dynamic buffer holding the process' stdout, or NULL if not set. */
     bs_dynbuf_t               *stdout_dynbuf_ptr;
 
     /** Callback: A window was created from this subprocess. */
-    wlmaker_subprocess_window_callback_t window_created_callback;
+    neowmaker_subprocess_window_callback_t window_created_callback;
     /** Callback: Window was mapped from this subprocess. */
-    wlmaker_subprocess_window_callback_t window_mapped_callback;
+    neowmaker_subprocess_window_callback_t window_mapped_callback;
     /** Callback: Window was unmapped from this subprocess. */
-    wlmaker_subprocess_window_callback_t window_unmapped_callback;
+    neowmaker_subprocess_window_callback_t window_unmapped_callback;
     /** Callback: Window was destroyed from this subprocess. */
-    wlmaker_subprocess_window_callback_t window_destroyed_callback;
+    neowmaker_subprocess_window_callback_t window_destroyed_callback;
 };
 
 /** Registry entry for @ref wlmtk_window_t and subprocesses. */
 typedef struct {
-    /** See @ref wlmaker_subprocess_monitor_t::window_tree_ptr. */
+    /** See @ref neowmaker_subprocess_monitor_t::window_tree_ptr. */
     bs_avltree_node_t         avlnode;
     /** The window registered here. Also the tree lookup key. */
     wlmtk_window_t           *window_ptr;
 
-    /** See @ref wlmaker_subprocess_handle_t::windows. */
+    /** See @ref neowmaker_subprocess_handle_t::windows. */
     bs_dllist_node_t          dlnode;
     /** The subprocess that the window is mapped to, or NULL. */
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr;
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr;
 
     /** Whether the window was reported as mapped. */
     bool                      mapped;
-} wlmaker_subprocess_window_t;
+} neowmaker_subprocess_window_t;
 
-static wlmaker_subprocess_handle_t *wlmaker_subprocess_handle_create(
+static neowmaker_subprocess_handle_t *neowmaker_subprocess_handle_create(
     bs_subprocess_t *subprocess_ptr,
     struct wl_event_loop *wl_event_loop_ptr);
-static void wlmaker_subprocess_handle_destroy(
-    wlmaker_subprocess_handle_t *sp_handle_ptr);
-static int _wlmaker_subprocess_monitor_handle_read_stdout(
+static void neowmaker_subprocess_handle_destroy(
+    neowmaker_subprocess_handle_t *sp_handle_ptr);
+static int _neowmaker_subprocess_monitor_handle_read_stdout(
     int fd, uint32_t mask, void *data_ptr);
-static int _wlmaker_subprocess_monitor_handle_read_stderr(
+static int _neowmaker_subprocess_monitor_handle_read_stderr(
     int fd, uint32_t mask, void *data_ptr);
 
-static int _wlmaker_subprocess_monitor_process_fd(
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr,
+static int _neowmaker_subprocess_monitor_process_fd(
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr,
     struct wl_event_source **wl_event_source_ptr_ptr,
     int fd,
     uint32_t mask,
     const char *fd_name_ptr,
     bs_dynbuf_t *dynbuf_ptr);
 
-static int _wlmaker_subprocess_monitor_handle_sigchld(int signum, void *data_ptr);
+static int _neowmaker_subprocess_monitor_handle_sigchld(int signum, void *data_ptr);
 
-static void _wlmaker_subprocess_monitor_handle_window_created(
+static void _neowmaker_subprocess_monitor_handle_window_created(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_subprocess_monitor_handle_window_mapped(
+static void _neowmaker_subprocess_monitor_handle_window_mapped(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_subprocess_monitor_handle_window_unmapped(
+static void _neowmaker_subprocess_monitor_handle_window_unmapped(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_subprocess_monitor_handle_window_destroyed(
+static void _neowmaker_subprocess_monitor_handle_window_destroyed(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
-static wlmaker_subprocess_handle_t *subprocess_handle_from_window(
-    wlmaker_subprocess_monitor_t *monitor_ptr,
+static neowmaker_subprocess_handle_t *subprocess_handle_from_window(
+    neowmaker_subprocess_monitor_t *monitor_ptr,
     wlmtk_window_t *window_ptr);
 
-static wlmaker_subprocess_window_t *wlmaker_subprocess_window_create(
+static neowmaker_subprocess_window_t *neowmaker_subprocess_window_create(
     wlmtk_window_t *window_ptr,
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr);
-static void wlmaker_subprocess_window_destroy(
-    wlmaker_subprocess_window_t *ws_window_ptr);
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr);
+static void neowmaker_subprocess_window_destroy(
+    neowmaker_subprocess_window_t *ws_window_ptr);
 
-static int wlmaker_subprocess_window_node_cmp(
+static int neowmaker_subprocess_window_node_cmp(
     const bs_avltree_node_t *node_ptr,
     const void *key_ptr);
-static void wlmaker_subprocess_window_node_destroy(
+static void neowmaker_subprocess_window_node_destroy(
     bs_avltree_node_t *node_ptr);
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_subprocess_monitor_t* wlmaker_subprocess_monitor_create(
-    wlmaker_server_t *server_ptr)
+neowmaker_subprocess_monitor_t* neowmaker_subprocess_monitor_create(
+    neowmaker_server_t *server_ptr)
 {
-    wlmaker_subprocess_monitor_t *monitor_ptr = logged_calloc(
-        1, sizeof(wlmaker_subprocess_monitor_t));
+    neowmaker_subprocess_monitor_t *monitor_ptr = logged_calloc(
+        1, sizeof(neowmaker_subprocess_monitor_t));
     if (NULL == monitor_ptr) return NULL;
 
     monitor_ptr->window_tree_ptr = bs_avltree_create(
-        wlmaker_subprocess_window_node_cmp,
-        wlmaker_subprocess_window_node_destroy);
+        neowmaker_subprocess_window_node_cmp,
+        neowmaker_subprocess_window_node_destroy);
     if (NULL == monitor_ptr->window_tree_ptr) {
         bs_log(BS_ERROR, "Failed bs_avltree_create(%p, %p)",
-               wlmaker_subprocess_window_node_cmp,
-               wlmaker_subprocess_window_node_destroy);
-        wlmaker_subprocess_monitor_destroy(monitor_ptr);
+               neowmaker_subprocess_window_node_cmp,
+               neowmaker_subprocess_window_node_destroy);
+        neowmaker_subprocess_monitor_destroy(monitor_ptr);
         return NULL;
     }
 
@@ -184,41 +184,41 @@ wlmaker_subprocess_monitor_t* wlmaker_subprocess_monitor_create(
         server_ptr->wl_display_ptr);
     if (NULL == monitor_ptr->wl_event_loop_ptr) {
         bs_log(BS_ERROR, "Failed wl_display_get_event_loop().");
-        wlmaker_subprocess_monitor_destroy(monitor_ptr);
+        neowmaker_subprocess_monitor_destroy(monitor_ptr);
         return NULL;
     }
 
     monitor_ptr->sigchld_event_source_ptr = wl_event_loop_add_signal(
         monitor_ptr->wl_event_loop_ptr,
         SIGCHLD,
-        _wlmaker_subprocess_monitor_handle_sigchld,
+        _neowmaker_subprocess_monitor_handle_sigchld,
         monitor_ptr);
 
     wlmtk_util_connect_listener_signal(
         &server_ptr->window_created_event,
         &monitor_ptr->window_created_listener,
-        _wlmaker_subprocess_monitor_handle_window_created);
+        _neowmaker_subprocess_monitor_handle_window_created);
     wlmtk_util_connect_listener_signal(
         &server_ptr->window_destroyed_event,
         &monitor_ptr->window_destroyed_listener,
-        _wlmaker_subprocess_monitor_handle_window_destroyed);
+        _neowmaker_subprocess_monitor_handle_window_destroyed);
 
     if (NULL != server_ptr->root_ptr) {
         wlmtk_util_connect_listener_signal(
             &wlmtk_root_events(server_ptr->root_ptr)->window_mapped,
             &monitor_ptr->window_mapped_listener,
-            _wlmaker_subprocess_monitor_handle_window_mapped);
+            _neowmaker_subprocess_monitor_handle_window_mapped);
         wlmtk_util_connect_listener_signal(
             &wlmtk_root_events(server_ptr->root_ptr)->window_unmapped,
             &monitor_ptr->window_unmapped_listener,
-            _wlmaker_subprocess_monitor_handle_window_unmapped);
+            _neowmaker_subprocess_monitor_handle_window_unmapped);
     }
     return monitor_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_subprocess_monitor_destroy(
-    wlmaker_subprocess_monitor_t *monitor_ptr)
+void neowmaker_subprocess_monitor_destroy(
+    neowmaker_subprocess_monitor_t *monitor_ptr)
 {
     wlmtk_util_disconnect_listener(&monitor_ptr->window_destroyed_listener);
     wlmtk_util_disconnect_listener(&monitor_ptr->window_created_listener);
@@ -240,15 +240,15 @@ void wlmaker_subprocess_monitor_destroy(
 }
 
 /* ------------------------------------------------------------------------- */
-bool wlmaker_subprocess_monitor_run(
-    wlmaker_subprocess_monitor_t *monitor_ptr,
+bool neowmaker_subprocess_monitor_run(
+    neowmaker_subprocess_monitor_t *monitor_ptr,
     bs_subprocess_t *subprocess_ptr)
 {
     if (NULL == subprocess_ptr) return false;
     if (!bs_subprocess_start(subprocess_ptr)) goto error;
 
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr =
-        wlmaker_subprocess_monitor_entrust(
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr =
+        neowmaker_subprocess_monitor_entrust(
             monitor_ptr,
             subprocess_ptr,
             NULL,
@@ -260,7 +260,7 @@ bool wlmaker_subprocess_monitor_run(
             NULL);
     if (NULL == subprocess_handle_ptr) goto error;
 
-    wlmaker_subprocess_monitor_cede(monitor_ptr, subprocess_handle_ptr);
+    neowmaker_subprocess_monitor_cede(monitor_ptr, subprocess_handle_ptr);
     return true;
 
 error:
@@ -269,19 +269,19 @@ error:
 }
 
 /* ------------------------------------------------------------------------- */
-wlmaker_subprocess_handle_t *wlmaker_subprocess_monitor_entrust(
-    wlmaker_subprocess_monitor_t *monitor_ptr,
+neowmaker_subprocess_handle_t *neowmaker_subprocess_monitor_entrust(
+    neowmaker_subprocess_monitor_t *monitor_ptr,
     bs_subprocess_t *subprocess_ptr,
-    wlmaker_subprocess_terminated_callback_t terminated_callback,
+    neowmaker_subprocess_terminated_callback_t terminated_callback,
     void *userdata_ptr,
-    wlmaker_subprocess_window_callback_t window_created_callback,
-    wlmaker_subprocess_window_callback_t window_mapped_callback,
-    wlmaker_subprocess_window_callback_t window_unmapped_callback,
-    wlmaker_subprocess_window_callback_t window_destroyed_callback,
+    neowmaker_subprocess_window_callback_t window_created_callback,
+    neowmaker_subprocess_window_callback_t window_mapped_callback,
+    neowmaker_subprocess_window_callback_t window_unmapped_callback,
+    neowmaker_subprocess_window_callback_t window_destroyed_callback,
     bs_dynbuf_t *stdout_dynbuf_ptr)
 {
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr =
-        wlmaker_subprocess_handle_create(
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr =
+        neowmaker_subprocess_handle_create(
             subprocess_ptr, monitor_ptr->wl_event_loop_ptr);
     if (NULL == subprocess_handle_ptr) return NULL;
     bs_dllist_push_back(&monitor_ptr->subprocesses,
@@ -300,15 +300,15 @@ wlmaker_subprocess_handle_t *wlmaker_subprocess_monitor_entrust(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_subprocess_monitor_cede(
-    __UNUSED__ wlmaker_subprocess_monitor_t *monitor_ptr,
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr)
+void neowmaker_subprocess_monitor_cede(
+    __UNUSED__ neowmaker_subprocess_monitor_t *monitor_ptr,
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr)
 {
     bs_dllist_node_t *dlnode_ptr;
     while (NULL != (dlnode_ptr = bs_dllist_pop_front(
                         &subprocess_handle_ptr->windows))) {
-        wlmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
-            dlnode_ptr, wlmaker_subprocess_window_t, dlnode);
+        neowmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
+            dlnode_ptr, neowmaker_subprocess_window_t, dlnode);
         BS_ASSERT(ws_window_ptr->subprocess_handle_ptr ==
                   subprocess_handle_ptr) ;
 
@@ -333,8 +333,8 @@ void wlmaker_subprocess_monitor_cede(
 }
 
 /* ------------------------------------------------------------------------- */
-bs_subprocess_t *wlmaker_subprocess_from_subprocess_handle(
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr)
+bs_subprocess_t *neowmaker_subprocess_from_subprocess_handle(
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr)
 {
     return subprocess_handle_ptr->subprocess_ptr;
 }
@@ -343,19 +343,19 @@ bs_subprocess_t *wlmaker_subprocess_from_subprocess_handle(
 
 /* ------------------------------------------------------------------------- */
 /**
- * Creates a @ref wlmaker_subprocess_handle_t and connects to subprocess_ptr.
+ * Creates a @ref neowmaker_subprocess_handle_t and connects to subprocess_ptr.
  *
  * @param subprocess_ptr
  * @param wl_event_loop_ptr
  *
  * @return The subprocess handle or NULL on error.
  */
-wlmaker_subprocess_handle_t *wlmaker_subprocess_handle_create(
+neowmaker_subprocess_handle_t *neowmaker_subprocess_handle_create(
     bs_subprocess_t *subprocess_ptr,
     struct wl_event_loop *wl_event_loop_ptr)
 {
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr = logged_calloc(
-        1, sizeof(wlmaker_subprocess_handle_t));
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr = logged_calloc(
+        1, sizeof(neowmaker_subprocess_handle_t));
     if (NULL == subprocess_handle_ptr) return NULL;
 
     subprocess_handle_ptr->subprocess_ptr = subprocess_ptr;
@@ -370,13 +370,13 @@ wlmaker_subprocess_handle_t *wlmaker_subprocess_handle_create(
         wl_event_loop_ptr,
         subprocess_handle_ptr->stdout_read_fd,
         WL_EVENT_READABLE,
-        _wlmaker_subprocess_monitor_handle_read_stdout,
+        _neowmaker_subprocess_monitor_handle_read_stdout,
         subprocess_handle_ptr);
     subprocess_handle_ptr->stderr_wl_event_source_ptr = wl_event_loop_add_fd(
         wl_event_loop_ptr,
         subprocess_handle_ptr->stderr_read_fd,
         WL_EVENT_READABLE,
-        _wlmaker_subprocess_monitor_handle_read_stderr,
+        _neowmaker_subprocess_monitor_handle_read_stderr,
         subprocess_handle_ptr);
 
     return subprocess_handle_ptr;
@@ -388,8 +388,8 @@ wlmaker_subprocess_handle_t *wlmaker_subprocess_handle_create(
  *
  * @param sp_handle_ptr
  */
-void wlmaker_subprocess_handle_destroy(
-    wlmaker_subprocess_handle_t *sp_handle_ptr)
+void neowmaker_subprocess_handle_destroy(
+    neowmaker_subprocess_handle_t *sp_handle_ptr)
 {
     BS_ASSERT(NULL == sp_handle_ptr->dlnode.prev_ptr);
     int exit_status, signal_number;
@@ -405,11 +405,11 @@ void wlmaker_subprocess_handle_destroy(
 
     if (NULL != sp_handle_ptr->terminated_callback) {
         // Attempt to drain stdout & stderr before closing the pipes.
-        _wlmaker_subprocess_monitor_handle_read_stdout(
+        _neowmaker_subprocess_monitor_handle_read_stdout(
             sp_handle_ptr->stdout_read_fd,
             WL_EVENT_READABLE,
             sp_handle_ptr);
-        _wlmaker_subprocess_monitor_handle_read_stderr(
+        _neowmaker_subprocess_monitor_handle_read_stderr(
             sp_handle_ptr->stderr_read_fd,
             WL_EVENT_READABLE,
             sp_handle_ptr);
@@ -447,17 +447,17 @@ void wlmaker_subprocess_handle_destroy(
  * @param fd
  * @param mask                A bitmask of WL_EVENT_READABLE, WL_EVENT_HANGUP
  *                            or WL_EVENT_ERROR.
- * @param data_ptr            Points ot a @ref wlmaker_subprocess_handle_t.
+ * @param data_ptr            Points ot a @ref neowmaker_subprocess_handle_t.
  *
  * @return 0.
  */
-int _wlmaker_subprocess_monitor_handle_read_stdout(
+int _neowmaker_subprocess_monitor_handle_read_stdout(
     int fd, uint32_t mask, void *data_ptr)
 {
     char buf[1024];
     bs_dynbuf_t dynbuf, *dynbuf_ptr;
 
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr = data_ptr;
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr = data_ptr;
     BS_ASSERT(fd == subprocess_handle_ptr->stdout_read_fd);
 
     dynbuf_ptr = subprocess_handle_ptr->stdout_dynbuf_ptr;
@@ -466,7 +466,7 @@ int _wlmaker_subprocess_monitor_handle_read_stdout(
         dynbuf_ptr = &dynbuf;
     }
 
-    int rv = _wlmaker_subprocess_monitor_process_fd(
+    int rv = _neowmaker_subprocess_monitor_process_fd(
         subprocess_handle_ptr,
         &subprocess_handle_ptr->stdout_wl_event_source_ptr,
         subprocess_handle_ptr->stdout_read_fd,
@@ -500,21 +500,21 @@ int _wlmaker_subprocess_monitor_handle_read_stdout(
  * @param fd
  * @param mask                A bitmask of WL_EVENT_READABLE, WL_EVENT_HANGUP
  *                            or WL_EVENT_ERROR.
- * @param data_ptr            Points to a @ref wlmaker_subprocess_handle_t.
+ * @param data_ptr            Points to a @ref neowmaker_subprocess_handle_t.
  *
  * @return 0.
  */
-int _wlmaker_subprocess_monitor_handle_read_stderr(
+int _neowmaker_subprocess_monitor_handle_read_stderr(
     int fd, uint32_t mask, void *data_ptr)
 {
     char buf[1024];
     bs_dynbuf_t dynbuf;
 
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr = data_ptr;
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr = data_ptr;
     BS_ASSERT(fd == subprocess_handle_ptr->stderr_read_fd);
 
     bs_dynbuf_init_unmanaged(&dynbuf, buf, sizeof(buf));
-    int rv = _wlmaker_subprocess_monitor_process_fd(
+    int rv = _neowmaker_subprocess_monitor_process_fd(
         subprocess_handle_ptr,
         &subprocess_handle_ptr->stderr_wl_event_source_ptr,
         subprocess_handle_ptr->stderr_read_fd,
@@ -551,8 +551,8 @@ int _wlmaker_subprocess_monitor_handle_read_stderr(
  *
  * @return 0.
  */
-int _wlmaker_subprocess_monitor_process_fd(
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr,
+int _neowmaker_subprocess_monitor_process_fd(
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr,
     struct wl_event_source **wl_event_source_ptr_ptr,
     int fd,
     uint32_t mask,
@@ -587,17 +587,17 @@ int _wlmaker_subprocess_monitor_process_fd(
  *
  * @param signum
  *
- * @param data_ptr            Points to @ref wlmaker_subprocess_monitor_t.
+ * @param data_ptr            Points to @ref neowmaker_subprocess_monitor_t.
  */
-int _wlmaker_subprocess_monitor_handle_sigchld(
+int _neowmaker_subprocess_monitor_handle_sigchld(
     __UNUSED__ int signum, void *data_ptr)
 {
-    wlmaker_subprocess_monitor_t *monitor_ptr = data_ptr;
+    neowmaker_subprocess_monitor_t *monitor_ptr = data_ptr;
 
     bs_dllist_node_t *dlnode_ptr = monitor_ptr->subprocesses.head_ptr;
     while (NULL != dlnode_ptr) {
-        wlmaker_subprocess_handle_t *subprocess_handle_ptr = BS_CONTAINER_OF(
-            dlnode_ptr, wlmaker_subprocess_handle_t, dlnode);
+        neowmaker_subprocess_handle_t *subprocess_handle_ptr = BS_CONTAINER_OF(
+            dlnode_ptr, neowmaker_subprocess_handle_t, dlnode);
         dlnode_ptr = dlnode_ptr->next_ptr;
 
         int exit_status, signal_number;
@@ -606,7 +606,7 @@ int _wlmaker_subprocess_monitor_handle_sigchld(
             bs_dllist_remove(
                 &monitor_ptr->subprocesses,
                 &subprocess_handle_ptr->dlnode);
-            wlmaker_subprocess_handle_destroy(subprocess_handle_ptr);
+            neowmaker_subprocess_handle_destroy(subprocess_handle_ptr);
         }
     }
 
@@ -621,22 +621,22 @@ int _wlmaker_subprocess_monitor_handle_sigchld(
  * Note: A client may have an arbitrary number of windows created.
  *
  * @param listener_ptr
- * @param data_ptr            Points to a @ref wlmaker_subprocess_monitor_t.
+ * @param data_ptr            Points to a @ref neowmaker_subprocess_monitor_t.
  */
-void _wlmaker_subprocess_monitor_handle_window_created(
+void _neowmaker_subprocess_monitor_handle_window_created(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_subprocess_monitor_t *monitor_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_subprocess_monitor_t, window_created_listener);
+    neowmaker_subprocess_monitor_t *monitor_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_subprocess_monitor_t, window_created_listener);
     wlmtk_window_t *window_ptr = data_ptr;
 
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr =
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr =
         subprocess_handle_from_window(monitor_ptr, window_ptr);
     if (NULL == subprocess_handle_ptr) return;
 
-    wlmaker_subprocess_window_t *ws_window_ptr =
-        wlmaker_subprocess_window_create(window_ptr, subprocess_handle_ptr);
+    neowmaker_subprocess_window_t *ws_window_ptr =
+        neowmaker_subprocess_window_create(window_ptr, subprocess_handle_ptr);
     if (NULL == ws_window_ptr) return;
 
     bs_avltree_insert(
@@ -652,23 +652,23 @@ void _wlmaker_subprocess_monitor_handle_window_created(
  * subprocess, and calls the "mapped" callback, if registered.
  *
  * @param listener_ptr
- * @param data_ptr            Points to a @ref wlmaker_subprocess_monitor_t.
+ * @param data_ptr            Points to a @ref neowmaker_subprocess_monitor_t.
  */
-void _wlmaker_subprocess_monitor_handle_window_mapped(
+void _neowmaker_subprocess_monitor_handle_window_mapped(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_subprocess_monitor_t *monitor_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_subprocess_monitor_t, window_mapped_listener);
+    neowmaker_subprocess_monitor_t *monitor_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_subprocess_monitor_t, window_mapped_listener);
     wlmtk_window_t *window_ptr = data_ptr;
 
     bs_avltree_node_t *avlnode_ptr = bs_avltree_lookup(
         monitor_ptr->window_tree_ptr, window_ptr);
     if (NULL == avlnode_ptr) return;
 
-    wlmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
-        avlnode_ptr, wlmaker_subprocess_window_t, avlnode);
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr =
+    neowmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
+        avlnode_ptr, neowmaker_subprocess_window_t, avlnode);
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr =
         ws_window_ptr->subprocess_handle_ptr;
     if (NULL == subprocess_handle_ptr) return;
 
@@ -687,23 +687,23 @@ void _wlmaker_subprocess_monitor_handle_window_mapped(
  * subprocess, and calls the "unmapped" callback, if registered.
  *
  * @param listener_ptr
- * @param data_ptr            Points to a @ref wlmaker_subprocess_monitor_t.
+ * @param data_ptr            Points to a @ref neowmaker_subprocess_monitor_t.
  */
-void _wlmaker_subprocess_monitor_handle_window_unmapped(
+void _neowmaker_subprocess_monitor_handle_window_unmapped(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_subprocess_monitor_t *monitor_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_subprocess_monitor_t, window_unmapped_listener);
+    neowmaker_subprocess_monitor_t *monitor_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_subprocess_monitor_t, window_unmapped_listener);
     wlmtk_window_t *window_ptr = data_ptr;
 
     bs_avltree_node_t *avlnode_ptr = bs_avltree_lookup(
         monitor_ptr->window_tree_ptr, window_ptr);
     if (NULL == avlnode_ptr) return;
 
-    wlmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
-        avlnode_ptr, wlmaker_subprocess_window_t, avlnode);
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr =
+    neowmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
+        avlnode_ptr, neowmaker_subprocess_window_t, avlnode);
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr =
         ws_window_ptr->subprocess_handle_ptr;
     if (NULL == subprocess_handle_ptr) return;
 
@@ -718,28 +718,28 @@ void _wlmaker_subprocess_monitor_handle_window_unmapped(
 
 /* ------------------------------------------------------------------------- */
 /**
- * Handles window destruction: Will retrieve the wlmaker_subprocess_window_t
+ * Handles window destruction: Will retrieve the neowmaker_subprocess_window_t
  * structure for tracking windows for subprocesses, call the respective
  * callbacks and destroy the associated window tracking structure.
  *
  * @param listener_ptr
- * @param data_ptr            Points to a @ref wlmaker_subprocess_monitor_t.
+ * @param data_ptr            Points to a @ref neowmaker_subprocess_monitor_t.
  */
-void _wlmaker_subprocess_monitor_handle_window_destroyed(
+void _neowmaker_subprocess_monitor_handle_window_destroyed(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_subprocess_monitor_t *monitor_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_subprocess_monitor_t, window_destroyed_listener);
+    neowmaker_subprocess_monitor_t *monitor_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_subprocess_monitor_t, window_destroyed_listener);
     wlmtk_window_t *window_ptr = data_ptr;
 
     bs_avltree_node_t *avlnode_ptr = bs_avltree_delete(
         monitor_ptr->window_tree_ptr, window_ptr);
     if (NULL == avlnode_ptr) return;
 
-    wlmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
-        avlnode_ptr, wlmaker_subprocess_window_t, avlnode);
-    wlmaker_subprocess_window_destroy(ws_window_ptr);
+    neowmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
+        avlnode_ptr, neowmaker_subprocess_window_t, avlnode);
+    neowmaker_subprocess_window_destroy(ws_window_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -755,8 +755,8 @@ void _wlmaker_subprocess_monitor_handle_window_destroyed(
  * @return A pointer to the subprocess handle corresponding to the window's
  *     client, or NULL if not found.
  */
-wlmaker_subprocess_handle_t *subprocess_handle_from_window(
-    wlmaker_subprocess_monitor_t *monitor_ptr,
+neowmaker_subprocess_handle_t *subprocess_handle_from_window(
+    neowmaker_subprocess_monitor_t *monitor_ptr,
     wlmtk_window_t *window_ptr)
 {
     const wlmtk_util_client_t *client_ptr = wlmtk_window_get_client_ptr(
@@ -765,8 +765,8 @@ wlmaker_subprocess_handle_t *subprocess_handle_from_window(
     for (bs_dllist_node_t *dlnode_ptr = monitor_ptr->subprocesses.head_ptr;
          NULL != dlnode_ptr;
          dlnode_ptr = dlnode_ptr->next_ptr) {
-        wlmaker_subprocess_handle_t *subprocess_handle_ptr = BS_CONTAINER_OF(
-            dlnode_ptr, wlmaker_subprocess_handle_t, dlnode);
+        neowmaker_subprocess_handle_t *subprocess_handle_ptr = BS_CONTAINER_OF(
+            dlnode_ptr, neowmaker_subprocess_handle_t, dlnode);
         if (client_ptr->pid ==
             bs_subprocess_pid(subprocess_handle_ptr->subprocess_ptr)) {
             return subprocess_handle_ptr;
@@ -785,17 +785,17 @@ wlmaker_subprocess_handle_t *subprocess_handle_from_window(
  * @param window_ptr
  * @param subprocess_handle_ptr
  *
- * @return A pointer to @ref wlmaker_subprocess_window_t or NULL on error.
+ * @return A pointer to @ref neowmaker_subprocess_window_t or NULL on error.
  */
-wlmaker_subprocess_window_t *wlmaker_subprocess_window_create(
+neowmaker_subprocess_window_t *neowmaker_subprocess_window_create(
     wlmtk_window_t *window_ptr,
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr)
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr)
 {
     // Guard clause: No need for window handle, if no window nor process.
     if (NULL == window_ptr || NULL == subprocess_handle_ptr) return NULL;
 
-    wlmaker_subprocess_window_t *ws_window_ptr = logged_calloc(
-        1, sizeof(wlmaker_subprocess_window_t));
+    neowmaker_subprocess_window_t *ws_window_ptr = logged_calloc(
+        1, sizeof(neowmaker_subprocess_window_t));
     if (NULL == ws_window_ptr) return NULL;
     ws_window_ptr->window_ptr = window_ptr;
     ws_window_ptr->subprocess_handle_ptr = subprocess_handle_ptr;
@@ -820,10 +820,10 @@ wlmaker_subprocess_window_t *wlmaker_subprocess_window_create(
  *
  * @param ws_window_ptr
  */
-void wlmaker_subprocess_window_destroy(
-    wlmaker_subprocess_window_t *ws_window_ptr)
+void neowmaker_subprocess_window_destroy(
+    neowmaker_subprocess_window_t *ws_window_ptr)
 {
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr =
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr =
         ws_window_ptr->subprocess_handle_ptr;
     if (ws_window_ptr->mapped &&
         NULL != subprocess_handle_ptr &&
@@ -854,21 +854,21 @@ void wlmaker_subprocess_window_destroy(
 
 /* ------------------------------------------------------------------------- */
 /** Comparator for window registry tree nodes. */
-int wlmaker_subprocess_window_node_cmp(const bs_avltree_node_t *node_ptr,
+int neowmaker_subprocess_window_node_cmp(const bs_avltree_node_t *node_ptr,
                                        const void *key_ptr)
 {
-    wlmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
-        node_ptr, wlmaker_subprocess_window_t, avlnode);
+    neowmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
+        node_ptr, neowmaker_subprocess_window_t, avlnode);
     return bs_avltree_cmp_ptr(ws_window_ptr->window_ptr, key_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Destructor for window registry tree nodes. */
-void wlmaker_subprocess_window_node_destroy(bs_avltree_node_t *node_ptr)
+void neowmaker_subprocess_window_node_destroy(bs_avltree_node_t *node_ptr)
 {
-    wlmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
-        node_ptr, wlmaker_subprocess_window_t, avlnode);
-    wlmaker_subprocess_window_destroy(ws_window_ptr);
+    neowmaker_subprocess_window_t *ws_window_ptr = BS_CONTAINER_OF(
+        node_ptr, neowmaker_subprocess_window_t, avlnode);
+    neowmaker_subprocess_window_destroy(ws_window_ptr);
 }
 
 /* == End of subprocess_monitor.c ========================================== */

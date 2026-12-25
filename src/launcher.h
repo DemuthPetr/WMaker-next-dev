@@ -33,7 +33,7 @@ extern "C" {
 #endif  // __cplusplus
 
 /** Forward declaration: Launcher handle. */
-typedef struct _wlmaker_launcher_t wlmaker_launcher_t;
+typedef struct _neowmaker_launcher_t neowmaker_launcher_t;
 
 /**
  * Creates an application launcher, configured from a plist dict.
@@ -45,18 +45,18 @@ typedef struct _wlmaker_launcher_t wlmaker_launcher_t;
  *
  * @return Pointer to the launcher handle or NULL on error.
  */
-wlmaker_launcher_t *wlmaker_launcher_create_from_plist(
+neowmaker_launcher_t *neowmaker_launcher_create_from_plist(
     const struct wlmtk_tile_style *style_ptr,
     bspl_dict_t *dict_ptr,
-    wlmaker_subprocess_monitor_t *monitor_ptr,
-    wlmaker_files_t *files_ptr);
+    neowmaker_subprocess_monitor_t *monitor_ptr,
+    neowmaker_files_t *files_ptr);
 
 /**
  * Destroys the application launcher.
  *
  * @param launcher_ptr
  */
-void wlmaker_launcher_destroy(wlmaker_launcher_t *launcher_ptr);
+void neowmaker_launcher_destroy(neowmaker_launcher_t *launcher_ptr);
 
 /**
  * Sets the server, needed for launchers executing an `Action`.
@@ -64,9 +64,9 @@ void wlmaker_launcher_destroy(wlmaker_launcher_t *launcher_ptr);
  * @param launcher_ptr
  * @param server_ptr
  */
-void wlmaker_launcher_set_server(
-    wlmaker_launcher_t *launcher_ptr,
-    wlmaker_server_t *server_ptr);
+void neowmaker_launcher_set_server(
+    neowmaker_launcher_t *launcher_ptr,
+    neowmaker_server_t *server_ptr);
 
 /**
  * Enables drag & drop: `drop_fn` is called when the launcher is dragged and
@@ -76,50 +76,50 @@ void wlmaker_launcher_set_server(
  * @param drop_fn
  * @param ud_ptr
  */
-void wlmaker_launcher_set_drop_handler(
-    wlmaker_launcher_t *launcher_ptr,
-    void (*drop_fn)(void *ud_ptr, wlmaker_launcher_t *launcher_ptr,
+void neowmaker_launcher_set_drop_handler(
+    neowmaker_launcher_t *launcher_ptr,
+    void (*drop_fn)(void *ud_ptr, neowmaker_launcher_t *launcher_ptr,
                     double x, double y),
     void *ud_ptr);
 
 /** @return The launcher's plist definition. */
-bspl_dict_t *wlmaker_launcher_dict(wlmaker_launcher_t *launcher_ptr);
+bspl_dict_t *neowmaker_launcher_dict(neowmaker_launcher_t *launcher_ptr);
 
 /** Sets the handler of right clicks: Opens the dock's menu for it. */
-void wlmaker_launcher_set_menu_handler(
-    wlmaker_launcher_t *launcher_ptr,
-    void (*menu_fn)(void *ud_ptr, wlmaker_launcher_t *launcher_ptr),
+void neowmaker_launcher_set_menu_handler(
+    neowmaker_launcher_t *launcher_ptr,
+    void (*menu_fn)(void *ud_ptr, neowmaker_launcher_t *launcher_ptr),
     void *ud_ptr);
 
 /** Launches the application (or runs the action), as a left click does. */
-void wlmaker_launcher_launch(wlmaker_launcher_t *launcher_ptr);
+void neowmaker_launcher_launch(neowmaker_launcher_t *launcher_ptr);
 
 /** @return whether windows of applications it launched are mapped. */
-bool wlmaker_launcher_is_running(wlmaker_launcher_t *launcher_ptr);
+bool neowmaker_launcher_is_running(neowmaker_launcher_t *launcher_ptr);
 
 /** @return whether it has a command (not just an action). */
-bool wlmaker_launcher_has_command(wlmaker_launcher_t *launcher_ptr);
+bool neowmaker_launcher_has_command(neowmaker_launcher_t *launcher_ptr);
 
 /** @return whether it is protected from removal ('Lock'). */
-bool wlmaker_launcher_is_locked(wlmaker_launcher_t *launcher_ptr);
+bool neowmaker_launcher_is_locked(neowmaker_launcher_t *launcher_ptr);
 
 /** @return whether it launches as the session starts ('AutoLaunch'). */
-bool wlmaker_launcher_auto_launches(wlmaker_launcher_t *launcher_ptr);
+bool neowmaker_launcher_auto_launches(neowmaker_launcher_t *launcher_ptr);
 
 /** @return whether any window it launched is shown (not minimized). */
-bool wlmaker_launcher_any_shown(wlmaker_launcher_t *launcher_ptr);
+bool neowmaker_launcher_any_shown(neowmaker_launcher_t *launcher_ptr);
 
 /**
  * Hides (minimizes) the windows it launched, if any is shown; else shows
  * them again. @return true if it hid them.
  */
-bool wlmaker_launcher_toggle_hidden(wlmaker_launcher_t *launcher_ptr);
+bool neowmaker_launcher_toggle_hidden(neowmaker_launcher_t *launcher_ptr);
 
 /** @return A pointer to the @ref wlmtk_tile_t superclass of `launcher_ptr`. */
-wlmtk_tile_t *wlmaker_launcher_tile(wlmaker_launcher_t *launcher_ptr);
+wlmtk_tile_t *neowmaker_launcher_tile(neowmaker_launcher_t *launcher_ptr);
 
 /** Unit test set. */
-extern const bs_test_set_t wlmaker_launcher_test_set;
+extern const bs_test_set_t neowmaker_launcher_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"

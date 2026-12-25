@@ -27,7 +27,7 @@
 #undef WLR_USE_UNSTABLE
 
 /** Handle for XDG Shell server handler. */
-typedef struct _wlmaker_xdg_shell_t wlmaker_xdg_shell_t;
+typedef struct _neowmaker_xdg_shell_t neowmaker_xdg_shell_t;
 
 #include "task_list.h"
 
@@ -36,9 +36,9 @@ extern "C" {
 #endif  // __cplusplus
 
 /** Handle for XDG Shell server handler. */
-struct _wlmaker_xdg_shell_t {
+struct _neowmaker_xdg_shell_t {
     /** Back-link to the server this XDG Shell belongs to. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
 
     /** XDG Shell handler. */
     struct wlr_xdg_shell      *wlr_xdg_shell_ptr;
@@ -61,14 +61,14 @@ struct _wlmaker_xdg_shell_t {
  *
  * @return The XDG Shell server handler or NULL on error.
  */
-wlmaker_xdg_shell_t *wlmaker_xdg_shell_create(wlmaker_server_t *server_ptr);
+neowmaker_xdg_shell_t *neowmaker_xdg_shell_create(neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the XDG Shell server handler.
  *
  * @param xdg_shell_ptr
  */
-void wlmaker_xdg_shell_destroy(wlmaker_xdg_shell_t *xdg_shell_ptr);
+void neowmaker_xdg_shell_destroy(neowmaker_xdg_shell_t *xdg_shell_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

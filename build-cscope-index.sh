@@ -1,5 +1,5 @@
 #! /bin/sh
-# Generates Cscope index for wlmaker and all dependencies.
+# Generates Cscope index for neowmaker and all dependencies.
 
 set -o errexit
 

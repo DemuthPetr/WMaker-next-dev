@@ -20,7 +20,7 @@
  * Copyright (c) 2025 by Philipp Kaeser <kaeser@gubbe.ch>
  */
 
-#include "wlmbacktrace.h"
+#include "neowmbacktrace.h"
 
 #include <inttypes.h>
 #include <libbase/libbase.h>
@@ -28,16 +28,16 @@
 #include <stdbool.h>
 #include <stdlib.h>
 
-#if defined(WLMAKER_HAVE_LIBBACKTRACE)
+#if defined(NEOWMAKER_HAVE_LIBBACKTRACE)
 #include <backtrace.h>
-#endif // defined(WLMAKER_HAVE_LIBBACKTRACE)
+#endif // defined(NEOWMAKER_HAVE_LIBBACKTRACE)
 
 /* == Declarations ========================================================= */
 
-#if defined(WLMAKER_HAVE_LIBBACKTRACE)
+#if defined(NEOWMAKER_HAVE_LIBBACKTRACE)
 
 /** State for libbacktrace. */
-static struct backtrace_state *_wlmaker_bt_state_ptr;
+static struct backtrace_state *_neowmaker_bt_state_ptr;
 
 static void _backtrace_error_callback(
     __UNUSED__ void *data_ptr,
@@ -51,18 +51,18 @@ static int _backtrace_full_callback(
     const char *function_ptr);
 static void _signal_backtrace(int signum);
 
-#endif  // defined(WLMAKER_HAVE_LIBBACKTRACE)
+#endif  // defined(NEOWMAKER_HAVE_LIBBACKTRACE)
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-bool wlmaker_backtrace_setup(const char *filename_ptr)
+bool neowmaker_backtrace_setup(const char *filename_ptr)
 {
-#if defined(WLMAKER_HAVE_LIBBACKTRACE)
+#if defined(NEOWMAKER_HAVE_LIBBACKTRACE)
 
-    _wlmaker_bt_state_ptr = backtrace_create_state(
+    _neowmaker_bt_state_ptr = backtrace_create_state(
         filename_ptr, 0, _backtrace_error_callback, NULL);
-    if (NULL == _wlmaker_bt_state_ptr) {
+    if (NULL == _neowmaker_bt_state_ptr) {
         bs_log(BS_ERROR, "Failed backtrace_create_state()");
         return false;
     }
@@ -76,14 +76,14 @@ bool wlmaker_backtrace_setup(const char *filename_ptr)
 
     bs_log(BS_DEBUG, "No libbacktrace, ignoring setup for %s", filename_ptr);
 
-#endif  // defined(WLMAKER_HAVE_LIBBACKTRACE)
+#endif  // defined(NEOWMAKER_HAVE_LIBBACKTRACE)
 
     return true;
 }
 
 /* == Local (static) methods =============================================== */
 
-#if defined(WLMAKER_HAVE_LIBBACKTRACE)
+#if defined(NEOWMAKER_HAVE_LIBBACKTRACE)
 
 /* ------------------------------------------------------------------------- */
 /** Error callback for libbacktrace calls. */
@@ -120,13 +120,13 @@ void _signal_backtrace(int signum)
 {
     bs_log(BS_ERROR, "Caught signal %d", signum);
     backtrace_full(
-        _wlmaker_bt_state_ptr, 0,
+        _neowmaker_bt_state_ptr, 0,
         _backtrace_full_callback, _backtrace_error_callback, NULL);
 
     signal(SIGABRT, SIG_DFL);
     abort();
 }
 
-#endif // defined(WLMAKER_HAVE_LIBBACKTRACE)
+#endif // defined(NEOWMAKER_HAVE_LIBBACKTRACE)
 
 /* == End of backtrace.c =================================================== */

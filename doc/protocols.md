@@ -4,7 +4,7 @@
 
 This page documents which of the Wayland protocols (beyond the core
 [Wayland protocol](https://wayland.app/protocols/wayland)) are supported
-by wlmaker.
+by neowmaker.
 
 # Idle inhibit
 
@@ -53,7 +53,7 @@ of available outputs, and set their propertis.
 
 This interface allows a compositor to announce support for server-side
 decorations. A client can use this protocol to request being decorated by
-wlmaker.
+neowmaker.
 
 * Status: Supported.
 * Reference: https://wayland.app/protocols/xdg-decoration-unstable-v1

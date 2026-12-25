@@ -626,8 +626,8 @@ struct wlr_buffer *_wlmtk_menu_item_create_buffer(
         color = style_ptr->disabled_text_color;
     }
 
-    wlmaker_primitives_cairo_fill(cairo_ptr, fill_ptr);
-    wlmaker_primitives_draw_bezel(
+    neowmaker_primitives_cairo_fill(cairo_ptr, fill_ptr);
+    neowmaker_primitives_draw_bezel(
         cairo_ptr, style_ptr->bezel_width, true);
 
     if (NULL != menu_item_ptr->submenu_ptr) {
@@ -638,7 +638,7 @@ struct wlr_buffer *_wlmtk_menu_item_create_buffer(
             style_ptr->height * 0.3);
     }
 
-    wlmaker_primitives_draw_text(
+    neowmaker_primitives_draw_text(
         cairo_ptr,
         6, 2 + style_ptr->font.size,
         &style_ptr->font,

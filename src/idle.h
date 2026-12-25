@@ -24,7 +24,7 @@
 #include <stdbool.h>
 
 /** Forward declaration: Idle monitor handle. */
-typedef struct _wlmaker_idle_monitor_t wlmaker_idle_monitor_t;
+typedef struct _neowmaker_idle_monitor_t neowmaker_idle_monitor_t;
 
 #include "task_list.h"
 
@@ -39,22 +39,22 @@ extern "C" {
  *
  * @return Handle of the idle monitor or NULL on error.
  */
-wlmaker_idle_monitor_t *wlmaker_idle_monitor_create(
-    wlmaker_server_t *server_ptr);
+neowmaker_idle_monitor_t *neowmaker_idle_monitor_create(
+    neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the idle monitor.
  *
  * @param idle_monitor_ptr
  */
-void wlmaker_idle_monitor_destroy(wlmaker_idle_monitor_t *idle_monitor_ptr);
+void neowmaker_idle_monitor_destroy(neowmaker_idle_monitor_t *idle_monitor_ptr);
 
 /**
  * Resets the idle monitor: For example, when a key is pressed.
  *
  * @param idle_monitor_ptr
  */
-void wlmaker_idle_monitor_reset(wlmaker_idle_monitor_t *idle_monitor_ptr);
+void neowmaker_idle_monitor_reset(neowmaker_idle_monitor_t *idle_monitor_ptr);
 
 /**
  * Applies a new "ScreenLock" configuration (IdleSeconds, Command), and
@@ -63,8 +63,8 @@ void wlmaker_idle_monitor_reset(wlmaker_idle_monitor_t *idle_monitor_ptr);
  * @param idle_monitor_ptr
  * @param lock_config_dict_ptr
  */
-void wlmaker_idle_monitor_reconfigure(
-    wlmaker_idle_monitor_t *idle_monitor_ptr,
+void neowmaker_idle_monitor_reconfigure(
+    neowmaker_idle_monitor_t *idle_monitor_ptr,
     bspl_dict_t *lock_config_dict_ptr);
 
 /**
@@ -74,16 +74,16 @@ void wlmaker_idle_monitor_reconfigure(
  *
  * @return true on success.
  */
-bool wlmaker_idle_monitor_lock(wlmaker_idle_monitor_t *idle_monitor_ptr);
+bool neowmaker_idle_monitor_lock(neowmaker_idle_monitor_t *idle_monitor_ptr);
 
 /**
  * Inhibits locking: Increases inhibitor counter, which will prevent locking
- * when the idle timer expires. @see wlmaker_idle_monitor_uninhibit for
+ * when the idle timer expires. @see neowmaker_idle_monitor_uninhibit for
  * releasing the inhibitor.
  *
  * @param idle_monitor_ptr
  */
-void wlmaker_idle_monitor_inhibit(wlmaker_idle_monitor_t *idle_monitor_ptr);
+void neowmaker_idle_monitor_inhibit(neowmaker_idle_monitor_t *idle_monitor_ptr);
 
 /**
  * Uninhibits locking: Decreases the counter. If 0, and no other inhibitors
@@ -91,7 +91,7 @@ void wlmaker_idle_monitor_inhibit(wlmaker_idle_monitor_t *idle_monitor_ptr);
  *
  * @param idle_monitor_ptr
  */
-void wlmaker_idle_monitor_uninhibit(wlmaker_idle_monitor_t *idle_monitor_ptr);
+void neowmaker_idle_monitor_uninhibit(neowmaker_idle_monitor_t *idle_monitor_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

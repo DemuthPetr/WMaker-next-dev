@@ -18,7 +18,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * Creates the wlmaker clip. A view, with server-bound surfaces, that act
+ * Creates the neowmaker clip. A view, with server-bound surfaces, that act
  * as a workspace-local dock and a workspace pager.
  *
  * Corresponding Window Maker documentation:
@@ -31,7 +31,7 @@
 #include <libbase/libbase.h>
 
 /** Forward definition: Clip handle. */
-typedef struct _wlmaker_clip_t wlmaker_clip_t;
+typedef struct _neowmaker_clip_t neowmaker_clip_t;
 
 #include "config.h"
 #include "server.h"
@@ -49,10 +49,10 @@ extern "C" {
  *
  * @return Pointer to the Clip handle, or NULL on error.
  */
-wlmaker_clip_t *wlmaker_clip_create(
-    wlmaker_server_t *server_ptr,
+neowmaker_clip_t *neowmaker_clip_create(
+    neowmaker_server_t *server_ptr,
     bspl_dict_t *state_dict_ptr,
-    const wlmaker_config_style_t *style_ptr);
+    const neowmaker_config_style_t *style_ptr);
 
 /**
  * Applies the state's `Clip` positioning (`Edge`, `Anchor`): Moves the clip.
@@ -62,8 +62,8 @@ wlmaker_clip_t *wlmaker_clip_create(
  *
  * @return true on success.
  */
-bool wlmaker_clip_set_state(
-    wlmaker_clip_t *clip_ptr,
+bool neowmaker_clip_set_state(
+    neowmaker_clip_t *clip_ptr,
     bspl_dict_t *state_dict_ptr);
 
 /**
@@ -71,17 +71,17 @@ bool wlmaker_clip_set_state(
  *
  * @param clip_ptr
  */
-void wlmaker_clip_refresh(wlmaker_clip_t *clip_ptr);
+void neowmaker_clip_refresh(neowmaker_clip_t *clip_ptr);
 
 /**
  * Destroys the Clip.
  *
  * @param clip_ptr
  */
-void wlmaker_clip_destroy(wlmaker_clip_t *clip_ptr);
+void neowmaker_clip_destroy(neowmaker_clip_t *clip_ptr);
 
 /** Unit test set. */
-extern const bs_test_set_t wlmaker_clip_test_set;
+extern const bs_test_set_t neowmaker_clip_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"

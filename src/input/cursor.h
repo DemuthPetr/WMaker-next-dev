@@ -18,8 +18,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef __WLMAKER_INPUT_CURSOR_H__
-#define __WLMAKER_INPUT_CURSOR_H__
+#ifndef __NEOWMAKER_INPUT_CURSOR_H__
+#define __NEOWMAKER_INPUT_CURSOR_H__
 
 #include <libbase/libbase.h>
 #include <libbase/plist.h>
@@ -29,7 +29,7 @@
 #include "manager.h"
 #include "toolkit/toolkit.h"
 
-/** Forward declaration of wlmaker cursor state. */
+/** Forward declaration of neowmaker cursor state. */
 typedef struct _wlmim_cursor_t wlmim_cursor_t;
 
 struct wlr_input_device;
@@ -144,5 +144,5 @@ extern const bs_test_set_t wlmim_cursor_test_set;
 }  // extern "C"
 #endif  // __cplusplus
 
-#endif /* __WLMAKER_INPUT_CURSOR_H__ */
+#endif /* __NEOWMAKER_INPUT_CURSOR_H__ */
 /* == End of cursor.h ====================================================== */

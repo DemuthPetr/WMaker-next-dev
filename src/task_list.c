@@ -58,7 +58,7 @@
 /* == Declarations ========================================================= */
 
 /** State of the task list. */
-struct _wlmaker_task_list_t {
+struct _neowmaker_task_list_t {
     /** Derived from a toolkit panel. */
     wlmtk_panel_t             super_panel;
 
@@ -66,11 +66,11 @@ struct _wlmaker_task_list_t {
     wlmtk_buffer_t            buffer;
 
     /** Backlink to the server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
 
-    /** Listener for the `task_list_enabled` signal by `wlmaker_server_t`. */
+    /** Listener for the `task_list_enabled` signal by `neowmaker_server_t`. */
     struct wl_listener        task_list_enabled_listener;
-    /** Listener for the `task_list_disabled` signal by `wlmaker_server_t`. */
+    /** Listener for the `task_list_disabled` signal by `neowmaker_server_t`. */
     struct wl_listener        task_list_disabled_listener;
 
     /** Listener for @ref wlmtk_root_events_t::window_mapped. */
@@ -78,180 +78,180 @@ struct _wlmaker_task_list_t {
     /** Listener for @ref wlmtk_root_events_t::window_unmapped. */
     struct wl_listener        window_unmapped_listener;
 
-    /** Listener for @ref wlmaker_server_t::theme_changed_event. */
+    /** Listener for @ref neowmaker_server_t::theme_changed_event. */
     struct wl_listener        theme_changed_listener;
 
     /** Whether the task list is currently enabled (mapped). */
     bool                      enabled;
-    /** Window thumbnails, atop @ref wlmaker_task_list_t::buffer. */
+    /** Window thumbnails, atop @ref neowmaker_task_list_t::buffer. */
     wlmtk_buffer_t            thumbs[9];
-    /** Whether the respective @ref wlmaker_task_list_t::thumbs is set up. */
+    /** Whether the respective @ref neowmaker_task_list_t::thumbs is set up. */
     bool                      thumbs_initialized[9];
     /** Visual style. */
-    struct wlmaker_task_list_style style;
+    struct neowmaker_task_list_style style;
 
-    /** Original virtual method table of @ref wlmaker_task_list_t::buffer. */
+    /** Original virtual method table of @ref neowmaker_task_list_t::buffer. */
     wlmtk_element_vmt_t       orig_buffer_vmt;
     /** Window clicked, to switch to once the click is handled. */
     wlmtk_window_t            *clicked_ptr;
-    /** Idle source for switching to @ref wlmaker_task_list_t::clicked_ptr. */
+    /** Idle source for switching to @ref neowmaker_task_list_t::clicked_ptr. */
     struct wl_event_source    *idle_switch_ptr;
 };
 
-static bool _wlmaker_task_list_refresh(
-    wlmaker_task_list_t *task_list_ptr,
-    const struct wlmaker_task_list_style *style_ptr);
+static bool _neowmaker_task_list_refresh(
+    neowmaker_task_list_t *task_list_ptr,
+    const struct neowmaker_task_list_style *style_ptr);
 static struct wlr_buffer *create_wlr_buffer(
     wlmtk_workspace_t *workspace_ptr,
     wlmtk_window_t *selected_ptr,
-    const struct wlmaker_task_list_style *style_ptr);
-static void _wlmaker_task_list_draw_into_cairo(
+    const struct neowmaker_task_list_style *style_ptr);
+static void _neowmaker_task_list_draw_into_cairo(
     cairo_t *cairo_ptr,
-    const struct wlmaker_task_list_style *style_ptr,
+    const struct neowmaker_task_list_style *style_ptr,
     wlmtk_workspace_t *workspace_ptr,
     wlmtk_window_t *selected_ptr);
-static void _wlmaker_task_list_draw_tile(
+static void _neowmaker_task_list_draw_tile(
     cairo_t *cairo_ptr,
-    const struct wlmaker_task_list_style *style_ptr,
+    const struct neowmaker_task_list_style *style_ptr,
     wlmtk_window_t *window_ptr,
     bool active,
     int x,
     int y);
-static void _wlmaker_task_list_tile_position(int index, int *x_ptr, int *y_ptr);
-static bool _wlmaker_task_list_want_thumbnails(wlmaker_server_t *server_ptr,
+static void _neowmaker_task_list_tile_position(int index, int *x_ptr, int *y_ptr);
+static bool _neowmaker_task_list_want_thumbnails(neowmaker_server_t *server_ptr,
                                                int *width_ptr);
-static int _wlmaker_task_list_windows(
+static int _neowmaker_task_list_windows(
     wlmtk_workspace_t *workspace_ptr,
     wlmtk_window_t *selected_ptr,
     wlmtk_window_t **windows_ptr,
     int max_windows,
     int *active_index_ptr);
 
-static uint32_t _wlmaker_task_list_request_size(
+static uint32_t _neowmaker_task_list_request_size(
     wlmtk_panel_t *panel_ptr,
     int width,
     int height);
 
-static void _wlmaker_task_list_handle_task_list_enabled(
+static void _neowmaker_task_list_handle_task_list_enabled(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_task_list_handle_task_list_disabled(
+static void _neowmaker_task_list_handle_task_list_disabled(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_task_list_handle_theme_changed(
+static void _neowmaker_task_list_handle_theme_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_task_list_handle_window_mapped(
+static void _neowmaker_task_list_handle_window_mapped(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_task_list_handle_window_unmapped(
+static void _neowmaker_task_list_handle_window_unmapped(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static bool _wlmaker_task_list_buffer_pointer_button(
+static bool _neowmaker_task_list_buffer_pointer_button(
     wlmtk_element_t *element_ptr,
     const wlmtk_button_event_t *button_event_ptr);
-static bool _wlmaker_task_list_thumb_pointer_accepts_motion(
+static bool _neowmaker_task_list_thumb_pointer_accepts_motion(
     wlmtk_element_t *element_ptr,
     wlmtk_pointer_motion_event_t *motion_event_ptr);
-static void _wlmaker_task_list_handle_idle_switch(void *data_ptr);
+static void _neowmaker_task_list_handle_idle_switch(void *data_ptr);
 
 /* == Data ================================================================= */
 
-const bspl_desc_t wlmaker_task_list_style_desc[] = {
+const bspl_desc_t neowmaker_task_list_style_desc[] = {
     BSPL_DESC_CUSTOM(
-        "Fill", true, struct wlmaker_task_list_style, fill, fill,
+        "Fill", true, struct neowmaker_task_list_style, fill, fill,
         wlmtk_style_decode_fill, NULL, NULL, NULL),
     BSPL_DESC_DICT(
-        "Font", true, struct wlmaker_task_list_style, font, font,
+        "Font", true, struct neowmaker_task_list_style, font, font,
         wlmtk_style_font_desc),
     BSPL_DESC_ARGB32(
-        "TextColor", true, struct wlmaker_task_list_style,
+        "TextColor", true, struct neowmaker_task_list_style,
         text_color, text_color, 0),
     BSPL_DESC_SENTINEL()
 };
 
 /** Task list positioning: At center of layer. Sized to the windows shown. */
-static wlmtk_panel_positioning_t _wlmaker_task_list_positioning = {
+static wlmtk_panel_positioning_t _neowmaker_task_list_positioning = {
     .desired_width = 400,
     .desired_height = 200,
     .anchor = WLR_EDGE_BOTTOM | WLR_EDGE_TOP | WLR_EDGE_LEFT | WLR_EDGE_RIGHT
 };
 
 /** Size of a window's tile in the switcher (Window Maker's switch panel). */
-static const int _wlmaker_task_list_tile = 72;
+static const int _neowmaker_task_list_tile = 72;
 /** Size of the app icon within the tile. */
-static const int _wlmaker_task_list_icon = 52;
+static const int _neowmaker_task_list_icon = 52;
 /** Margin around the tiles, and height of the title line. */
-static const int _wlmaker_task_list_margin = 12;
+static const int _neowmaker_task_list_margin = 12;
 /** Height of the title line below the tiles. */
-static const int _wlmaker_task_list_title_height = 28;
+static const int _neowmaker_task_list_title_height = 28;
 /** Maximum number of tiles shown; the active one stays visible. */
-static const int _wlmaker_task_list_max_tiles = 9;
+static const int _neowmaker_task_list_max_tiles = 9;
 
 /** With thumbnails: Tile size, and the thumbnail's area within. */
-static int _wlmaker_task_list_thumb_tile_w = 224;
+static int _neowmaker_task_list_thumb_tile_w = 224;
 /** With thumbnails: Tile height (thumbnail, then icon & name). */
-static int _wlmaker_task_list_thumb_tile_h = 172;
+static int _neowmaker_task_list_thumb_tile_h = 172;
 /** With thumbnails: Size of the thumbnail area. */
-static int _wlmaker_task_list_thumb_w = 208;
+static int _neowmaker_task_list_thumb_w = 208;
 /** With thumbnails: Size of the thumbnail area. */
-static int _wlmaker_task_list_thumb_h = 130;
+static int _neowmaker_task_list_thumb_h = 130;
 /** With thumbnails: Icon size, below the thumbnail. */
-static const int _wlmaker_task_list_thumb_icon = 24;
+static const int _neowmaker_task_list_thumb_icon = 24;
 
 /** Current layout: Tile size, columns, and whether showing thumbnails. */
-static int _wlmaker_task_list_tile_w = 72;
+static int _neowmaker_task_list_tile_w = 72;
 /** Current layout: Tile height. */
-static int _wlmaker_task_list_tile_h = 72;
+static int _neowmaker_task_list_tile_h = 72;
 /** Current layout: Tiles per row. */
-static int _wlmaker_task_list_cols = 9;
+static int _neowmaker_task_list_cols = 9;
 /** Current layout: Whether tiles show window thumbnails. */
-static bool _wlmaker_task_list_thumbnails = false;
+static bool _neowmaker_task_list_thumbnails = false;
 
 /** Virtual method table for the task list. */
-static const wlmtk_panel_vmt_t _wlmaker_task_list_vmt = {
-    .request_size = _wlmaker_task_list_request_size
+static const wlmtk_panel_vmt_t _neowmaker_task_list_vmt = {
+    .request_size = _neowmaker_task_list_request_size
 };
 
 /** Element methods of the buffer: Clicking a tile switches to its window. */
-static const wlmtk_element_vmt_t _wlmaker_task_list_buffer_vmt = {
-    .pointer_button = _wlmaker_task_list_buffer_pointer_button,
+static const wlmtk_element_vmt_t _neowmaker_task_list_buffer_vmt = {
+    .pointer_button = _neowmaker_task_list_buffer_pointer_button,
 };
 
 /** Element methods of the thumbnails: Leave the pointer to the buffer. */
-static const wlmtk_element_vmt_t _wlmaker_task_list_thumb_vmt = {
-    .pointer_accepts_motion = _wlmaker_task_list_thumb_pointer_accepts_motion,
+static const wlmtk_element_vmt_t _neowmaker_task_list_thumb_vmt = {
+    .pointer_accepts_motion = _neowmaker_task_list_thumb_pointer_accepts_motion,
 };
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_task_list_t *wlmaker_task_list_create(
-    wlmaker_server_t *server_ptr,
-    const struct wlmaker_task_list_style *style_ptr)
+neowmaker_task_list_t *neowmaker_task_list_create(
+    neowmaker_server_t *server_ptr,
+    const struct neowmaker_task_list_style *style_ptr)
 {
-    wlmaker_task_list_t *task_list_ptr = logged_calloc(
-        1, sizeof(wlmaker_task_list_t));
+    neowmaker_task_list_t *task_list_ptr = logged_calloc(
+        1, sizeof(neowmaker_task_list_t));
     task_list_ptr->server_ptr = server_ptr;
     task_list_ptr->style = *style_ptr;
 
     if (!wlmtk_panel_init(&task_list_ptr->super_panel,
-                          &_wlmaker_task_list_positioning)) {
-        wlmaker_task_list_destroy(task_list_ptr);
+                          &_neowmaker_task_list_positioning)) {
+        neowmaker_task_list_destroy(task_list_ptr);
         return NULL;
     }
     wlmtk_panel_extend(&task_list_ptr->super_panel,
-                       &_wlmaker_task_list_vmt);
+                       &_neowmaker_task_list_vmt);
     wlmtk_element_set_visible(
         wlmtk_panel_element(&task_list_ptr->super_panel), true);
 
     if (!wlmtk_buffer_init(&task_list_ptr->buffer)) {
-        wlmaker_task_list_destroy(task_list_ptr);
+        neowmaker_task_list_destroy(task_list_ptr);
         return NULL;
     }
     task_list_ptr->orig_buffer_vmt = wlmtk_element_extend(
         wlmtk_buffer_element(&task_list_ptr->buffer),
-        &_wlmaker_task_list_buffer_vmt);
+        &_neowmaker_task_list_buffer_vmt);
     wlmtk_element_set_visible(
         wlmtk_buffer_element(&task_list_ptr->buffer), true);
     wlmtk_container_add_element(
@@ -261,31 +261,31 @@ wlmaker_task_list_t *wlmaker_task_list_create(
     wlmtk_util_connect_listener_signal(
         &server_ptr->task_list_enabled_event,
         &task_list_ptr->task_list_enabled_listener,
-        _wlmaker_task_list_handle_task_list_enabled);
+        _neowmaker_task_list_handle_task_list_enabled);
     wlmtk_util_connect_listener_signal(
         &server_ptr->task_list_disabled_event,
         &task_list_ptr->task_list_disabled_listener,
-        _wlmaker_task_list_handle_task_list_disabled);
+        _neowmaker_task_list_handle_task_list_disabled);
 
     wlmtk_util_connect_listener_signal(
         &server_ptr->theme_changed_event,
         &task_list_ptr->theme_changed_listener,
-        _wlmaker_task_list_handle_theme_changed);
+        _neowmaker_task_list_handle_theme_changed);
 
     wlmtk_util_connect_listener_signal(
         &wlmtk_root_events(server_ptr->root_ptr)->window_mapped,
         &task_list_ptr->window_mapped_listener,
-        _wlmaker_task_list_handle_window_mapped);
+        _neowmaker_task_list_handle_window_mapped);
     wlmtk_util_connect_listener_signal(
         &wlmtk_root_events(server_ptr->root_ptr)->window_unmapped,
         &task_list_ptr->window_unmapped_listener,
-        _wlmaker_task_list_handle_window_unmapped);
+        _neowmaker_task_list_handle_window_unmapped);
 
     return task_list_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_task_list_destroy(wlmaker_task_list_t *task_list_ptr)
+void neowmaker_task_list_destroy(neowmaker_task_list_t *task_list_ptr)
 {
     if (NULL != task_list_ptr->idle_switch_ptr) {
         wl_event_source_remove(task_list_ptr->idle_switch_ptr);
@@ -303,7 +303,7 @@ void wlmaker_task_list_destroy(wlmaker_task_list_t *task_list_ptr)
             wlmtk_panel_get_layer(&task_list_ptr->super_panel),
             &task_list_ptr->super_panel);
     }
-    for (int i = 0; i < _wlmaker_task_list_max_tiles; ++i) {
+    for (int i = 0; i < _neowmaker_task_list_max_tiles; ++i) {
         if (!task_list_ptr->thumbs_initialized[i]) continue;
         wlmtk_container_remove_element(
             &task_list_ptr->super_panel.super_container,
@@ -333,42 +333,42 @@ void wlmaker_task_list_destroy(wlmaker_task_list_t *task_list_ptr)
  *
  * @return true on success.
  */
-bool _wlmaker_task_list_refresh(
-    wlmaker_task_list_t *task_list_ptr,
-    const struct wlmaker_task_list_style *style_ptr)
+bool _neowmaker_task_list_refresh(
+    neowmaker_task_list_t *task_list_ptr,
+    const struct neowmaker_task_list_style *style_ptr)
 {
-    wlmaker_server_t *server_ptr = task_list_ptr->server_ptr;
+    neowmaker_server_t *server_ptr = task_list_ptr->server_ptr;
     wlmtk_workspace_t *workspace_ptr =
         wlmtk_root_get_current_workspace(server_ptr->root_ptr);
 
     // Layout: Thumbnails if so configured, in as many columns as fit.
     int thumb_w = 208;
-    _wlmaker_task_list_thumbnails = _wlmaker_task_list_want_thumbnails(
+    _neowmaker_task_list_thumbnails = _neowmaker_task_list_want_thumbnails(
         server_ptr, &thumb_w);
     // Thumbnails at 16:10, with room for the icon & title line below.
-    _wlmaker_task_list_thumb_w = thumb_w;
-    _wlmaker_task_list_thumb_h = thumb_w * 10 / 16;
-    _wlmaker_task_list_thumb_tile_w = _wlmaker_task_list_thumb_w + 16;
-    _wlmaker_task_list_thumb_tile_h = _wlmaker_task_list_thumb_h + 42;
-    _wlmaker_task_list_tile_w = _wlmaker_task_list_thumbnails ?
-        _wlmaker_task_list_thumb_tile_w : _wlmaker_task_list_tile;
-    _wlmaker_task_list_tile_h = _wlmaker_task_list_thumbnails ?
-        _wlmaker_task_list_thumb_tile_h : _wlmaker_task_list_tile;
-    _wlmaker_task_list_cols = _wlmaker_task_list_max_tiles;
+    _neowmaker_task_list_thumb_w = thumb_w;
+    _neowmaker_task_list_thumb_h = thumb_w * 10 / 16;
+    _neowmaker_task_list_thumb_tile_w = _neowmaker_task_list_thumb_w + 16;
+    _neowmaker_task_list_thumb_tile_h = _neowmaker_task_list_thumb_h + 42;
+    _neowmaker_task_list_tile_w = _neowmaker_task_list_thumbnails ?
+        _neowmaker_task_list_thumb_tile_w : _neowmaker_task_list_tile;
+    _neowmaker_task_list_tile_h = _neowmaker_task_list_thumbnails ?
+        _neowmaker_task_list_thumb_tile_h : _neowmaker_task_list_tile;
+    _neowmaker_task_list_cols = _neowmaker_task_list_max_tiles;
     struct wlr_output *wlr_output_ptr =
-        wlmaker_server_get_output_at_cursor(server_ptr);
+        neowmaker_server_get_output_at_cursor(server_ptr);
     if (NULL != wlr_output_ptr) {
         struct wlr_box o;
         wlr_output_layout_get_box(server_ptr->wlr_output_layout_ptr,
                                   wlr_output_ptr, &o);
-        _wlmaker_task_list_cols = BS_MAX(1, BS_MIN(
-            _wlmaker_task_list_max_tiles,
-            (o.width - 2 * _wlmaker_task_list_margin - 40) /
-            _wlmaker_task_list_tile_w));
+        _neowmaker_task_list_cols = BS_MAX(1, BS_MIN(
+            _neowmaker_task_list_max_tiles,
+            (o.width - 2 * _neowmaker_task_list_margin - 40) /
+            _neowmaker_task_list_tile_w));
     }
 
     wlmtk_window_t *selected_ptr =
-        wlmaker_server_task_list_selection(server_ptr);
+        neowmaker_server_task_list_selection(server_ptr);
     struct wlr_buffer *wlr_buffer_ptr = create_wlr_buffer(
         workspace_ptr, selected_ptr, style_ptr);
     if (NULL == wlr_buffer_ptr) return false;
@@ -377,17 +377,17 @@ bool _wlmaker_task_list_refresh(
     wlr_buffer_drop(wlr_buffer_ptr);
     // The size changed with the windows shown: Re-center the panel.
     wlmtk_panel_commit(&task_list_ptr->super_panel, 0,
-                       &_wlmaker_task_list_positioning);
+                       &_neowmaker_task_list_positioning);
 
     // Thumbnails: One buffer element per window, atop its tile.
-    wlmtk_window_t *windows[_wlmaker_task_list_max_tiles];
+    wlmtk_window_t *windows[_neowmaker_task_list_max_tiles];
     int active = -1, n = 0;
-    if (_wlmaker_task_list_thumbnails && NULL != workspace_ptr) {
-        n = _wlmaker_task_list_windows(
-            workspace_ptr, selected_ptr, windows, _wlmaker_task_list_max_tiles,
+    if (_neowmaker_task_list_thumbnails && NULL != workspace_ptr) {
+        n = _neowmaker_task_list_windows(
+            workspace_ptr, selected_ptr, windows, _neowmaker_task_list_max_tiles,
             &active);
     }
-    for (int i = 0; i < _wlmaker_task_list_max_tiles; ++i) {
+    for (int i = 0; i < _neowmaker_task_list_max_tiles; ++i) {
         wlmtk_buffer_t *thumb_ptr = &task_list_ptr->thumbs[i];
         if (i >= n) {
             if (task_list_ptr->thumbs_initialized[i]) {
@@ -399,26 +399,26 @@ bool _wlmaker_task_list_refresh(
         if (!task_list_ptr->thumbs_initialized[i]) {
             if (!wlmtk_buffer_init(thumb_ptr)) continue;
             wlmtk_element_extend(wlmtk_buffer_element(thumb_ptr),
-                                 &_wlmaker_task_list_thumb_vmt);
+                                 &_neowmaker_task_list_thumb_vmt);
             task_list_ptr->thumbs_initialized[i] = true;
             wlmtk_container_add_element(
                 &task_list_ptr->super_panel.super_container,
                 wlmtk_buffer_element(thumb_ptr));
         }
-        struct wlr_buffer *tb_ptr = wlmaker_task_list_render_thumbnail(
+        struct wlr_buffer *tb_ptr = neowmaker_task_list_render_thumbnail(
             server_ptr, windows[i],
-            _wlmaker_task_list_thumb_w, _wlmaker_task_list_thumb_h);
+            _neowmaker_task_list_thumb_w, _neowmaker_task_list_thumb_h);
         wlmtk_buffer_set(thumb_ptr, tb_ptr);
         wlmtk_element_set_visible(wlmtk_buffer_element(thumb_ptr),
                                   NULL != tb_ptr);
         if (NULL == tb_ptr) continue;
         int x, y;
-        _wlmaker_task_list_tile_position(i, &x, &y);
-        int pad = (_wlmaker_task_list_tile_w - _wlmaker_task_list_thumb_w) / 2;
+        _neowmaker_task_list_tile_position(i, &x, &y);
+        int pad = (_neowmaker_task_list_tile_w - _neowmaker_task_list_thumb_w) / 2;
         wlmtk_element_set_position(
             wlmtk_buffer_element(thumb_ptr),
-            x + pad + (_wlmaker_task_list_thumb_w - tb_ptr->width) / 2,
-            y + pad + (_wlmaker_task_list_thumb_h - tb_ptr->height) / 2);
+            x + pad + (_neowmaker_task_list_thumb_w - tb_ptr->width) / 2,
+            y + pad + (_neowmaker_task_list_thumb_h - tb_ptr->height) / 2);
         wlr_buffer_drop(tb_ptr);
     }
     return true;
@@ -437,27 +437,27 @@ bool _wlmaker_task_list_refresh(
 struct wlr_buffer *create_wlr_buffer(
     wlmtk_workspace_t *workspace_ptr,
     wlmtk_window_t *selected_ptr,
-    const struct wlmaker_task_list_style *style_ptr)
+    const struct neowmaker_task_list_style *style_ptr)
 {
     int tiles = 1;
     if (NULL != workspace_ptr) {
-        wlmtk_window_t *windows[_wlmaker_task_list_max_tiles];
+        wlmtk_window_t *windows[_neowmaker_task_list_max_tiles];
         int active;
-        tiles = BS_MAX(1, _wlmaker_task_list_windows(
+        tiles = BS_MAX(1, _neowmaker_task_list_windows(
                            workspace_ptr, selected_ptr, windows,
-                           _wlmaker_task_list_max_tiles, &active));
+                           _neowmaker_task_list_max_tiles, &active));
     }
-    int cols = BS_MIN(tiles, _wlmaker_task_list_cols);
+    int cols = BS_MIN(tiles, _neowmaker_task_list_cols);
     int rows = (tiles + cols - 1) / cols;
-    _wlmaker_task_list_positioning.desired_width =
-        cols * _wlmaker_task_list_tile_w + 2 * _wlmaker_task_list_margin;
-    _wlmaker_task_list_positioning.desired_height =
-        rows * _wlmaker_task_list_tile_h + 2 * _wlmaker_task_list_margin +
-        _wlmaker_task_list_title_height;
+    _neowmaker_task_list_positioning.desired_width =
+        cols * _neowmaker_task_list_tile_w + 2 * _neowmaker_task_list_margin;
+    _neowmaker_task_list_positioning.desired_height =
+        rows * _neowmaker_task_list_tile_h + 2 * _neowmaker_task_list_margin +
+        _neowmaker_task_list_title_height;
 
     struct wlr_buffer *wlr_buffer_ptr = bs_gfxbuf_create_wlr_buffer(
-        _wlmaker_task_list_positioning.desired_width,
-        _wlmaker_task_list_positioning.desired_height);
+        _neowmaker_task_list_positioning.desired_width,
+        _neowmaker_task_list_positioning.desired_height);
     if (NULL == wlr_buffer_ptr) return NULL;
 
     cairo_t *cairo_ptr = cairo_create_from_wlr_buffer(wlr_buffer_ptr);
@@ -465,7 +465,7 @@ struct wlr_buffer *create_wlr_buffer(
         wlr_buffer_drop(wlr_buffer_ptr);
         return NULL;
     }
-    _wlmaker_task_list_draw_into_cairo(
+    _neowmaker_task_list_draw_into_cairo(
         cairo_ptr, style_ptr, workspace_ptr, selected_ptr);
     cairo_destroy(cairo_ptr);
 
@@ -476,11 +476,11 @@ struct wlr_buffer *create_wlr_buffer(
 /**
  * Collects up to `max_windows` windows of the workspace, minimized ones
  * included, in switching order, keeping the selected window (`selected_ptr`,
- * see @ref wlmaker_server_task_list_selection) within the selection.
+ * see @ref neowmaker_server_task_list_selection) within the selection.
  *
  * @return Number of windows stored in `windows_ptr`.
  */
-int _wlmaker_task_list_windows(
+int _neowmaker_task_list_windows(
     wlmtk_workspace_t *workspace_ptr,
     wlmtk_window_t *selected_ptr,
     wlmtk_window_t **windows_ptr,
@@ -539,24 +539,24 @@ int _wlmaker_task_list_windows(
  * @param style_ptr
  * @param workspace_ptr
  */
-void _wlmaker_task_list_draw_into_cairo(
+void _neowmaker_task_list_draw_into_cairo(
     cairo_t *cairo_ptr,
-    const struct wlmaker_task_list_style *style_ptr,
+    const struct neowmaker_task_list_style *style_ptr,
     wlmtk_workspace_t *workspace_ptr,
     wlmtk_window_t *selected_ptr)
 {
-    wlmaker_primitives_cairo_fill(cairo_ptr, &style_ptr->fill);
+    neowmaker_primitives_cairo_fill(cairo_ptr, &style_ptr->fill);
     if (NULL == workspace_ptr) return;
 
-    wlmtk_window_t *windows[_wlmaker_task_list_max_tiles];
+    wlmtk_window_t *windows[_neowmaker_task_list_max_tiles];
     int active = -1;
-    int n = _wlmaker_task_list_windows(
-        workspace_ptr, selected_ptr, windows, _wlmaker_task_list_max_tiles,
+    int n = _neowmaker_task_list_windows(
+        workspace_ptr, selected_ptr, windows, _neowmaker_task_list_max_tiles,
         &active);
     for (int i = 0; i < n; ++i) {
         int x, y;
-        _wlmaker_task_list_tile_position(i, &x, &y);
-        _wlmaker_task_list_draw_tile(cairo_ptr, style_ptr, windows[i],
+        _neowmaker_task_list_tile_position(i, &x, &y);
+        _neowmaker_task_list_draw_tile(cairo_ptr, style_ptr, windows[i],
                                      i == active, x, y);
     }
     if (0 > active) return;
@@ -569,8 +569,8 @@ void _wlmaker_task_list_draw_into_cairo(
     cairo_select_font_face(cairo_ptr, style_ptr->font.face,
                            CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cairo_ptr, style_ptr->font.size);
-    int width = _wlmaker_task_list_positioning.desired_width -
-        2 * _wlmaker_task_list_margin;
+    int width = _neowmaker_task_list_positioning.desired_width -
+        2 * _neowmaker_task_list_margin;
     cairo_text_extents_t extents;
     cairo_text_extents(cairo_ptr, title, &extents);
     // Too wide: Drop characters (whole UTF-8 sequences) and append "..",
@@ -584,9 +584,9 @@ void _wlmaker_task_list_draw_into_cairo(
     }
     cairo_move_to(
         cairo_ptr,
-        (_wlmaker_task_list_positioning.desired_width - extents.x_advance) / 2,
-        _wlmaker_task_list_positioning.desired_height -
-        _wlmaker_task_list_margin - _wlmaker_task_list_title_height / 2 +
+        (_neowmaker_task_list_positioning.desired_width - extents.x_advance) / 2,
+        _neowmaker_task_list_positioning.desired_height -
+        _neowmaker_task_list_margin - _neowmaker_task_list_title_height / 2 +
         extents.height / 2);
     cairo_show_text(cairo_ptr, title);
 }
@@ -596,35 +596,35 @@ void _wlmaker_task_list_draw_into_cairo(
  * Draws one window's tile: Bevelled square with the application's icon (or a
  * stylized window), raised for the active window.
  */
-void _wlmaker_task_list_draw_tile(
+void _neowmaker_task_list_draw_tile(
     cairo_t *cairo_ptr,
-    const struct wlmaker_task_list_style *style_ptr,
+    const struct neowmaker_task_list_style *style_ptr,
     wlmtk_window_t *window_ptr,
     bool active,
     int x,
     int y)
 {
-    const int t = _wlmaker_task_list_tile;
+    const int t = _neowmaker_task_list_tile;
     const int pad = 4;
 
-    if (_wlmaker_task_list_thumbnails) {
-        const int w = _wlmaker_task_list_tile_w, h = _wlmaker_task_list_tile_h;
+    if (_neowmaker_task_list_thumbnails) {
+        const int w = _neowmaker_task_list_tile_w, h = _neowmaker_task_list_tile_h;
         if (active) {
             cairo_set_source_argb8888(cairo_ptr, 0xffd8d8d8);
             cairo_rectangle(cairo_ptr, x + pad, y + pad, w - 2 * pad, h - 2 * pad);
             cairo_fill(cairo_ptr);
-            wlmaker_primitives_draw_bezel_at(
+            neowmaker_primitives_draw_bezel_at(
                 cairo_ptr, x + pad, y + pad, w - 2 * pad, h - 2 * pad, 2.0, true);
         }
         // Below the thumbnail: The app's icon and the window's title.
-        const int icon = _wlmaker_task_list_thumb_icon;
-        int iy = y + (w - _wlmaker_task_list_thumb_w) / 2 +
-            _wlmaker_task_list_thumb_h + 6;
-        int ix = x + (w - _wlmaker_task_list_thumb_w) / 2;
-        char *path_ptr = wlmaker_app_icon_find(
+        const int icon = _neowmaker_task_list_thumb_icon;
+        int iy = y + (w - _neowmaker_task_list_thumb_w) / 2 +
+            _neowmaker_task_list_thumb_h + 6;
+        int ix = x + (w - _neowmaker_task_list_thumb_w) / 2;
+        char *path_ptr = neowmaker_app_icon_find(
             wlmtk_window_get_app_id(window_ptr));
         if (NULL != path_ptr) {
-            cairo_surface_t *icon_ptr = wlmaker_app_icon_load(path_ptr, icon);
+            cairo_surface_t *icon_ptr = neowmaker_app_icon_load(path_ptr, icon);
             free(path_ptr);
             if (NULL != icon_ptr) {
                 cairo_set_source_surface(cairo_ptr, icon_ptr, ix, iy);
@@ -635,7 +635,7 @@ void _wlmaker_task_list_draw_tile(
         const char *title_ptr = wlmtk_window_get_title(window_ptr);
         cairo_save(cairo_ptr);
         cairo_rectangle(cairo_ptr, ix + icon + 6, iy,
-                        _wlmaker_task_list_thumb_w - icon - 6, icon);
+                        _neowmaker_task_list_thumb_w - icon - 6, icon);
         cairo_clip(cairo_ptr);
         // Minimized: A grey title, as in the icon area.
         cairo_set_source_argb8888(
@@ -656,15 +656,15 @@ void _wlmaker_task_list_draw_tile(
         cairo_set_source_argb8888(cairo_ptr, 0xffd8d8d8);
         cairo_rectangle(cairo_ptr, x + pad, y + pad, t - 2 * pad, t - 2 * pad);
         cairo_fill(cairo_ptr);
-        wlmaker_primitives_draw_bezel_at(
+        neowmaker_primitives_draw_bezel_at(
             cairo_ptr, x + pad, y + pad, t - 2 * pad, t - 2 * pad, 2.0, true);
     }
 
-    int icon = _wlmaker_task_list_icon;
-    char *path_ptr = wlmaker_app_icon_find(wlmtk_window_get_app_id(window_ptr));
+    int icon = _neowmaker_task_list_icon;
+    char *path_ptr = neowmaker_app_icon_find(wlmtk_window_get_app_id(window_ptr));
     cairo_surface_t *icon_ptr = NULL;
     if (NULL != path_ptr) {
-        icon_ptr = wlmaker_app_icon_load(path_ptr, icon);
+        icon_ptr = neowmaker_app_icon_load(path_ptr, icon);
         free(path_ptr);
     }
     int ix = x + (t - icon) / 2, iy = y + (t - icon) / 2;
@@ -689,12 +689,12 @@ void _wlmaker_task_list_draw_tile(
 
 /* ------------------------------------------------------------------------- */
 /** Position of tile `index` in the panel, by the current layout. */
-void _wlmaker_task_list_tile_position(int index, int *x_ptr, int *y_ptr)
+void _neowmaker_task_list_tile_position(int index, int *x_ptr, int *y_ptr)
 {
-    *x_ptr = _wlmaker_task_list_margin +
-        (index % _wlmaker_task_list_cols) * _wlmaker_task_list_tile_w;
-    *y_ptr = _wlmaker_task_list_margin +
-        (index / _wlmaker_task_list_cols) * _wlmaker_task_list_tile_h;
+    *x_ptr = _neowmaker_task_list_margin +
+        (index % _neowmaker_task_list_cols) * _neowmaker_task_list_tile_w;
+    *y_ptr = _neowmaker_task_list_margin +
+        (index / _neowmaker_task_list_cols) * _neowmaker_task_list_tile_h;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -702,7 +702,7 @@ void _wlmaker_task_list_tile_position(int index, int *x_ptr, int *y_ptr)
  * Whether the configuration asks for thumbnails ("Switcher" "Thumbnails"),
  * and their width ("ThumbnailSize", pixels; kept at its default otherwise).
  */
-bool _wlmaker_task_list_want_thumbnails(wlmaker_server_t *server_ptr,
+bool _neowmaker_task_list_want_thumbnails(neowmaker_server_t *server_ptr,
                                         int *width_ptr)
 {
     bspl_dict_t *dict_ptr = bspl_dict_get_dict(
@@ -721,7 +721,7 @@ bool _wlmaker_task_list_want_thumbnails(wlmaker_server_t *server_ptr,
     return c.thumbnails;
 }
 
-/** Context for @ref _wlmaker_task_list_render_buffer. */
+/** Context for @ref _neowmaker_task_list_render_buffer. */
 typedef struct {
     /** The renderer. */
     struct wlr_renderer       *wlr_renderer_ptr;
@@ -733,19 +733,19 @@ typedef struct {
     double                    scale;
     /** Textures created for this pass; destroyed once it's submitted. */
     struct wlr_texture        *textures[32];
-    /** Number of textures in @ref _wlmaker_task_list_thumb_ctx_t::textures. */
+    /** Number of textures in @ref _neowmaker_task_list_thumb_ctx_t::textures. */
     int                       num_textures;
-} _wlmaker_task_list_thumb_ctx_t;
+} _neowmaker_task_list_thumb_ctx_t;
 
 /* ------------------------------------------------------------------------- */
 /** Renders one of the window's scene buffers into the thumbnail. */
-static void _wlmaker_task_list_render_buffer(
+static void _neowmaker_task_list_render_buffer(
     struct wlr_scene_buffer *scene_buffer_ptr,
     int sx,
     int sy,
     void *ud_ptr)
 {
-    _wlmaker_task_list_thumb_ctx_t *ctx_ptr = ud_ptr;
+    _neowmaker_task_list_thumb_ctx_t *ctx_ptr = ud_ptr;
     struct wlr_buffer *buffer_ptr = scene_buffer_ptr->buffer;
     if (NULL == buffer_ptr) return;
 
@@ -794,8 +794,8 @@ static void _wlmaker_task_list_render_buffer(
  *
  * @return A buffer, to drop after use, or NULL if not available.
  */
-struct wlr_buffer *wlmaker_task_list_render_thumbnail(
-    wlmaker_server_t *server_ptr,
+struct wlr_buffer *neowmaker_task_list_render_thumbnail(
+    neowmaker_server_t *server_ptr,
     wlmtk_window_t *window_ptr,
     int max_width,
     int max_height)
@@ -840,7 +840,7 @@ struct wlr_buffer *wlmaker_task_list_render_thumbnail(
             .blend_mode = WLR_RENDER_BLEND_MODE_NONE,
         });
     // The iterator's coordinates include the window node's own position.
-    _wlmaker_task_list_thumb_ctx_t ctx = {
+    _neowmaker_task_list_thumb_ctx_t ctx = {
         .wlr_renderer_ptr = renderer_ptr,
         .pass_ptr = pass_ptr,
         .x0 = node_ptr->x + b.x,
@@ -851,7 +851,7 @@ struct wlr_buffer *wlmaker_task_list_render_thumbnail(
     // buffers are collected (no frame is drawn meanwhile).
     bool enabled = node_ptr->enabled;
     if (!enabled) wlr_scene_node_set_enabled(node_ptr, true);
-    wlr_scene_node_for_each_buffer(node_ptr, _wlmaker_task_list_render_buffer,
+    wlr_scene_node_for_each_buffer(node_ptr, _neowmaker_task_list_render_buffer,
                                    &ctx);
     if (!enabled) wlr_scene_node_set_enabled(node_ptr, false);
     bool ok = wlr_render_pass_submit(pass_ptr);
@@ -875,12 +875,12 @@ struct wlr_buffer *wlmaker_task_list_render_thumbnail(
  *
  * @return 0 always.
  */
-uint32_t _wlmaker_task_list_request_size(
+uint32_t _neowmaker_task_list_request_size(
     wlmtk_panel_t *panel_ptr,
     __UNUSED__ int width,
     __UNUSED__ int height)
 {
-    wlmtk_panel_commit(panel_ptr, 0, &_wlmaker_task_list_positioning);
+    wlmtk_panel_commit(panel_ptr, 0, &_neowmaker_task_list_positioning);
     return 0;
 }
 
@@ -894,14 +894,14 @@ uint32_t _wlmaker_task_list_request_size(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_task_list_handle_task_list_enabled(
+void _neowmaker_task_list_handle_task_list_enabled(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_task_list_t, task_list_enabled_listener);
+    neowmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_task_list_t, task_list_enabled_listener);
 
-    _wlmaker_task_list_refresh(task_list_ptr, &task_list_ptr->style);
+    _neowmaker_task_list_refresh(task_list_ptr, &task_list_ptr->style);
 
     if (task_list_ptr->enabled) {
         BS_ASSERT(NULL != wlmtk_panel_get_layer(&task_list_ptr->super_panel));
@@ -915,7 +915,7 @@ void _wlmaker_task_list_handle_task_list_enabled(
     wlmtk_layer_add_panel(
         layer_ptr,
         &task_list_ptr->super_panel,
-        wlmaker_server_get_output_at_cursor(task_list_ptr->server_ptr));
+        neowmaker_server_get_output_at_cursor(task_list_ptr->server_ptr));
     task_list_ptr->enabled = true;
 }
 
@@ -926,12 +926,12 @@ void _wlmaker_task_list_handle_task_list_enabled(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_task_list_handle_task_list_disabled(
+void _neowmaker_task_list_handle_task_list_disabled(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_task_list_t, task_list_disabled_listener);
+    neowmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_task_list_t, task_list_disabled_listener);
 
     BS_ASSERT(NULL != wlmtk_panel_get_layer(&task_list_ptr->super_panel));
     wlmtk_layer_remove_panel(
@@ -947,15 +947,15 @@ void _wlmaker_task_list_handle_task_list_disabled(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_task_list_handle_theme_changed(
+void _neowmaker_task_list_handle_theme_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_task_list_t, theme_changed_listener);
-    wlmaker_config_style_t *style_ptr = data_ptr;
+    neowmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_task_list_t, theme_changed_listener);
+    neowmaker_config_style_t *style_ptr = data_ptr;
 
-    if (_wlmaker_task_list_refresh(task_list_ptr, &style_ptr->task_list)) {
+    if (_neowmaker_task_list_refresh(task_list_ptr, &style_ptr->task_list)) {
         task_list_ptr->style = style_ptr->task_list;
     }
 }
@@ -967,14 +967,14 @@ void _wlmaker_task_list_handle_theme_changed(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_task_list_handle_window_mapped(
+void _neowmaker_task_list_handle_window_mapped(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_task_list_t, window_mapped_listener);
+    neowmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_task_list_t, window_mapped_listener);
     if (task_list_ptr->enabled) {
-        _wlmaker_task_list_refresh(task_list_ptr, &task_list_ptr->style);
+        _neowmaker_task_list_refresh(task_list_ptr, &task_list_ptr->style);
     }
 }
 
@@ -985,17 +985,17 @@ void _wlmaker_task_list_handle_window_mapped(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_task_list_handle_window_unmapped(
+void _neowmaker_task_list_handle_window_unmapped(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_task_list_t, window_unmapped_listener);
+    neowmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_task_list_t, window_unmapped_listener);
     if (task_list_ptr->clicked_ptr == data_ptr) {
         task_list_ptr->clicked_ptr = NULL;
     }
     if (task_list_ptr->enabled) {
-        _wlmaker_task_list_refresh(task_list_ptr, &task_list_ptr->style);
+        _neowmaker_task_list_refresh(task_list_ptr, &task_list_ptr->style);
     }
 }
 
@@ -1005,12 +1005,12 @@ void _wlmaker_task_list_handle_window_unmapped(
  * list (as the Exposé does). Once the click is handled, since closing
  * removes the panel that is dispatching it.
  */
-bool _wlmaker_task_list_buffer_pointer_button(
+bool _neowmaker_task_list_buffer_pointer_button(
     wlmtk_element_t *element_ptr,
     const wlmtk_button_event_t *button_event_ptr)
 {
-    wlmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
-        element_ptr, wlmaker_task_list_t, buffer.super_element);
+    neowmaker_task_list_t *task_list_ptr = BS_CONTAINER_OF(
+        element_ptr, neowmaker_task_list_t, buffer.super_element);
     if (BTN_LEFT != button_event_ptr->button ||
         WLMTK_BUTTON_DOWN != button_event_ptr->type) return true;
 
@@ -1018,26 +1018,26 @@ bool _wlmaker_task_list_buffer_pointer_button(
         task_list_ptr->server_ptr->root_ptr);
     if (NULL == workspace_ptr) return true;
     int x = element_ptr->last_pointer_motion_event.x -
-        _wlmaker_task_list_margin;
+        _neowmaker_task_list_margin;
     int y = element_ptr->last_pointer_motion_event.y -
-        _wlmaker_task_list_margin;
+        _neowmaker_task_list_margin;
     if (0 > x || 0 > y) return true;
-    int col = x / _wlmaker_task_list_tile_w;
-    if (col >= _wlmaker_task_list_cols) return true;
-    int index = (y / _wlmaker_task_list_tile_h) * _wlmaker_task_list_cols + col;
+    int col = x / _neowmaker_task_list_tile_w;
+    if (col >= _neowmaker_task_list_cols) return true;
+    int index = (y / _neowmaker_task_list_tile_h) * _neowmaker_task_list_cols + col;
 
-    wlmtk_window_t *windows[_wlmaker_task_list_max_tiles];
+    wlmtk_window_t *windows[_neowmaker_task_list_max_tiles];
     int active;
-    int n = _wlmaker_task_list_windows(
-        workspace_ptr, wlmaker_server_task_list_selection(task_list_ptr->server_ptr),
-        windows, _wlmaker_task_list_max_tiles, &active);
+    int n = _neowmaker_task_list_windows(
+        workspace_ptr, neowmaker_server_task_list_selection(task_list_ptr->server_ptr),
+        windows, _neowmaker_task_list_max_tiles, &active);
     if (index >= n) return true;
 
     task_list_ptr->clicked_ptr = windows[index];
     if (NULL != task_list_ptr->idle_switch_ptr) return true;
     task_list_ptr->idle_switch_ptr = wl_event_loop_add_idle(
         wl_display_get_event_loop(task_list_ptr->server_ptr->wl_display_ptr),
-        _wlmaker_task_list_handle_idle_switch,
+        _neowmaker_task_list_handle_idle_switch,
         task_list_ptr);
     if (NULL == task_list_ptr->idle_switch_ptr) {
         bs_log(BS_ERROR, "Failed wl_event_loop_add_idle()");
@@ -1047,7 +1047,7 @@ bool _wlmaker_task_list_buffer_pointer_button(
 
 /* ------------------------------------------------------------------------- */
 /** Thumbnails don't take the pointer: Clicks go to the buffer below. */
-bool _wlmaker_task_list_thumb_pointer_accepts_motion(
+bool _neowmaker_task_list_thumb_pointer_accepts_motion(
     __UNUSED__ wlmtk_element_t *element_ptr,
     __UNUSED__ wlmtk_pointer_motion_event_t *motion_event_ptr)
 {
@@ -1059,10 +1059,10 @@ bool _wlmaker_task_list_thumb_pointer_accepts_motion(
  * Idle callback: Activates the clicked window, then closes the list as a
  * release of Alt does (which raises the activated window).
  */
-void _wlmaker_task_list_handle_idle_switch(void *data_ptr)
+void _neowmaker_task_list_handle_idle_switch(void *data_ptr)
 {
-    wlmaker_task_list_t *task_list_ptr = data_ptr;
-    wlmaker_server_t *server_ptr = task_list_ptr->server_ptr;
+    neowmaker_task_list_t *task_list_ptr = data_ptr;
+    neowmaker_server_t *server_ptr = task_list_ptr->server_ptr;
     task_list_ptr->idle_switch_ptr = NULL;
     wlmtk_window_t *window_ptr = task_list_ptr->clicked_ptr;
     task_list_ptr->clicked_ptr = NULL;

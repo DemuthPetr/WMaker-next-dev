@@ -21,7 +21,7 @@
 #define __ICON_AREA_H__
 
 /** Forward declaration: Icon area handle. */
-typedef struct _wlmaker_icon_area_t wlmaker_icon_area_t;
+typedef struct _neowmaker_icon_area_t neowmaker_icon_area_t;
 
 #include "config.h"
 #include "server.h"
@@ -41,11 +41,11 @@ extern "C" {
  * @param style_ptr
  *
  * @return Pointer to the icon area, or NULL on error. Must be destroyed by
- *     calling @ref wlmaker_icon_area_destroy.
+ *     calling @ref neowmaker_icon_area_destroy.
  */
-wlmaker_icon_area_t *wlmaker_icon_area_create(
-    wlmaker_server_t *server_ptr,
-    const wlmaker_config_style_t *style_ptr);
+neowmaker_icon_area_t *neowmaker_icon_area_create(
+    neowmaker_server_t *server_ptr,
+    const neowmaker_config_style_t *style_ptr);
 
 /**
  * Applies the state's optional `IconArea` positioning (`Edge`, `Anchor`;
@@ -56,8 +56,8 @@ wlmaker_icon_area_t *wlmaker_icon_area_create(
  *
  * @return true on success.
  */
-bool wlmaker_icon_area_set_state(
-    wlmaker_icon_area_t *icon_area_ptr,
+bool neowmaker_icon_area_set_state(
+    neowmaker_icon_area_t *icon_area_ptr,
     bspl_dict_t *state_dict_ptr);
 
 /**
@@ -65,7 +65,7 @@ bool wlmaker_icon_area_set_state(
  *
  * @param icon_area_ptr
  */
-void wlmaker_icon_area_destroy(wlmaker_icon_area_t *icon_area_ptr);
+void neowmaker_icon_area_destroy(neowmaker_icon_area_t *icon_area_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

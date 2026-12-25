@@ -39,12 +39,12 @@
 /* == Declarations ========================================================= */
 
 /** Forward declaration: Handle of an idle inhibitor. */
-typedef struct _wlmaker_idle_inhibitor_t wlmaker_idle_inhibitor_t;
+typedef struct _neowmaker_idle_inhibitor_t neowmaker_idle_inhibitor_t;
 
 /** State of the idle monitor. */
-struct _wlmaker_idle_monitor_t {
+struct _neowmaker_idle_monitor_t {
     /** Back-link to the server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
 
     /** Dictionnary holding the 'ScreenLock' configuration. */
     bspl_dict_t             *lock_config_dict_ptr;
@@ -53,12 +53,12 @@ struct _wlmaker_idle_monitor_t {
     struct wl_event_loop      *wl_event_loop_ptr;
     /** The timer's event source. */
     struct wl_event_source    *timer_event_source_ptr;
-    /** Whether the timer expired. Reset in @ref wlmaker_idle_monitor_reset. */
+    /** Whether the timer expired. Reset in @ref neowmaker_idle_monitor_reset. */
     bool                      timer_expired;
 
     /** Listener for `new_inhibitor` of wlr_idle_inhibit_manager_v1`. */
     struct wl_listener        new_inhibitor_listener;
-    /** Lists registered inhibitors: @ref wlmaker_idle_inhibitor_t::dlnode. */
+    /** Lists registered inhibitors: @ref neowmaker_idle_inhibitor_t::dlnode. */
     bs_dllist_t               idle_inhibitors;
     /**
      * Counter for inhibits. Timer-triggered locks are taking effect only
@@ -77,45 +77,45 @@ struct _wlmaker_idle_monitor_t {
 };
 
 /** State of an idle inhibitor. */
-struct _wlmaker_idle_inhibitor_t {
+struct _neowmaker_idle_inhibitor_t {
     /** Back-link to the idle monitor. */
-    wlmaker_idle_monitor_t *idle_monitor_ptr;
+    neowmaker_idle_monitor_t *idle_monitor_ptr;
     /** The idle inhibitor tied to this inhibitor. */
     struct wlr_idle_inhibitor_v1 *wlr_idle_inhibitor_v1_ptr;
 
-    /** List node, part of @ref wlmaker_idle_monitor_t::idle_inhibitors. */
+    /** List node, part of @ref neowmaker_idle_monitor_t::idle_inhibitors. */
     bs_dllist_node_t          dlnode;
 
     /** Listener for the `destroy` signal of `wlr_idle_inhibitor_v1`. */
     struct wl_listener        destroy_listener;
 };
 
-static void _wlmaker_idle_monitor_consider_locking(
-    wlmaker_idle_monitor_t *idle_monitor_ptr);
-static int _wlmaker_idle_monitor_timer(void *data_ptr);
+static void _neowmaker_idle_monitor_consider_locking(
+    neowmaker_idle_monitor_t *idle_monitor_ptr);
+static int _neowmaker_idle_monitor_timer(void *data_ptr);
 
-static int _wlmaker_idle_msec(wlmaker_idle_monitor_t *idle_monitor_ptr);
-static bool _wlmaker_idle_monitor_add_inhibitor(
-    wlmaker_idle_monitor_t *idle_monitor_ptr,
+static int _neowmaker_idle_msec(neowmaker_idle_monitor_t *idle_monitor_ptr);
+static bool _neowmaker_idle_monitor_add_inhibitor(
+    neowmaker_idle_monitor_t *idle_monitor_ptr,
     struct wlr_idle_inhibitor_v1 *wlr_idle_inhibitor_v1_ptr);
-static void _wlmaker_idle_monitor_handle_destroy_inhibitor(
+static void _neowmaker_idle_monitor_handle_destroy_inhibitor(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_idle_monitor_handle_new_inhibitor(
+static void _neowmaker_idle_monitor_handle_new_inhibitor(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_idle_monitor_handle_unlock(
+static void _neowmaker_idle_monitor_handle_unlock(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_idle_monitor_t *wlmaker_idle_monitor_create(
-    wlmaker_server_t *server_ptr)
+neowmaker_idle_monitor_t *neowmaker_idle_monitor_create(
+    neowmaker_server_t *server_ptr)
 {
-    wlmaker_idle_monitor_t *monitor_ptr = logged_calloc(
-        1, sizeof(wlmaker_idle_monitor_t));
+    neowmaker_idle_monitor_t *monitor_ptr = logged_calloc(
+        1, sizeof(neowmaker_idle_monitor_t));
     if (NULL == monitor_ptr) return NULL;
     monitor_ptr->server_ptr = server_ptr;
     monitor_ptr->wl_event_loop_ptr = wl_display_get_event_loop(
@@ -125,7 +125,7 @@ wlmaker_idle_monitor_t *wlmaker_idle_monitor_create(
         bspl_dict_get_dict(server_ptr->config_dict_ptr, "ScreenLock"));
     if (NULL == monitor_ptr->lock_config_dict_ptr) {
         bs_log(BS_ERROR, "No 'ScreenLock' dict found in config.");
-        wlmaker_idle_monitor_destroy(monitor_ptr);
+        neowmaker_idle_monitor_destroy(monitor_ptr);
         return NULL;
     }
 
@@ -134,33 +134,33 @@ wlmaker_idle_monitor_t *wlmaker_idle_monitor_create(
     if (NULL == monitor_ptr->wlr_idle_inhibit_manager_v1_ptr) {
         bs_log(BS_ERROR, "Failed wlr_idle_inhibit_v1_create(%p)",
                server_ptr->wl_display_ptr);
-        wlmaker_idle_monitor_destroy(monitor_ptr);
+        neowmaker_idle_monitor_destroy(monitor_ptr);
         return NULL;
     }
     wlmtk_util_connect_listener_signal(
         &monitor_ptr->wlr_idle_inhibit_manager_v1_ptr->events.new_inhibitor,
         &monitor_ptr->new_inhibitor_listener,
-        _wlmaker_idle_monitor_handle_new_inhibitor);
+        _neowmaker_idle_monitor_handle_new_inhibitor);
 
     monitor_ptr->timer_event_source_ptr = wl_event_loop_add_timer(
         monitor_ptr->wl_event_loop_ptr,
-        _wlmaker_idle_monitor_timer,
+        _neowmaker_idle_monitor_timer,
         monitor_ptr);
     if (NULL == monitor_ptr->timer_event_source_ptr) {
         bs_log(BS_ERROR, "Failed wl_event_loop_add_timer(%p, %p, %p)",
                monitor_ptr->wl_event_loop_ptr,
-               _wlmaker_idle_monitor_timer,
+               _neowmaker_idle_monitor_timer,
                monitor_ptr);
-        wlmaker_idle_monitor_destroy(monitor_ptr);
+        neowmaker_idle_monitor_destroy(monitor_ptr);
         return NULL;
     }
 
     if (0 != wl_event_source_timer_update(
             monitor_ptr->timer_event_source_ptr,
-            _wlmaker_idle_msec(monitor_ptr))) {
+            _neowmaker_idle_msec(monitor_ptr))) {
         bs_log(BS_ERROR, "Failed wl_event_source_timer_update(%p, 1000)",
                monitor_ptr->timer_event_source_ptr);
-        wlmaker_idle_monitor_destroy(monitor_ptr);
+        neowmaker_idle_monitor_destroy(monitor_ptr);
         return NULL;
     }
 
@@ -168,7 +168,7 @@ wlmaker_idle_monitor_t *wlmaker_idle_monitor_create(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_idle_monitor_destroy(wlmaker_idle_monitor_t *idle_monitor_ptr)
+void neowmaker_idle_monitor_destroy(neowmaker_idle_monitor_t *idle_monitor_ptr)
 {
     if (NULL != idle_monitor_ptr->unlock_listener.link.prev) {
         wlmtk_util_disconnect_listener(&idle_monitor_ptr->unlock_listener);
@@ -190,8 +190,8 @@ void wlmaker_idle_monitor_destroy(wlmaker_idle_monitor_t *idle_monitor_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_idle_monitor_reconfigure(
-    wlmaker_idle_monitor_t *idle_monitor_ptr,
+void neowmaker_idle_monitor_reconfigure(
+    neowmaker_idle_monitor_t *idle_monitor_ptr,
     bspl_dict_t *lock_config_dict_ptr)
 {
     if (NULL == lock_config_dict_ptr) return;
@@ -199,23 +199,23 @@ void wlmaker_idle_monitor_reconfigure(
     idle_monitor_ptr->lock_config_dict_ptr = bspl_dict_ref(
         lock_config_dict_ptr);
     if (NULL != old_dict_ptr) bspl_dict_unref(old_dict_ptr);
-    wlmaker_idle_monitor_reset(idle_monitor_ptr);
+    neowmaker_idle_monitor_reset(idle_monitor_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_idle_monitor_reset(wlmaker_idle_monitor_t *idle_monitor_ptr)
+void neowmaker_idle_monitor_reset(neowmaker_idle_monitor_t *idle_monitor_ptr)
 {
     if (idle_monitor_ptr->locked) return;
 
     int rv = wl_event_source_timer_update(
         idle_monitor_ptr->timer_event_source_ptr,
-        _wlmaker_idle_msec(idle_monitor_ptr));
+        _neowmaker_idle_msec(idle_monitor_ptr));
     BS_ASSERT(0 == rv);
     idle_monitor_ptr->timer_expired = false;
 }
 
 /* ------------------------------------------------------------------------- */
-bool wlmaker_idle_monitor_lock(wlmaker_idle_monitor_t *idle_monitor_ptr)
+bool neowmaker_idle_monitor_lock(neowmaker_idle_monitor_t *idle_monitor_ptr)
 {
     const char *cmd_ptr = bspl_dict_get_string_value(
         idle_monitor_ptr->lock_config_dict_ptr, "Command");
@@ -238,8 +238,8 @@ bool wlmaker_idle_monitor_lock(wlmaker_idle_monitor_t *idle_monitor_ptr)
         return false;
     }
 
-    wlmaker_subprocess_handle_t *handle_ptr =
-        wlmaker_subprocess_monitor_entrust(
+    neowmaker_subprocess_handle_t *handle_ptr =
+        neowmaker_subprocess_monitor_entrust(
             idle_monitor_ptr->server_ptr->monitor_ptr,
             subprocess_ptr,
             NULL,
@@ -250,64 +250,64 @@ bool wlmaker_idle_monitor_lock(wlmaker_idle_monitor_t *idle_monitor_ptr)
             NULL,
             NULL);
     if (NULL != handle_ptr) {
-        wlmaker_subprocess_monitor_cede(
+        neowmaker_subprocess_monitor_cede(
             idle_monitor_ptr->server_ptr->monitor_ptr, handle_ptr);
     }
     return true;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_idle_monitor_inhibit(wlmaker_idle_monitor_t *idle_monitor_ptr)
+void neowmaker_idle_monitor_inhibit(neowmaker_idle_monitor_t *idle_monitor_ptr)
 {
     ++idle_monitor_ptr->inhibits;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_idle_monitor_uninhibit(wlmaker_idle_monitor_t *idle_monitor_ptr)
+void neowmaker_idle_monitor_uninhibit(neowmaker_idle_monitor_t *idle_monitor_ptr)
 {
     BS_ASSERT(0 < idle_monitor_ptr->inhibits);
     --idle_monitor_ptr->inhibits;
-    _wlmaker_idle_monitor_consider_locking(idle_monitor_ptr);
+    _neowmaker_idle_monitor_consider_locking(idle_monitor_ptr);
 }
 
 /* == Local (static) methods =============================================== */
 
 /* ------------------------------------------------------------------------- */
 /** Executes a lock, if not inhibited & timer has indeed expired. */
-void _wlmaker_idle_monitor_consider_locking(
-    wlmaker_idle_monitor_t *idle_monitor_ptr)
+void _neowmaker_idle_monitor_consider_locking(
+    neowmaker_idle_monitor_t *idle_monitor_ptr)
 {
     // No locking if there's inhibitors or no expired timer.
     if (0 < idle_monitor_ptr->inhibits ||
         !idle_monitor_ptr->timer_expired) return;
 
     // Lock. If there's a problem there => don't register for unlock.
-    if (!wlmaker_idle_monitor_lock(idle_monitor_ptr)) return;
+    if (!neowmaker_idle_monitor_lock(idle_monitor_ptr)) return;
 
     wlmtk_root_t *root_ptr = idle_monitor_ptr->server_ptr->root_ptr;
     idle_monitor_ptr->locked = true;
     wlmtk_util_connect_listener_signal(
         &wlmtk_root_events(root_ptr)->unlock_event,
         &idle_monitor_ptr->unlock_listener,
-        _wlmaker_idle_monitor_handle_unlock);
+        _neowmaker_idle_monitor_handle_unlock);
 }
 
 /* ------------------------------------------------------------------------- */
 /**
  * Timer function for the wayland event loop.
  *
- * @param data_ptr            Untyped pointer to @ref wlmaker_idle_monitor_t.
+ * @param data_ptr            Untyped pointer to @ref neowmaker_idle_monitor_t.
  *
  * @return Whether the event source is registered for re-check with
  *     wl_event_source_check(): 0 for all done, 1 for needing a re-check. If
  *     not registered, the return value is ignored and should be zero.
  */
-int _wlmaker_idle_monitor_timer(void *data_ptr)
+int _neowmaker_idle_monitor_timer(void *data_ptr)
 {
-    wlmaker_idle_monitor_t *idle_monitor_ptr = data_ptr;
+    neowmaker_idle_monitor_t *idle_monitor_ptr = data_ptr;
 
     idle_monitor_ptr->timer_expired = true;
-    _wlmaker_idle_monitor_consider_locking(idle_monitor_ptr);
+    _neowmaker_idle_monitor_consider_locking(idle_monitor_ptr);
     return 0;
 }
 
@@ -321,7 +321,7 @@ int _wlmaker_idle_monitor_timer(void *data_ptr)
  *     negative value was configured, 0 is returned, indicating the timer
  *     to NOT be armed.
  */
-int _wlmaker_idle_msec(wlmaker_idle_monitor_t *idle_monitor_ptr)
+int _neowmaker_idle_msec(neowmaker_idle_monitor_t *idle_monitor_ptr)
 {
     const char *idle_seconds_ptr = bspl_dict_get_string_value(
         idle_monitor_ptr->lock_config_dict_ptr, "IdleSeconds");
@@ -348,12 +348,12 @@ int _wlmaker_idle_msec(wlmaker_idle_monitor_t *idle_monitor_ptr)
  *
  * @return true on success.
  */
-bool _wlmaker_idle_monitor_add_inhibitor(
-    wlmaker_idle_monitor_t *idle_monitor_ptr,
+bool _neowmaker_idle_monitor_add_inhibitor(
+    neowmaker_idle_monitor_t *idle_monitor_ptr,
     struct wlr_idle_inhibitor_v1 *wlr_idle_inhibitor_v1_ptr)
 {
-    wlmaker_idle_inhibitor_t *idle_inhibitor_ptr = logged_calloc(
-        1, sizeof(wlmaker_idle_inhibitor_t));
+    neowmaker_idle_inhibitor_t *idle_inhibitor_ptr = logged_calloc(
+        1, sizeof(neowmaker_idle_inhibitor_t));
     if (NULL == idle_inhibitor_ptr) return false;
     idle_inhibitor_ptr->idle_monitor_ptr = idle_monitor_ptr;
     idle_inhibitor_ptr->wlr_idle_inhibitor_v1_ptr = wlr_idle_inhibitor_v1_ptr;
@@ -361,11 +361,11 @@ bool _wlmaker_idle_monitor_add_inhibitor(
     wlmtk_util_connect_listener_signal(
         &wlr_idle_inhibitor_v1_ptr->events.destroy,
         &idle_inhibitor_ptr->destroy_listener,
-        _wlmaker_idle_monitor_handle_destroy_inhibitor);
+        _neowmaker_idle_monitor_handle_destroy_inhibitor);
 
     bs_dllist_push_back(&idle_monitor_ptr->idle_inhibitors,
                         &idle_inhibitor_ptr->dlnode);
-    wlmaker_idle_monitor_inhibit(idle_monitor_ptr);
+    neowmaker_idle_monitor_inhibit(idle_monitor_ptr);
 
     return true;
 }
@@ -377,14 +377,14 @@ bool _wlmaker_idle_monitor_add_inhibitor(
  * @param listener_ptr
  * @param data_ptr            Unused.
  */
-void _wlmaker_idle_monitor_handle_destroy_inhibitor(
+void _neowmaker_idle_monitor_handle_destroy_inhibitor(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_idle_inhibitor_t *idle_inhibitor_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_idle_inhibitor_t, destroy_listener);
+    neowmaker_idle_inhibitor_t *idle_inhibitor_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_idle_inhibitor_t, destroy_listener);
 
-    wlmaker_idle_monitor_uninhibit(idle_inhibitor_ptr->idle_monitor_ptr);
+    neowmaker_idle_monitor_uninhibit(idle_inhibitor_ptr->idle_monitor_ptr);
     bs_dllist_remove(
         &idle_inhibitor_ptr->idle_monitor_ptr->idle_inhibitors,
         &idle_inhibitor_ptr->dlnode);
@@ -401,21 +401,21 @@ void _wlmaker_idle_monitor_handle_destroy_inhibitor(
  * @param listener_ptr
  * @param data_ptr            Pointer to struct wlr_idle_inhibitor_v1.
  */
-static void _wlmaker_idle_monitor_handle_new_inhibitor(
+static void _neowmaker_idle_monitor_handle_new_inhibitor(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_idle_monitor_t *idle_monitor_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_idle_monitor_t, new_inhibitor_listener);
+    neowmaker_idle_monitor_t *idle_monitor_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_idle_monitor_t, new_inhibitor_listener);
     struct wlr_idle_inhibitor_v1 *wlr_idle_inhibitor_v1_ptr = data_ptr;
 
-    if (!_wlmaker_idle_monitor_add_inhibitor(
+    if (!_neowmaker_idle_monitor_add_inhibitor(
             idle_monitor_ptr,
             wlr_idle_inhibitor_v1_ptr)) {
         wl_resource_post_error(
             wlr_idle_inhibitor_v1_ptr->resource,
             WL_DISPLAY_ERROR_NO_MEMORY,
-            "Failed _wlmaker_idle_monitor_add_inhibitor(%p, %p)",
+            "Failed _neowmaker_idle_monitor_add_inhibitor(%p, %p)",
             idle_monitor_ptr,
             wlr_idle_inhibitor_v1_ptr);
         return;
@@ -429,16 +429,16 @@ static void _wlmaker_idle_monitor_handle_new_inhibitor(
  * @param listener_ptr
  * @param data_ptr            unused.
  */
-void _wlmaker_idle_monitor_handle_unlock(
+void _neowmaker_idle_monitor_handle_unlock(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_idle_monitor_t *idle_monitor_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_idle_monitor_t, unlock_listener);
+    neowmaker_idle_monitor_t *idle_monitor_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_idle_monitor_t, unlock_listener);
 
     wlmtk_util_disconnect_listener(&idle_monitor_ptr->unlock_listener);
     idle_monitor_ptr->locked = false;
-    wlmaker_idle_monitor_reset(idle_monitor_ptr);
+    neowmaker_idle_monitor_reset(idle_monitor_ptr);
 }
 
 /* == End of idle.c ======================================================== */

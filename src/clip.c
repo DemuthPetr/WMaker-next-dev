@@ -48,7 +48,7 @@
 /* == Declarations ========================================================= */
 
 /** Clip handle. */
-struct _wlmaker_clip_t {
+struct _neowmaker_clip_t {
     /** The clip happens to be derived from a tile. */
     wlmtk_tile_t              super_tile;
     /** Workspace layer: Above the windows (top) or below them (bottom). */
@@ -57,7 +57,7 @@ struct _wlmaker_clip_t {
     wlmtk_element_vmt_t       orig_super_element_vmt;
 
     /** Backlink to the server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
 
     /** The toolkit dock, holding the clip tile. */
     wlmtk_dock_t              *wlmtk_dock_ptr;
@@ -96,64 +96,64 @@ struct _wlmaker_clip_t {
     struct wl_listener        pointer_motion_listener;
     /** Listener for @ref wlmtk_element_events_t::pointer_leave. */
     struct wl_listener        pointer_leave_listener;
-    /** Listener for @ref wlmaker_server_t::theme_changed_event. */
+    /** Listener for @ref neowmaker_server_t::theme_changed_event. */
     struct wl_listener        theme_changed_listener;
 
     /** The clip's style. */
-    wlmaker_config_clip_style_t style;
+    neowmaker_config_clip_style_t style;
     /** Tile size from the state's `TileSize`, or 0 for the theme's. */
     uint64_t                  tile_size;
 };
 
-static bool _wlmaker_clip_pointer_axis(
+static bool _neowmaker_clip_pointer_axis(
     wlmtk_element_t *element_ptr,
     struct wlr_pointer_axis_event *wlr_pointer_axis_event_ptr);
-static bool _wlmaker_clip_pointer_button(
+static bool _neowmaker_clip_pointer_button(
     wlmtk_element_t *element_ptr,
     const wlmtk_button_event_t *button_event_ptr);
 
-static void _wlmaker_clip_open_menu(wlmaker_clip_t *clip_ptr);
-static void _wlmaker_clip_apply_style(
-    wlmaker_clip_t *clip_ptr,
-    const wlmaker_config_style_t *style_ptr);
-static bool _wlmaker_clip_update_tiles(
-    wlmaker_clip_t *clip_ptr,
+static void _neowmaker_clip_open_menu(neowmaker_clip_t *clip_ptr);
+static void _neowmaker_clip_apply_style(
+    neowmaker_clip_t *clip_ptr,
+    const neowmaker_config_style_t *style_ptr);
+static bool _neowmaker_clip_update_tiles(
+    neowmaker_clip_t *clip_ptr,
     const struct wlmtk_tile_style *tile_style_ptr);
-static void _wlmaker_clip_apply_button_state(wlmaker_clip_t *clip_ptr);
-static bool _wlmaker_clip_update_overlay(
-    wlmaker_clip_t *clip_ptr,
+static void _neowmaker_clip_apply_button_state(neowmaker_clip_t *clip_ptr);
+static bool _neowmaker_clip_update_overlay(
+    neowmaker_clip_t *clip_ptr,
     const struct wlmtk_tile_style *tile_style_ptr,
-    const wlmaker_config_clip_style_t *clip_style_ptr);
-static bool _wlmaker_clip_update_image(
-    wlmaker_clip_t *clip_ptr,
+    const neowmaker_config_clip_style_t *clip_style_ptr);
+static bool _neowmaker_clip_update_image(
+    neowmaker_clip_t *clip_ptr,
     const struct wlmtk_tile_style *tile_style_ptr);
-static struct wlr_buffer *_wlmaker_clip_create_tile(
+static struct wlr_buffer *_neowmaker_clip_create_tile(
     const struct wlmtk_tile_style *tile_style_ptr,
     bool prev_pressed,
     bool next_pressed);
 
-static void _wlmaker_clip_handle_workspace_changed(
+static void _neowmaker_clip_handle_workspace_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_clip_handle_output_layout_change(
+static void _neowmaker_clip_handle_output_layout_change(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_clip_handle_pointer_motion(
+static void _neowmaker_clip_handle_pointer_motion(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_clip_handle_pointer_leave(
+static void _neowmaker_clip_handle_pointer_leave(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_clip_handle_theme_changed(
+static void _neowmaker_clip_handle_theme_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
 /* == Data ================================================================= */
 
 /** The clip's extension to @ref wlmtk_element_t virtual method table. */
-static const wlmtk_element_vmt_t _wlmaker_clip_element_vmt = {
-    .pointer_axis = _wlmaker_clip_pointer_axis,
-    .pointer_button = _wlmaker_clip_pointer_button,
+static const wlmtk_element_vmt_t _neowmaker_clip_element_vmt = {
+    .pointer_axis = _neowmaker_clip_pointer_axis,
+    .pointer_button = _neowmaker_clip_pointer_button,
 };
 
 /** TODO: Replace this. */
@@ -163,7 +163,7 @@ typedef struct {
 } parse_args;
 
 /** Enum descriptor for `enum wlr_edges`. */
-static const bspl_enum_desc_t _wlmaker_clip_edges[] = {
+static const bspl_enum_desc_t _neowmaker_clip_edges[] = {
     BSPL_ENUM("TOP", WLR_EDGE_TOP),
     BSPL_ENUM("BOTTOM", WLR_EDGE_BOTTOM),
     BSPL_ENUM("LEFT", WLR_EDGE_LEFT),
@@ -172,7 +172,7 @@ static const bspl_enum_desc_t _wlmaker_clip_edges[] = {
 };
 
 /** Enum descriptor for the anchor along the edge: A corner, or the middle. */
-static const bspl_enum_desc_t _wlmaker_clip_anchors[] = {
+static const bspl_enum_desc_t _neowmaker_clip_anchors[] = {
     BSPL_ENUM("TOP", WLR_EDGE_TOP),
     BSPL_ENUM("BOTTOM", WLR_EDGE_BOTTOM),
     BSPL_ENUM("LEFT", WLR_EDGE_LEFT),
@@ -182,25 +182,25 @@ static const bspl_enum_desc_t _wlmaker_clip_anchors[] = {
 };
 
 /** Descriptor for the clip's plist. */
-const bspl_desc_t _wlmaker_clip_desc[] = {
+const bspl_desc_t _neowmaker_clip_desc[] = {
     BSPL_DESC_ENUM("Edge", true, parse_args,
                    positioning.edge, positioning.edge,
-                   WLR_EDGE_NONE, _wlmaker_clip_edges),
+                   WLR_EDGE_NONE, _neowmaker_clip_edges),
     BSPL_DESC_ENUM("Anchor", true, parse_args,
                    positioning.anchor, positioning.anchor,
-                   WLR_EDGE_NONE, _wlmaker_clip_anchors),
+                   WLR_EDGE_NONE, _neowmaker_clip_anchors),
     BSPL_DESC_SENTINEL(),
 };
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_clip_t *wlmaker_clip_create(
-    wlmaker_server_t *server_ptr,
+neowmaker_clip_t *neowmaker_clip_create(
+    neowmaker_server_t *server_ptr,
     bspl_dict_t *state_dict_ptr,
-    const wlmaker_config_style_t *style_ptr)
+    const neowmaker_config_style_t *style_ptr)
 {
-    wlmaker_clip_t *clip_ptr = logged_calloc(1, sizeof(wlmaker_clip_t));
+    neowmaker_clip_t *clip_ptr = logged_calloc(1, sizeof(neowmaker_clip_t));
     if (NULL == clip_ptr) return NULL;
     clip_ptr->server_ptr = server_ptr;
     clip_ptr->style = style_ptr->clip;
@@ -209,18 +209,18 @@ wlmaker_clip_t *wlmaker_clip_create(
     bspl_dict_t *dict_ptr = bspl_dict_get_dict(state_dict_ptr, "Clip");
     if (NULL == dict_ptr) {
         bs_log(BS_ERROR, "No 'Clip' dict found in state.");
-        wlmaker_clip_destroy(clip_ptr);
+        neowmaker_clip_destroy(clip_ptr);
         return NULL;
     }
-    bspl_decode_dict(dict_ptr, _wlmaker_clip_desc, &args);
-    wlmaker_pane_layout_t initial_layout;
-    wlmaker_pane_layout_decode(dict_ptr, &initial_layout);
+    bspl_decode_dict(dict_ptr, _neowmaker_clip_desc, &args);
+    neowmaker_pane_layout_t initial_layout;
+    neowmaker_pane_layout_decode(dict_ptr, &initial_layout);
     clip_ptr->layer = initial_layout.layer;
     bspl_dict_t *output_dict_ptr = bspl_dict_get_dict(dict_ptr, "Output");
     if (NULL != output_dict_ptr) {
         if (!wlmbe_output_description_init_from_plist(
                 &clip_ptr->output_description, output_dict_ptr)) {
-            wlmaker_clip_destroy(clip_ptr);
+            neowmaker_clip_destroy(clip_ptr);
             return NULL;
         }
     }
@@ -234,23 +234,23 @@ wlmaker_clip_t *wlmaker_clip_create(
     if (!wlmtk_tile_init(
             &clip_ptr->super_tile,
             &style_ptr->tile)) {
-        wlmaker_clip_destroy(clip_ptr);
+        neowmaker_clip_destroy(clip_ptr);
         return NULL;
     }
     clip_ptr->orig_super_element_vmt = wlmtk_element_extend(
         wlmtk_tile_element(&clip_ptr->super_tile),
-        &_wlmaker_clip_element_vmt);
+        &_neowmaker_clip_element_vmt);
     wlmtk_util_connect_listener_signal(
         &wlmtk_tile_element(&clip_ptr->super_tile)->events.pointer_motion,
         &clip_ptr->pointer_motion_listener,
-        _wlmaker_clip_handle_pointer_motion);
+        _neowmaker_clip_handle_pointer_motion);
     wlmtk_util_connect_listener_signal(
         &wlmtk_tile_element(&clip_ptr->super_tile)->events.pointer_leave,
         &clip_ptr->pointer_leave_listener,
-        _wlmaker_clip_handle_pointer_leave);
+        _neowmaker_clip_handle_pointer_leave);
 
-    if (!_wlmaker_clip_update_tiles(clip_ptr, &style_ptr->tile)) {
-        wlmaker_clip_destroy(clip_ptr);
+    if (!_neowmaker_clip_update_tiles(clip_ptr, &style_ptr->tile)) {
+        neowmaker_clip_destroy(clip_ptr);
         return NULL;
     }
 
@@ -261,7 +261,7 @@ wlmaker_clip_t *wlmaker_clip_create(
     wlmtk_dock_add_tile(clip_ptr->wlmtk_dock_ptr, &clip_ptr->super_tile);
 
     if (!wlmtk_buffer_init(&clip_ptr->overlay_buffer)) {
-        wlmaker_clip_destroy(clip_ptr);
+        neowmaker_clip_destroy(clip_ptr);
         return NULL;
     }
     wlmtk_element_set_visible(
@@ -282,86 +282,86 @@ wlmaker_clip_t *wlmaker_clip_create(
             layer_ptr,
             wlmtk_dock_panel(clip_ptr->wlmtk_dock_ptr),
             wlr_output_ptr)) {
-        wlmaker_clip_destroy(clip_ptr);
+        neowmaker_clip_destroy(clip_ptr);
         return NULL;
     }
 
     // Resolves to a full path, and verifies the icon file exists.
-    clip_ptr->image_path_ptr = wlmaker_files_xdg_data_find(
+    clip_ptr->image_path_ptr = neowmaker_files_xdg_data_find(
         server_ptr->files_ptr, "icons/clip-56x56.png", S_IFREG);
     if (NULL == clip_ptr->image_path_ptr) {
         bs_log(
             BS_WARNING,
             "Failed to locate ${XDG_DATA_DIRS}/neowmaker/icons/clip-56x56.png");
-#ifdef WLMAKER_SOURCE_FALLBACK
+#ifdef NEOWMAKER_SOURCE_FALLBACK
         clip_ptr->image_path_ptr = logged_strdup(
-            WLMAKER_SOURCE_DIR "/share/neowmaker/icons/clip-56x56.png");
+            NEOWMAKER_SOURCE_DIR "/share/neowmaker/icons/clip-56x56.png");
 #endif
     }
     if (NULL == clip_ptr->image_path_ptr) {
-        wlmaker_clip_destroy(clip_ptr);
+        neowmaker_clip_destroy(clip_ptr);
         return NULL;
     }
-    if (!_wlmaker_clip_update_image(clip_ptr, &style_ptr->tile)) {
-        wlmaker_clip_destroy(clip_ptr);
+    if (!_neowmaker_clip_update_image(clip_ptr, &style_ptr->tile)) {
+        neowmaker_clip_destroy(clip_ptr);
         return NULL;
     }
 
-    if (!_wlmaker_clip_update_overlay(
+    if (!_neowmaker_clip_update_overlay(
             clip_ptr, &clip_ptr->super_tile.style, &clip_ptr->style)) {
-        wlmaker_clip_destroy(clip_ptr);
+        neowmaker_clip_destroy(clip_ptr);
         return NULL;
     };
 
     wlmtk_util_connect_listener_signal(
         &wlmtk_root_events(server_ptr->root_ptr)->workspace_changed,
         &clip_ptr->workspace_changed_listener,
-        _wlmaker_clip_handle_workspace_changed);
+        _neowmaker_clip_handle_workspace_changed);
     wlmtk_util_connect_listener_signal(
         &server_ptr->theme_changed_event,
         &clip_ptr->theme_changed_listener,
-        _wlmaker_clip_handle_theme_changed);
+        _neowmaker_clip_handle_theme_changed);
 
 
     // TODO(kaeser@gubbe.ch): This is a very hacky way of updating the output
     // before the layer's handler removes all associated panels. Should be
     // a native method of wlmtk_dock_t or wlmtk_panel_t.
     clip_ptr->output_layout_change_listener.notify =
-        _wlmaker_clip_handle_output_layout_change;
+        _neowmaker_clip_handle_output_layout_change;
     wl_list_insert(
         server_ptr->wlr_output_layout_ptr->events.change.listener_list.next,
         &clip_ptr->output_layout_change_listener.link);
 
     server_ptr->clip_dock_ptr = clip_ptr->wlmtk_dock_ptr;
     // Tile size and lines, as the state says.
-    wlmaker_clip_set_state(clip_ptr, state_dict_ptr);
+    neowmaker_clip_set_state(clip_ptr, state_dict_ptr);
     bs_log(BS_INFO, "Created clip %p", clip_ptr);
     return clip_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-bool wlmaker_clip_set_state(
-    wlmaker_clip_t *clip_ptr,
+bool neowmaker_clip_set_state(
+    neowmaker_clip_t *clip_ptr,
     bspl_dict_t *state_dict_ptr)
 {
     parse_args args = {};
     bspl_dict_t *dict_ptr = bspl_dict_get_dict(state_dict_ptr, "Clip");
     if (NULL == dict_ptr ||
-        !bspl_decode_dict(dict_ptr, _wlmaker_clip_desc, &args)) {
+        !bspl_decode_dict(dict_ptr, _neowmaker_clip_desc, &args)) {
         bs_log(BS_WARNING, "No valid 'Clip' dict found in state.");
         return false;
     }
-    wlmaker_pane_layout_t layout;
-    wlmaker_pane_layout_decode(dict_ptr, &layout);
+    neowmaker_pane_layout_t layout;
+    neowmaker_pane_layout_decode(dict_ptr, &layout);
     if (layout.tile_size != clip_ptr->tile_size) {
         clip_ptr->tile_size = layout.tile_size;
-        _wlmaker_clip_apply_style(clip_ptr, clip_ptr->server_ptr->style_ptr);
+        _neowmaker_clip_apply_style(clip_ptr, clip_ptr->server_ptr->style_ptr);
     }
     wlmtk_dock_set_lines(clip_ptr->wlmtk_dock_ptr, layout.lines, layout.snake);
     if (layout.layer != clip_ptr->layer) {
         // Moves it to the other layer: As when switching workspaces.
         clip_ptr->layer = layout.layer;
-        _wlmaker_clip_handle_workspace_changed(
+        _neowmaker_clip_handle_workspace_changed(
             &clip_ptr->workspace_changed_listener, NULL);
     }
 
@@ -377,7 +377,7 @@ bool wlmaker_clip_set_state(
         clip_ptr->output_description = (wlmbe_output_description_t){};
     }
     if (NULL != wlmtk_panel_get_layer(wlmtk_dock_panel(clip_ptr->wlmtk_dock_ptr))) {
-        _wlmaker_clip_handle_output_layout_change(
+        _neowmaker_clip_handle_output_layout_change(
             &clip_ptr->output_layout_change_listener, NULL);
     }
     return wlmtk_dock_set_positioning(
@@ -385,16 +385,16 @@ bool wlmaker_clip_set_state(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_clip_refresh(wlmaker_clip_t *clip_ptr)
+void neowmaker_clip_refresh(neowmaker_clip_t *clip_ptr)
 {
-    _wlmaker_clip_apply_style(clip_ptr, clip_ptr->server_ptr->style_ptr);
+    _neowmaker_clip_apply_style(clip_ptr, clip_ptr->server_ptr->style_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_clip_destroy(wlmaker_clip_t *clip_ptr)
+void neowmaker_clip_destroy(neowmaker_clip_t *clip_ptr)
 {
     if (NULL != clip_ptr->server_ptr) {
-        wlmaker_popup_menu_cancel(clip_ptr->server_ptr->popup_menu_ptr, clip_ptr);
+        neowmaker_popup_menu_cancel(clip_ptr->server_ptr->popup_menu_ptr, clip_ptr);
     }
     if (NULL != clip_ptr->server_ptr) {
         clip_ptr->server_ptr->clip_dock_ptr = NULL;
@@ -467,12 +467,12 @@ void wlmaker_clip_destroy(wlmaker_clip_t *clip_ptr)
  *
  * @return true
  */
-bool _wlmaker_clip_pointer_axis(
+bool _neowmaker_clip_pointer_axis(
     wlmtk_element_t *element_ptr,
     struct wlr_pointer_axis_event *wlr_pointer_axis_event_ptr)
 {
-    wlmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
-        element_ptr, wlmaker_clip_t,
+    neowmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
+        element_ptr, neowmaker_clip_t,
         super_tile.super_container.super_element);
 
     if (0 > wlr_pointer_axis_event_ptr->delta) {
@@ -497,18 +497,18 @@ bool _wlmaker_clip_pointer_axis(
  *
  * @return true.
  */
-bool _wlmaker_clip_pointer_button(
+bool _neowmaker_clip_pointer_button(
     wlmtk_element_t *element_ptr,
     const wlmtk_button_event_t *button_event_ptr)
 {
-    wlmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
-        element_ptr, wlmaker_clip_t,
+    neowmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
+        element_ptr, neowmaker_clip_t,
         super_tile.super_container.super_element);
 
     // Right click: The clip's menu (workspaces), as Window Maker's.
     if (BTN_RIGHT == button_event_ptr->button &&
         WLMTK_BUTTON_CLICK == button_event_ptr->type) {
-        _wlmaker_clip_open_menu(clip_ptr);
+        _neowmaker_clip_open_menu(clip_ptr);
         return true;
     }
     if (BTN_LEFT != button_event_ptr->button) return true;
@@ -550,13 +550,13 @@ bool _wlmaker_clip_pointer_button(
         break;
     }
 
-    _wlmaker_clip_apply_button_state(clip_ptr);
+    _neowmaker_clip_apply_button_state(clip_ptr);
     return true;
 }
 
 /* ------------------------------------------------------------------------- */
 /** Updates the button textures, based on current state what's pressed. */
-static void _wlmaker_clip_apply_button_state(wlmaker_clip_t *clip_ptr)
+static void _neowmaker_clip_apply_button_state(neowmaker_clip_t *clip_ptr)
 {
     struct wlr_buffer *wlr_buffer_ptr = clip_ptr->tile_buffer_ptr;
     if ((clip_ptr->pointer_inside_next_button ||
@@ -573,10 +573,10 @@ static void _wlmaker_clip_apply_button_state(wlmaker_clip_t *clip_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Updates the overlay buffer's content with workspace name and index. */
-bool _wlmaker_clip_update_overlay(
-    wlmaker_clip_t *clip_ptr,
+bool _neowmaker_clip_update_overlay(
+    neowmaker_clip_t *clip_ptr,
     const struct wlmtk_tile_style *tile_style_ptr,
-    const wlmaker_config_clip_style_t *clip_style_ptr)
+    const neowmaker_config_clip_style_t *clip_style_ptr)
 {
     struct wlr_buffer *wlr_buffer_ptr = bs_gfxbuf_create_wlr_buffer(
         tile_style_ptr->size, tile_style_ptr->size);
@@ -628,8 +628,8 @@ bool _wlmaker_clip_update_overlay(
 
 /* ------------------------------------------------------------------------- */
 /** Updates (reloads) the content image. */
-bool _wlmaker_clip_update_image(
-    wlmaker_clip_t *clip_ptr,
+bool _neowmaker_clip_update_image(
+    neowmaker_clip_t *clip_ptr,
     const struct wlmtk_tile_style *tile_style_ptr)
 {
     wlmtk_image_t *i = wlmtk_image_create_scaled(
@@ -655,14 +655,14 @@ bool _wlmaker_clip_update_image(
  *
  * @return true on success
  */
-bool _wlmaker_clip_update_tiles(
-    wlmaker_clip_t *clip_ptr,
+bool _neowmaker_clip_update_tiles(
+    neowmaker_clip_t *clip_ptr,
     const struct wlmtk_tile_style *tile_style_ptr)
 {
     struct wlr_buffer *tile, *tile_prev, *tile_next;
-    tile = _wlmaker_clip_create_tile(tile_style_ptr, false, false);
-    tile_prev = _wlmaker_clip_create_tile(tile_style_ptr, true, false);
-    tile_next = _wlmaker_clip_create_tile(tile_style_ptr, false, true);
+    tile = _neowmaker_clip_create_tile(tile_style_ptr, false, false);
+    tile_prev = _neowmaker_clip_create_tile(tile_style_ptr, true, false);
+    tile_next = _neowmaker_clip_create_tile(tile_style_ptr, false, true);
 
     if (NULL == tile || NULL == tile_prev || NULL == tile_next) {
         if (tile) wlr_buffer_drop(tile);
@@ -683,7 +683,7 @@ bool _wlmaker_clip_update_tiles(
     clip_ptr->tile_buffer_ptr = tile;
     clip_ptr->prev_pressed_tile_buffer_ptr = tile_prev;
     clip_ptr->next_pressed_tile_buffer_ptr = tile_next;
-    _wlmaker_clip_apply_button_state(clip_ptr);
+    _neowmaker_clip_apply_button_state(clip_ptr);
     return true;
 }
 
@@ -698,7 +698,7 @@ bool _wlmaker_clip_update_tiles(
  *
  * @return A wlr buffer.
  */
-struct wlr_buffer *_wlmaker_clip_create_tile(
+struct wlr_buffer *_neowmaker_clip_create_tile(
     const struct wlmtk_tile_style *tile_style_ptr,
     bool prev_pressed,
     bool next_pressed)
@@ -717,10 +717,10 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
         return NULL;
     }
 
-    wlmaker_primitives_cairo_fill(cairo_ptr, &tile_style_ptr->fill);
+    neowmaker_primitives_cairo_fill(cairo_ptr, &tile_style_ptr->fill);
 
     // Northern + Western sides. Drawn clock-wise.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, true);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, true);
     cairo_move_to(cairo_ptr, 0, 0);
     cairo_line_to(cairo_ptr, tsize - bsize, 0);
     cairo_line_to(cairo_ptr, tsize - bsize, margin);
@@ -731,7 +731,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
     cairo_fill(cairo_ptr);
 
     // Southern + Eastern sides. Also drawn Also clock-wise.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, false);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, false);
     cairo_move_to(cairo_ptr, tsize, tsize);
     cairo_line_to(cairo_ptr, bsize, tsize);
     cairo_line_to(cairo_ptr, bsize, tsize - margin);
@@ -742,7 +742,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
     cairo_fill(cairo_ptr);
 
     // Diagonal at the north-eastern corner. Drawn clockwise.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, true);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, true);
     cairo_move_to(cairo_ptr, tsize - bsize, 0);
     cairo_line_to(cairo_ptr, tsize, bsize);
     cairo_line_to(cairo_ptr, tsize - margin, bsize);
@@ -751,7 +751,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
     cairo_fill(cairo_ptr);
 
     // Diagonal at south-western corner. Drawn clockwise.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, false);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, false);
     cairo_move_to(cairo_ptr, 0, tsize - bsize);
     cairo_line_to(cairo_ptr, margin, tsize - bsize);
     cairo_line_to(cairo_ptr, bsize, tsize - margin);
@@ -761,7 +761,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
 
     // The "Next" button, north-eastern corner.
     // Northern edge, illuminated when raised
-    wlmaker_primitives_set_bezel_color(cairo_ptr, !next_pressed);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, !next_pressed);
     cairo_move_to(cairo_ptr, tsize - bsize, 0);
     cairo_line_to(cairo_ptr, tsize, 0);
     cairo_line_to(cairo_ptr, tsize - margin, margin);
@@ -770,7 +770,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
     cairo_fill(cairo_ptr);
 
     // Eastern edge, illuminated when pressed
-    wlmaker_primitives_set_bezel_color(cairo_ptr, next_pressed);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, next_pressed);
     cairo_move_to(cairo_ptr, tsize, 0);
     cairo_line_to(cairo_ptr, tsize, bsize);
     cairo_line_to(cairo_ptr, tsize - margin, bsize - 2 * margin);
@@ -779,7 +779,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
     cairo_fill(cairo_ptr);
 
     // Diagonal, illuminated when pressed.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, next_pressed);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, next_pressed);
     cairo_move_to(cairo_ptr, tsize - bsize, 0);
     cairo_line_to(cairo_ptr, tsize - bsize + 2 * margin, margin);
     cairo_line_to(cairo_ptr, tsize - margin, bsize - 2 *margin);
@@ -799,7 +799,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
     cairo_fill(cairo_ptr);
 
     // Northern edge of triangle, not illuminated.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, false);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, false);
     cairo_move_to(cairo_ptr, tsize - tpad, tpad);
     cairo_line_to(cairo_ptr, tsize - tpad - trsize, tpad);
     cairo_line_to(cairo_ptr, tsize - tpad - trsize - tmargin, tpad - tmargin);
@@ -808,7 +808,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
     cairo_fill(cairo_ptr);
 
     // Eastern side of triangle, illuminated.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, true);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, true);
     cairo_move_to(cairo_ptr, tsize - tpad, tpad);
     cairo_line_to(cairo_ptr, tsize - tpad + tmargin, tpad - tmargin);
     cairo_line_to(cairo_ptr, tsize - tpad + tmargin, tpad + trsize + tmargin);
@@ -818,7 +818,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
 
     // The "Prev" button, south-western corner.
     // Southern edge, illuminated when pressed.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, prev_pressed);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, prev_pressed);
     cairo_move_to(cairo_ptr, 0, tsize);
     cairo_line_to(cairo_ptr, margin, tsize - margin);
     cairo_line_to(cairo_ptr, bsize - 2 * margin, tsize - margin);
@@ -827,7 +827,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
     cairo_fill(cairo_ptr);
 
     // Western edge, illuminated when raised.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, !prev_pressed);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, !prev_pressed);
     cairo_move_to(cairo_ptr, 0, tsize);
     cairo_line_to(cairo_ptr, 0, tsize - bsize + 0);
     cairo_line_to(cairo_ptr, margin, tsize - bsize + 2 * margin);
@@ -836,7 +836,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
     cairo_fill(cairo_ptr);
 
     // Diagonal, illuminated when raised.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, !prev_pressed);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, !prev_pressed);
     cairo_move_to(cairo_ptr, 0, tsize - bsize + 0);
     cairo_line_to(cairo_ptr, bsize, tsize);
     cairo_line_to(cairo_ptr, bsize - 2 * margin, tsize - margin);
@@ -853,7 +853,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
     cairo_fill(cairo_ptr);
 
     // Southern edge of triangle, illuminated.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, true);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, true);
     cairo_move_to(cairo_ptr, tpad, tsize - tpad);
     cairo_line_to(cairo_ptr, tpad + trsize, tsize - tpad);
     cairo_line_to(cairo_ptr, tpad + trsize + tmargin, tsize - tpad + tmargin);
@@ -862,7 +862,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
     cairo_fill(cairo_ptr);
 
     // Eastern side of triangle, not illuminated.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, false);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, false);
     cairo_move_to(cairo_ptr, tpad, tsize - tpad);
     cairo_line_to(cairo_ptr, tpad - tmargin, tsize - tpad + tmargin);
     cairo_line_to(cairo_ptr, tpad - tmargin, tsize - tpad - trsize - tmargin);
@@ -876,7 +876,7 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
 
 /* -------------------------------------------------------------------------- */
 /**
- * Handler for the `workspace_changed` signal of `wlmaker_server_t`.
+ * Handler for the `workspace_changed` signal of `neowmaker_server_t`.
  *
  * Will redraw the clip contents with the current workspace, and re-map the
  * clip to the new workspace.
@@ -884,12 +884,12 @@ struct wlr_buffer *_wlmaker_clip_create_tile(
  * @param listener_ptr
  * @param data_ptr            Points to the new `wlmtk_workspace_t`.
  */
-void _wlmaker_clip_handle_workspace_changed(
+void _neowmaker_clip_handle_workspace_changed(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_clip_t, workspace_changed_listener);
+    neowmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_clip_t, workspace_changed_listener);
     wlmtk_panel_t *panel_ptr = wlmtk_dock_panel(clip_ptr->wlmtk_dock_ptr);
 
     wlmtk_layer_t *current_layer_ptr = wlmtk_panel_get_layer(panel_ptr);
@@ -909,18 +909,18 @@ void _wlmaker_clip_handle_workspace_changed(
                   wlmbe_primary_output(
                       clip_ptr->server_ptr->wlr_output_layout_ptr)));
 
-    _wlmaker_clip_update_overlay(
+    _neowmaker_clip_update_overlay(
         clip_ptr, &clip_ptr->super_tile.style, &clip_ptr->style);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles when output layout changes; Re-computes the output to attach. */
-void _wlmaker_clip_handle_output_layout_change(
+void _neowmaker_clip_handle_output_layout_change(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_clip_t, output_layout_change_listener);
+    neowmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_clip_t, output_layout_change_listener);
 
     struct wlr_output *wlr_output_ptr = wlmbe_output_description_first_fnmatch(
         &clip_ptr->output_description, clip_ptr->server_ptr->wlr_output_layout_ptr);
@@ -941,26 +941,26 @@ void _wlmaker_clip_handle_output_layout_change(
 
 /* ------------------------------------------------------------------------- */
 /** Handles @ref wlmtk_element_events_t::pointer_leave. Resets buttons. */
-void _wlmaker_clip_handle_pointer_leave(
+void _neowmaker_clip_handle_pointer_leave(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_clip_t, pointer_leave_listener);
+    neowmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_clip_t, pointer_leave_listener);
 
     clip_ptr->pointer_inside_prev_button = false;
     clip_ptr->pointer_inside_next_button = false;
-    _wlmaker_clip_apply_button_state(clip_ptr);
+    _neowmaker_clip_apply_button_state(clip_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles @ref wlmtk_element_events_t::pointer_motion. */
-void _wlmaker_clip_handle_pointer_motion(
+void _neowmaker_clip_handle_pointer_motion(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_clip_t, pointer_motion_listener);
+    neowmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_clip_t, pointer_motion_listener);
     wlmtk_pointer_motion_event_t *motion_event_ptr = data_ptr;
 
     clip_ptr->pointer_inside_prev_button = false;
@@ -982,18 +982,18 @@ void _wlmaker_clip_handle_pointer_motion(
         clip_ptr->pointer_inside_prev_button = true;
     }
 
-    _wlmaker_clip_apply_button_state(clip_ptr);
+    _neowmaker_clip_apply_button_state(clip_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Event listener: The theme changed. Applies the new style to the clip. */
-void _wlmaker_clip_handle_theme_changed(
+void _neowmaker_clip_handle_theme_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_clip_t, theme_changed_listener);
-    _wlmaker_clip_apply_style(clip_ptr, data_ptr);
+    neowmaker_clip_t *clip_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_clip_t, theme_changed_listener);
+    _neowmaker_clip_apply_style(clip_ptr, data_ptr);
 }
 
 /** Items of the clip's menu; workspaces are 100 + their index. */
@@ -1006,8 +1006,8 @@ enum {
 
 /* ------------------------------------------------------------------------- */
 /** Runs the settings tool to change workspaces (persisted in the state). */
-static void _wlmaker_clip_run_settings(
-    wlmaker_clip_t *clip_ptr,
+static void _neowmaker_clip_run_settings(
+    neowmaker_clip_t *clip_ptr,
     const char *option_ptr,
     const char *arg_ptr)
 {
@@ -1017,16 +1017,16 @@ static void _wlmaker_clip_run_settings(
         "/bin/sh", "-c", "exec \"$0\" \"$1\" \"$2\"",
         NULL != cmd_ptr ? cmd_ptr : "neowmaker-settings",
         option_ptr, NULL != arg_ptr ? arg_ptr : "", NULL };
-    wlmaker_subprocess_monitor_run(
+    neowmaker_subprocess_monitor_run(
         clip_ptr->server_ptr->monitor_ptr,
         bs_subprocess_create(argv[0], argv, NULL));
 }
 
 /* ------------------------------------------------------------------------- */
 /** A clip menu item was chosen. */
-static void _wlmaker_clip_handle_menu_item(void *ud_ptr, int id)
+static void _neowmaker_clip_handle_menu_item(void *ud_ptr, int id)
 {
-    wlmaker_clip_t *clip_ptr = ud_ptr;
+    neowmaker_clip_t *clip_ptr = ud_ptr;
     wlmtk_root_t *root_ptr = clip_ptr->server_ptr->root_ptr;
     char index_str[16];
     int index = 0;
@@ -1038,13 +1038,13 @@ static void _wlmaker_clip_handle_menu_item(void *ud_ptr, int id)
     switch (id) {
     case _CLIP_MENU_RENAME:
         snprintf(index_str, sizeof(index_str), "%d", index + 1);
-        _wlmaker_clip_run_settings(clip_ptr, "--rename-workspace", index_str);
+        _neowmaker_clip_run_settings(clip_ptr, "--rename-workspace", index_str);
         break;
     case _CLIP_MENU_ADD:
-        _wlmaker_clip_run_settings(clip_ptr, "--add-workspace", NULL);
+        _neowmaker_clip_run_settings(clip_ptr, "--add-workspace", NULL);
         break;
     case _CLIP_MENU_REMOVE:
-        _wlmaker_clip_run_settings(clip_ptr, "--remove-last-workspace", NULL);
+        _neowmaker_clip_run_settings(clip_ptr, "--remove-last-workspace", NULL);
         break;
     default:
         if (id >= _CLIP_MENU_WORKSPACE) {
@@ -1058,16 +1058,16 @@ static void _wlmaker_clip_handle_menu_item(void *ud_ptr, int id)
 
 /* ------------------------------------------------------------------------- */
 /** Opens the clip's menu: Workspaces to switch to; rename, add, remove. */
-void _wlmaker_clip_open_menu(wlmaker_clip_t *clip_ptr)
+void _neowmaker_clip_open_menu(neowmaker_clip_t *clip_ptr)
 {
-    wlmaker_popup_menu_t *pm_ptr = clip_ptr->server_ptr->popup_menu_ptr;
+    neowmaker_popup_menu_t *pm_ptr = clip_ptr->server_ptr->popup_menu_ptr;
     if (NULL == pm_ptr) return;
     wlmtk_root_t *root_ptr = clip_ptr->server_ptr->root_ptr;
     wlmtk_workspace_t *current_ptr = wlmtk_root_get_current_workspace(root_ptr);
 
     enum { MAX_WS = 32 };
     char texts[MAX_WS][80];
-    wlmaker_popup_menu_item_t items[MAX_WS + 3];
+    neowmaker_popup_menu_item_t items[MAX_WS + 3];
     size_t n = 0;
     for (int i = 0; i < MAX_WS; ++i) {
         wlmtk_workspace_t *ws_ptr = wlmtk_root_get_workspace(root_ptr, i);
@@ -1077,31 +1077,31 @@ void _wlmaker_clip_open_menu(wlmaker_clip_t *clip_ptr)
         wlmtk_workspace_get_details(ws_ptr, &name_ptr, &index);
         snprintf(texts[i], sizeof(texts[i]), "%d  %s", i + 1,
                  NULL != name_ptr ? name_ptr : "");
-        items[n++] = (wlmaker_popup_menu_item_t){
+        items[n++] = (neowmaker_popup_menu_item_t){
             texts[i], _CLIP_MENU_WORKSPACE + i, ws_ptr != current_ptr };
     }
-    items[n++] = (wlmaker_popup_menu_item_t){
+    items[n++] = (neowmaker_popup_menu_item_t){
         "Rename workspace...", _CLIP_MENU_RENAME, true };
-    items[n++] = (wlmaker_popup_menu_item_t){
+    items[n++] = (neowmaker_popup_menu_item_t){
         "New workspace", _CLIP_MENU_ADD, true };
-    items[n++] = (wlmaker_popup_menu_item_t){
+    items[n++] = (neowmaker_popup_menu_item_t){
         "Remove last workspace", _CLIP_MENU_REMOVE, true };
-    wlmaker_popup_menu_open(pm_ptr, "Workspaces", items, n,
-                            _wlmaker_clip_handle_menu_item, clip_ptr);
+    neowmaker_popup_menu_open(pm_ptr, "Workspaces", items, n,
+                            _neowmaker_clip_handle_menu_item, clip_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Applies the theme's style, with the clip's tile size, to the clip. */
-void _wlmaker_clip_apply_style(
-    wlmaker_clip_t *clip_ptr,
-    const wlmaker_config_style_t *style_ptr)
+void _neowmaker_clip_apply_style(
+    neowmaker_clip_t *clip_ptr,
+    const neowmaker_config_style_t *style_ptr)
 {
-    struct wlmtk_tile_style tile = wlmaker_pane_tile_style(
+    struct wlmtk_tile_style tile = neowmaker_pane_tile_style(
         clip_ptr->tile_size, &style_ptr->tile);
-    if (!_wlmaker_clip_update_tiles(clip_ptr, &tile)) return;
-    if (!_wlmaker_clip_update_overlay(
+    if (!_neowmaker_clip_update_tiles(clip_ptr, &tile)) return;
+    if (!_neowmaker_clip_update_overlay(
             clip_ptr, &tile, &style_ptr->clip)) return;
-    if (!_wlmaker_clip_update_image(clip_ptr, &tile)) return;
+    if (!_neowmaker_clip_update_image(clip_ptr, &tile)) return;
     clip_ptr->style = style_ptr->clip;
 
     wlmtk_dock_set_style(
@@ -1112,7 +1112,7 @@ void _wlmaker_clip_apply_style(
     // Need to apply the button state (again) after @ref wlmtk_dock_set_style,
     // since the latter will apply the generic tile backend. Which the tile
     // overwrites.
-    _wlmaker_clip_apply_button_state(clip_ptr);
+    _neowmaker_clip_apply_button_state(clip_ptr);
 }
 
 /* == Unit tests =========================================================== */
@@ -1120,13 +1120,13 @@ void _wlmaker_clip_apply_style(
 static void test_draw_tile(bs_test_t *test_ptr);
 
 /** Test cases. */
-static const bs_test_case_t wlmaker_clip_test_cases[] = {
+static const bs_test_case_t neowmaker_clip_test_cases[] = {
     { true, "draw_tile", test_draw_tile },
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_clip_test_set = BS_TEST_SET(
-    true, "clip", wlmaker_clip_test_cases);
+const bs_test_set_t neowmaker_clip_test_set = BS_TEST_SET(
+    true, "clip", neowmaker_clip_test_cases);
 
 /* ------------------------------------------------------------------------- */
 /** Tests that the clip tile is drawn correctly. */
@@ -1143,14 +1143,14 @@ void test_draw_tile(bs_test_t *test_ptr)
     struct wlr_buffer* wlr_buffer_ptr;
     bs_gfxbuf_t *gfxbuf_ptr;
 
-    wlr_buffer_ptr = _wlmaker_clip_create_tile(&style, false, false);
+    wlr_buffer_ptr = _neowmaker_clip_create_tile(&style, false, false);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, wlr_buffer_ptr);
     gfxbuf_ptr = bs_gfxbuf_from_wlr_buffer(wlr_buffer_ptr);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "clip_raised.png");
     wlr_buffer_drop(wlr_buffer_ptr);
 
-    wlr_buffer_ptr = _wlmaker_clip_create_tile(&style, true, true);
+    wlr_buffer_ptr = _neowmaker_clip_create_tile(&style, true, true);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, wlr_buffer_ptr);
     gfxbuf_ptr = bs_gfxbuf_from_wlr_buffer(wlr_buffer_ptr);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(

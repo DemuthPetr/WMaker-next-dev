@@ -2,7 +2,7 @@
 /**
  * @file wlm_graph_shared.c
  *
- * Shared graph rendering utilities for wlmaker dock-apps.
+ * Shared graph rendering utilities for neowmaker dock-apps.
  *
  * @copyright
  * Copyright (c) 2026 Philipp Kaeser (kaeser@gubbe.ch)
@@ -870,7 +870,7 @@ static bool _wlm_graph_bezel_draw(bs_gfxbuf_t *gfxbuf_ptr, const uint32_t margin
         return false;
     }
 
-    // Scale bezel relative to icon size, like wlmclock.
+    // Scale bezel relative to icon size, like neowmclock.
     const uint32_t size[2] = {gfxbuf_ptr->width, gfxbuf_ptr->height};
 
     // Offset from edge to bezel position (scales with icon size).

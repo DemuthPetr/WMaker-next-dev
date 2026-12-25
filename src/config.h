@@ -39,14 +39,14 @@ extern "C" {
 /** Preference for decoration. */
 typedef enum {
     /** Mode NONE will be set to CLIENT; but other modes left unchanged. */
-    WLMAKER_CONFIG_DECORATION_SUGGEST_CLIENT,
+    NEOWMAKER_CONFIG_DECORATION_SUGGEST_CLIENT,
     /** Mode NONE will be set to SERVER; but other modes left unchanged. */
-    WLMAKER_CONFIG_DECORATION_SUGGEST_SERVER,
+    NEOWMAKER_CONFIG_DECORATION_SUGGEST_SERVER,
     /** Will set all windows to CLIENT, no matter what they requested. */
-    WLMAKER_CONFIG_DECORATION_ENFORCE_CLIENT,
+    NEOWMAKER_CONFIG_DECORATION_ENFORCE_CLIENT,
     /** Will set all windows to SERVER, no matter what they requested. */
-    WLMAKER_CONFIG_DECORATION_ENFORCE_SERVER
-} wlmaker_config_decoration_t;
+    NEOWMAKER_CONFIG_DECORATION_ENFORCE_SERVER
+} neowmaker_config_decoration_t;
 
 /** Style of the clip's configurables. */
 typedef struct {
@@ -54,7 +54,7 @@ typedef struct {
     wlmtk_style_font_t        font;
     /** Text color for tasks listed. */
     uint32_t                  text_color;
-} wlmaker_config_clip_style_t;
+} neowmaker_config_clip_style_t;
 
 /** Style information. */
 typedef struct {
@@ -73,12 +73,12 @@ typedef struct {
     /** Presence flag for menu style. */
     bool                      has_menu_style;
     /** Clip style. */
-    wlmaker_config_clip_style_t clip;
+    neowmaker_config_clip_style_t clip;
     /** Task list style. */
-    struct wlmaker_task_list_style task_list;
+    struct neowmaker_task_list_style task_list;
     /** Cursor style. */
     struct wlmim_cursor_style cursor;
-} wlmaker_config_style_t;
+} neowmaker_config_style_t;
 
 /**
  * Loads a plist object from the given config file or data.
@@ -91,7 +91,7 @@ typedef struct {
  * @param arg_fname_ptr       Explicit filename to use for loading the file,
  *                            eg. from the commandline. Or NULL.
  * @param xdg_config_fname_ptr File name relative to XDG config home. See
- *                            @ref wlmaker_files_xdg_config_find.
+ *                            @ref neowmaker_files_xdg_config_find.
  * @param default_data_ptr    Points to in-memory plist data, or NULL. Will be
  *                            used if fname_ptr was NULL.
  * @param default_data_size   The size of the in-memory plist data.
@@ -99,8 +99,8 @@ typedef struct {
  * @returns a bspl_object_t on success, or NULL if none of the options had
  *     data, or if there was a file or parsing error.
  */
-bspl_object_t *wlmaker_config_object_load(
-    wlmaker_files_t *files_ptr,
+bspl_object_t *neowmaker_config_object_load(
+    neowmaker_files_t *files_ptr,
     const char *name_ptr,
     const char *arg_fname_ptr,
     const char *xdg_config_fname_ptr,
@@ -108,7 +108,7 @@ bspl_object_t *wlmaker_config_object_load(
     size_t default_data_size);
 
 /**
- * Loads the configuration for wlmaker.
+ * Loads the configuration for neowmaker.
  *
  * @param files_ptr
  * @param fname_ptr           Optional: Name of the file to load it from. May
@@ -118,26 +118,26 @@ bspl_object_t *wlmaker_config_object_load(
  *     The caller must free the associated resources by calling
  *      bspl_object_unref().
  */
-bspl_dict_t *wlmaker_config_load(
-    wlmaker_files_t *files_ptr,
+bspl_dict_t *neowmaker_config_load(
+    neowmaker_files_t *files_ptr,
     const char *fname_ptr);
 
 /**
- * Loads the state for wlmaker.
+ * Loads the state for neowmaker.
  *
- * Behaviour is similar to @ref wlmaker_config_load.
+ * Behaviour is similar to @ref neowmaker_config_load.
  *
  * @param files_ptr
  * @param fname_ptr
  *
  * @return A dict object or NULL on error.
  */
-bspl_dict_t *wlmaker_state_load(
-    wlmaker_files_t *files_ptr,
+bspl_dict_t *neowmaker_state_load(
+    neowmaker_files_t *files_ptr,
     const char *fname_ptr);
 
 /**
- * Loads the theme file for wlmaker, stores into `style_ptr`.
+ * Loads the theme file for neowmaker, stores into `style_ptr`.
  *
  * @param files_ptr
  * @param fname_ptr           File to load from. If NULL, will load the defualt
@@ -149,18 +149,18 @@ bspl_dict_t *wlmaker_state_load(
  *
  * @return true on success.
  */
-bool wlmaker_theme_load(
-    wlmaker_files_t *files_ptr,
+bool neowmaker_theme_load(
+    neowmaker_files_t *files_ptr,
     const char *fname_ptr,
-    wlmaker_config_style_t *style_ptr);
+    neowmaker_config_style_t *style_ptr);
 
 /** Releases resources associated with the style. */
-void wlmaker_config_style_release(wlmaker_config_style_t *style_ptr);
+void neowmaker_config_style_release(neowmaker_config_style_t *style_ptr);
 
-extern const bspl_desc_t wlmaker_config_style_desc[];
+extern const bspl_desc_t neowmaker_config_style_desc[];
 
 /** Unit test set. */
-extern const bs_test_set_t wlmaker_config_test_set;
+extern const bs_test_set_t neowmaker_config_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"

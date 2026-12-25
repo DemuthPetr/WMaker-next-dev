@@ -61,25 +61,25 @@
 /** Name of the "seat". */
 static const char             *seat_name_ptr = "seat0";
 
-static void _wlmaker_server_unclaimed_button_event_handler(
+static void _neowmaker_server_unclaimed_button_event_handler(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_server_handle_input_activity(
+static void _neowmaker_server_handle_input_activity(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_server_handle_deactivate_task_list(
+static void _neowmaker_server_handle_deactivate_task_list(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_server_handle_request_start_drag(
+static void _neowmaker_server_handle_request_start_drag(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_server_handle_start_drag(
+static void _neowmaker_server_handle_start_drag(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_server_handle_drag_destroy(
+static void _neowmaker_server_handle_drag_destroy(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_server_handle_drag_cursor(
+static void _neowmaker_server_handle_drag_cursor(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 static void handle_request_set_selection(
@@ -88,26 +88,26 @@ static void handle_request_set_selection(
 static void handle_request_set_primary_selection(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_server_handle_xdg_activation_request_activate(
+static void _neowmaker_server_handle_xdg_activation_request_activate(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_server_handle_new_virtual_pointer(
+static void _neowmaker_server_handle_new_virtual_pointer(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_server_handle_new_virtual_keyboard(
+static void _neowmaker_server_handle_new_virtual_keyboard(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_server_t *wlmaker_server_create(
+neowmaker_server_t *neowmaker_server_create(
     bspl_dict_t *config_dict_ptr,
-    wlmaker_files_t *files_ptr,
-    wlmaker_config_style_t *style_ptr,
-    const wlmaker_server_options_t *options_ptr)
+    neowmaker_files_t *files_ptr,
+    neowmaker_config_style_t *style_ptr,
+    const neowmaker_server_options_t *options_ptr)
 {
-    wlmaker_server_t *server_ptr = logged_calloc(1, sizeof(wlmaker_server_t));
+    neowmaker_server_t *server_ptr = logged_calloc(1, sizeof(neowmaker_server_t));
     if (NULL == server_ptr) return NULL;
     server_ptr->options_ptr = options_ptr;
     server_ptr->files_ptr = files_ptr;
@@ -115,7 +115,7 @@ wlmaker_server_t *wlmaker_server_create(
 
     server_ptr->config_dict_ptr = bspl_dict_ref(config_dict_ptr);
     if (NULL == server_ptr->config_dict_ptr) {
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
@@ -130,14 +130,14 @@ wlmaker_server_t *wlmaker_server_create(
     server_ptr->wl_display_ptr = wl_display_create();
     if (NULL == server_ptr->wl_display_ptr) {
         bs_log(BS_ERROR, "Failed wl_display_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
     server_ptr->wl_socket_name_ptr = wl_display_add_socket_auto(
         server_ptr->wl_display_ptr);
     if (NULL == server_ptr->wl_socket_name_ptr) {
         bs_log(BS_ERROR, "Failed wl_display_add_socket_auto()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
@@ -145,7 +145,7 @@ wlmaker_server_t *wlmaker_server_create(
         server_ptr->wl_display_ptr);
     if (NULL == server_ptr->wlr_viewporter_ptr) {
         bs_log(BS_ERROR, "Failed wlr_viewporter_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
@@ -153,7 +153,7 @@ wlmaker_server_t *wlmaker_server_create(
         wlr_fractional_scale_manager_v1_create(server_ptr->wl_display_ptr, 1);
     if (NULL == server_ptr->wlr_fractional_scale_manager_ptr) {
         bs_log(BS_ERROR, "Failed wlr_fractional_scale_manager_v1_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
@@ -163,14 +163,14 @@ wlmaker_server_t *wlmaker_server_create(
         server_ptr->wl_display_ptr, seat_name_ptr);
     if (NULL == server_ptr->wlr_seat_ptr) {
         bs_log(BS_ERROR, "Failed wlr_seat_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
     }
 
     // The scene graph.
     server_ptr->wlr_scene_ptr = wlr_scene_create();
     if (NULL == server_ptr->wlr_scene_ptr) {
         bs_log(BS_ERROR, "Failed wlr_scene_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
@@ -179,14 +179,14 @@ wlmaker_server_t *wlmaker_server_create(
     if (NULL == server_ptr->wlr_output_layout_ptr) {
         bs_log(BS_ERROR, "Failed wlr_output_layout_create(%p)",
                server_ptr->wl_display_ptr);
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
-    char *f = wlmaker_files_xdg_config_fname(
+    char *f = neowmaker_files_xdg_config_fname(
         server_ptr->files_ptr, "OutputState.plist");
     if (NULL == f) {
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
     server_ptr->backend_ptr = wlmbe_backend_create(
@@ -200,7 +200,7 @@ wlmaker_server_t *wlmaker_server_create(
     free(f);
     if (NULL == server_ptr->backend_ptr) {
         bs_log(BS_ERROR, "Failed wlmbe_backend_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
@@ -209,13 +209,13 @@ wlmaker_server_t *wlmaker_server_create(
         server_ptr->wlr_scene_ptr,
         server_ptr->wlr_output_layout_ptr);
     if (NULL == server_ptr->root_ptr) {
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
     wlmtk_util_connect_listener_signal(
         &wlmtk_root_events(server_ptr->root_ptr)->unclaimed_button_event,
         &server_ptr->unclaimed_button_event_listener,
-        _wlmaker_server_unclaimed_button_event_handler);
+        _neowmaker_server_unclaimed_button_event_handler);
 
     server_ptr->input_manager_ptr = wlmim_input_manager_create(
         wlmbe_backend_wlr(server_ptr->backend_ptr),
@@ -225,30 +225,30 @@ wlmaker_server_t *wlmaker_server_create(
         &style_ptr->cursor,
         server_ptr->root_ptr);
     if (NULL == server_ptr->input_manager_ptr) {
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
     wlmtk_util_connect_listener_signal(
         &wlmim_events(server_ptr->input_manager_ptr)->deactivate_task_list,
         &server_ptr->deactivate_task_list_listener,
-        _wlmaker_server_handle_deactivate_task_list);
+        _neowmaker_server_handle_deactivate_task_list);
     wlmtk_util_connect_listener_signal(
         &wlmim_events(server_ptr->input_manager_ptr)->activity,
         &server_ptr->input_activity_listener,
-        _wlmaker_server_handle_input_activity);
+        _neowmaker_server_handle_input_activity);
 
     // Session lock manager.
-    server_ptr->lock_mgr_ptr = wlmaker_lock_mgr_create(server_ptr);
+    server_ptr->lock_mgr_ptr = neowmaker_lock_mgr_create(server_ptr);
     if (NULL == server_ptr->lock_mgr_ptr) {
-        bs_log(BS_ERROR, "Failed wlmaker_lock_mgr_create(%p)", server_ptr);
-        wlmaker_server_destroy(server_ptr);
+        bs_log(BS_ERROR, "Failed neowmaker_lock_mgr_create(%p)", server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
     // Idle monitor.
-    server_ptr->idle_monitor_ptr = wlmaker_idle_monitor_create(server_ptr);
+    server_ptr->idle_monitor_ptr = neowmaker_idle_monitor_create(server_ptr);
     if (NULL == server_ptr->idle_monitor_ptr) {
-        bs_log(BS_ERROR, "Failed wlmaker_idle_monitor_create(%p)", server_ptr);
+        bs_log(BS_ERROR, "Failed neowmaker_idle_monitor_create(%p)", server_ptr);
         return NULL;
     }
 
@@ -259,7 +259,7 @@ wlmaker_server_t *wlmaker_server_create(
         server_ptr->wl_display_ptr);
     if (NULL == server_ptr->wlr_data_device_manager_ptr) {
         bs_log(BS_ERROR, "Failed wlr_data_device_manager_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
     server_ptr->wlr_primary_selection_v1_device_manager_ptr =
@@ -267,14 +267,14 @@ wlmaker_server_t *wlmaker_server_create(
             server_ptr->wl_display_ptr);
     if (NULL == server_ptr->wlr_primary_selection_v1_device_manager_ptr) {
         bs_log(BS_ERROR, "Failed wlr_primary_selection_v1_device_manager_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
     server_ptr->wlr_data_control_manager_v1_ptr =
         wlr_data_control_manager_v1_create(server_ptr->wl_display_ptr);
     if (NULL == server_ptr->wlr_data_control_manager_v1_ptr) {
         bs_log(BS_ERROR, "Failed wlr_data_control_manager_v1_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
@@ -291,29 +291,29 @@ wlmaker_server_t *wlmaker_server_create(
     wlmtk_util_connect_listener_signal(
         &server_ptr->wlr_seat_ptr->events.request_start_drag,
         &server_ptr->request_start_drag_listener,
-        _wlmaker_server_handle_request_start_drag);
+        _neowmaker_server_handle_request_start_drag);
     wlmtk_util_connect_listener_signal(
         &server_ptr->wlr_seat_ptr->events.start_drag,
         &server_ptr->start_drag_listener,
-        _wlmaker_server_handle_start_drag);
+        _neowmaker_server_handle_start_drag);
 
-    server_ptr->xdg_shell_ptr = wlmaker_xdg_shell_create(server_ptr);
+    server_ptr->xdg_shell_ptr = neowmaker_xdg_shell_create(server_ptr);
     if (NULL == server_ptr->xdg_shell_ptr) {
-        bs_log(BS_ERROR, "Failed wlmaker_xdg_shell_create()");
-        wlmaker_server_destroy(server_ptr);
+        bs_log(BS_ERROR, "Failed neowmaker_xdg_shell_create()");
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
     server_ptr->xdg_decoration_manager_ptr =
-        wlmaker_xdg_decoration_manager_create(
+        neowmaker_xdg_decoration_manager_create(
             server_ptr->wl_display_ptr,
             server_ptr->config_dict_ptr);
     if (NULL == server_ptr->xdg_decoration_manager_ptr) {
         bs_log(BS_ERROR,
-               "Failed wlmaker_xdg_decoration_manager_create(%p, %p)",
+               "Failed neowmaker_xdg_decoration_manager_create(%p, %p)",
                server_ptr->wl_display_ptr,
                server_ptr->config_dict_ptr);
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
@@ -321,78 +321,78 @@ wlmaker_server_t *wlmaker_server_create(
         server_ptr->wl_display_ptr);
     if (NULL == server_ptr->wlr_xdg_activation_ptr) {
         bs_log(BS_ERROR, "Failed wlr_xdg_activation_v1_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
     wlmtk_util_connect_listener_signal(
         &server_ptr->wlr_xdg_activation_ptr->events.request_activate,
         &server_ptr->xdg_activation_request_activate_listener,
-        _wlmaker_server_handle_xdg_activation_request_activate);
+        _neowmaker_server_handle_xdg_activation_request_activate);
 
     server_ptr->wlr_virtual_pointer_manager_ptr =
         wlr_virtual_pointer_manager_v1_create(server_ptr->wl_display_ptr);
     if (NULL == server_ptr->wlr_virtual_pointer_manager_ptr) {
         bs_log(BS_ERROR, "Failed wlr_virtual_pointer_manager_v1_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
     wlmtk_util_connect_listener_signal(
         &server_ptr->wlr_virtual_pointer_manager_ptr->events.new_virtual_pointer,
         &server_ptr->new_virtual_pointer_listener,
-        _wlmaker_server_handle_new_virtual_pointer);
+        _neowmaker_server_handle_new_virtual_pointer);
 
     server_ptr->wlr_virtual_keyboard_manager_ptr =
         wlr_virtual_keyboard_manager_v1_create(server_ptr->wl_display_ptr);
     if (NULL == server_ptr->wlr_virtual_keyboard_manager_ptr) {
         bs_log(BS_ERROR, "Failed wlr_virtual_keyboard_manager_v1_create()");
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
     wlmtk_util_connect_listener_signal(
         &server_ptr->wlr_virtual_keyboard_manager_ptr->events.new_virtual_keyboard,
         &server_ptr->new_virtual_keyboard_listener,
-        _wlmaker_server_handle_new_virtual_keyboard);
+        _neowmaker_server_handle_new_virtual_keyboard);
 
-    server_ptr->layer_shell_ptr = wlmaker_layer_shell_create(server_ptr);
+    server_ptr->layer_shell_ptr = neowmaker_layer_shell_create(server_ptr);
     if (NULL == server_ptr->layer_shell_ptr) {
-        bs_log(BS_ERROR, "Failed wlmaker_layer_shell_create()");
-        wlmaker_server_destroy(server_ptr);
+        bs_log(BS_ERROR, "Failed neowmaker_layer_shell_create()");
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
-    server_ptr->icon_manager_ptr = wlmaker_icon_manager_create(
+    server_ptr->icon_manager_ptr = neowmaker_icon_manager_create(
         server_ptr->wl_display_ptr, server_ptr);
     if (NULL == server_ptr->icon_manager_ptr) {
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
     server_ptr->input_observation_manager_ptr =
-        wlmaker_input_observation_manager_create(
+        neowmaker_input_observation_manager_create(
             server_ptr->wl_display_ptr,
             server_ptr->wlr_seat_ptr,
             wlmim_wlr_cursor(server_ptr->input_manager_ptr));
     if (NULL == server_ptr->input_observation_manager_ptr) {
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
     if (server_ptr->options_ptr->start_xwayland) {
-        server_ptr->xwl_ptr = wlmaker_xwl_create(server_ptr);
+        server_ptr->xwl_ptr = neowmaker_xwl_create(server_ptr);
         if (NULL == server_ptr->xwl_ptr) {
-            wlmaker_server_destroy(server_ptr);
+            neowmaker_server_destroy(server_ptr);
             return NULL;
         }
     }
 
-    server_ptr->monitor_ptr = wlmaker_subprocess_monitor_create(server_ptr);
+    server_ptr->monitor_ptr = neowmaker_subprocess_monitor_create(server_ptr);
     if (NULL == server_ptr->monitor_ptr) {
-        bs_log(BS_ERROR, "Failed wlmaker_subprocess_monitor_create()");
-        wlmaker_server_destroy(server_ptr);
+        bs_log(BS_ERROR, "Failed neowmaker_subprocess_monitor_create()");
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
-    server_ptr->corner_ptr = wlmaker_corner_create(
+    server_ptr->corner_ptr = neowmaker_corner_create(
         bspl_dict_get_dict(server_ptr->config_dict_ptr, "HotCorner"),
         wl_display_get_event_loop(server_ptr->wl_display_ptr),
         server_ptr->wlr_output_layout_ptr,
@@ -400,14 +400,14 @@ wlmaker_server_t *wlmaker_server_create(
         &wlmim_events(server_ptr->input_manager_ptr)->cursor_position_updated,
         server_ptr);
     if (NULL == server_ptr->corner_ptr) {
-        bs_log(BS_ERROR, "Failed wlmaker_corner_create(%p, %p, %p, %p, %p, %p)",
+        bs_log(BS_ERROR, "Failed neowmaker_corner_create(%p, %p, %p, %p, %p, %p)",
                bspl_dict_get_dict(server_ptr->config_dict_ptr, "HotCorner"),
                wl_display_get_event_loop(server_ptr->wl_display_ptr),
                server_ptr->wlr_output_layout_ptr,
                wlmim_wlr_cursor(server_ptr->input_manager_ptr),
                &wlmim_events(server_ptr->input_manager_ptr)->cursor_position_updated,
                server_ptr);
-        wlmaker_server_destroy(server_ptr);
+        neowmaker_server_destroy(server_ptr);
         return NULL;
     }
 
@@ -415,7 +415,7 @@ wlmaker_server_t *wlmaker_server_create(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_server_destroy(wlmaker_server_t *server_ptr)
+void neowmaker_server_destroy(neowmaker_server_t *server_ptr)
 {
     if (NULL != server_ptr->quit_timer_ptr) {
         wl_event_source_remove(server_ptr->quit_timer_ptr);
@@ -423,15 +423,15 @@ void wlmaker_server_destroy(wlmaker_server_t *server_ptr)
     }
     bs_dllist_for_each(
         &server_ptr->backgrounds,
-        wlmaker_background_dlnode_destroy,
+        neowmaker_background_dlnode_destroy,
         NULL);
 
     if (NULL != server_ptr->window_list_ptr) {
-        wlmaker_window_list_destroy(server_ptr->window_list_ptr);
+        neowmaker_window_list_destroy(server_ptr->window_list_ptr);
         server_ptr->window_list_ptr = NULL;
     }
     if (NULL != server_ptr->root_menu_ptr) {
-        wlmaker_root_menu_destroy(server_ptr->root_menu_ptr);
+        neowmaker_root_menu_destroy(server_ptr->root_menu_ptr);
         server_ptr->root_menu_ptr = NULL;
     }
 
@@ -442,28 +442,28 @@ void wlmaker_server_destroy(wlmaker_server_t *server_ptr)
     // * server_ptr->wlr_backend_ptr
     // * server_ptr->wlr_scene_ptr  (there is no "destroy" function)
     if (NULL != server_ptr->corner_ptr) {
-        wlmaker_corner_destroy(server_ptr->corner_ptr);
+        neowmaker_corner_destroy(server_ptr->corner_ptr);
         server_ptr->corner_ptr = NULL;
     }
 
     if (NULL != server_ptr->monitor_ptr) {
-        wlmaker_subprocess_monitor_destroy(server_ptr->monitor_ptr);
+        neowmaker_subprocess_monitor_destroy(server_ptr->monitor_ptr);
         server_ptr->monitor_ptr =NULL;
     }
 
     if (NULL != server_ptr->xwl_ptr) {
-        wlmaker_xwl_destroy(server_ptr->xwl_ptr);
+        neowmaker_xwl_destroy(server_ptr->xwl_ptr);
         server_ptr->xwl_ptr = NULL;
     }
 
     if (NULL != server_ptr->input_observation_manager_ptr) {
-        wlmaker_input_observation_manager_destroy(
+        neowmaker_input_observation_manager_destroy(
             server_ptr->input_observation_manager_ptr);
         server_ptr->input_observation_manager_ptr = NULL;
     }
 
     if (NULL != server_ptr->icon_manager_ptr) {
-        wlmaker_icon_manager_destroy(server_ptr->icon_manager_ptr);
+        neowmaker_icon_manager_destroy(server_ptr->icon_manager_ptr);
         server_ptr->icon_manager_ptr = NULL;
     }
 
@@ -477,18 +477,18 @@ void wlmaker_server_destroy(wlmaker_server_t *server_ptr)
     wlmtk_util_disconnect_listener(&server_ptr->request_start_drag_listener);
 
     if (NULL != server_ptr->layer_shell_ptr) {
-        wlmaker_layer_shell_destroy(server_ptr->layer_shell_ptr);
+        neowmaker_layer_shell_destroy(server_ptr->layer_shell_ptr);
         server_ptr->layer_shell_ptr = NULL;
     }
 
     if (NULL != server_ptr->xdg_decoration_manager_ptr) {
-        wlmaker_xdg_decoration_manager_destroy(
+        neowmaker_xdg_decoration_manager_destroy(
             server_ptr->xdg_decoration_manager_ptr);
         server_ptr->xdg_decoration_manager_ptr = NULL;
     }
 
     if (NULL != server_ptr->xdg_shell_ptr) {
-        wlmaker_xdg_shell_destroy(server_ptr->xdg_shell_ptr);
+        neowmaker_xdg_shell_destroy(server_ptr->xdg_shell_ptr);
         server_ptr->xdg_shell_ptr = NULL;
     }
 
@@ -498,12 +498,12 @@ void wlmaker_server_destroy(wlmaker_server_t *server_ptr)
     }
 
     if (NULL != server_ptr->idle_monitor_ptr) {
-        wlmaker_idle_monitor_destroy(server_ptr->idle_monitor_ptr);
+        neowmaker_idle_monitor_destroy(server_ptr->idle_monitor_ptr);
         server_ptr->idle_monitor_ptr = NULL;
     }
 
     if (NULL != server_ptr->lock_mgr_ptr) {
-        wlmaker_lock_mgr_destroy(server_ptr->lock_mgr_ptr);
+        neowmaker_lock_mgr_destroy(server_ptr->lock_mgr_ptr);
         server_ptr->lock_mgr_ptr = NULL;
     }
 
@@ -539,7 +539,7 @@ void wlmaker_server_destroy(wlmaker_server_t *server_ptr)
     }
 
     if (NULL != server_ptr->files_ptr) {
-        wlmaker_files_destroy(server_ptr->files_ptr);
+        neowmaker_files_destroy(server_ptr->files_ptr);
         server_ptr->files_ptr = NULL;
     }
 
@@ -547,7 +547,7 @@ void wlmaker_server_destroy(wlmaker_server_t *server_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_server_activate_task_list(wlmaker_server_t *server_ptr)
+void neowmaker_server_activate_task_list(neowmaker_server_t *server_ptr)
 {
     server_ptr->task_list_enabled = true;
     wl_signal_emit(&server_ptr->task_list_enabled_event, NULL);
@@ -555,7 +555,7 @@ void wlmaker_server_activate_task_list(wlmaker_server_t *server_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Whether the window takes part in switching (minimized ones included). */
-static bool _wlmaker_server_switchable(wlmtk_window_t *window_ptr)
+static bool _neowmaker_server_switchable(wlmtk_window_t *window_ptr)
 {
     return wlmtk_window_is_iconifiable(window_ptr) &&
         !(wlmtk_window_get_attributes(window_ptr) &
@@ -563,8 +563,8 @@ static bool _wlmaker_server_switchable(wlmtk_window_t *window_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-wlmtk_window_t *wlmaker_server_task_list_selection(
-    wlmaker_server_t *server_ptr)
+wlmtk_window_t *neowmaker_server_task_list_selection(
+    neowmaker_server_t *server_ptr)
 {
     wlmtk_workspace_t *workspace_ptr =
         wlmtk_root_get_current_workspace(server_ptr->root_ptr);
@@ -584,15 +584,15 @@ wlmtk_window_t *wlmaker_server_task_list_selection(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_server_task_list_step(
-    wlmaker_server_t *server_ptr,
+void neowmaker_server_task_list_step(
+    neowmaker_server_t *server_ptr,
     bool forward)
 {
     wlmtk_workspace_t *workspace_ptr =
         wlmtk_root_get_current_workspace(server_ptr->root_ptr);
     if (NULL == workspace_ptr) return;
     wlmtk_window_t *current_ptr =
-        wlmaker_server_task_list_selection(server_ptr);
+        neowmaker_server_task_list_selection(server_ptr);
     uint64_t current = (NULL != current_ptr) ?
         wlmtk_window_get_serial(current_ptr) : 0;
 
@@ -604,7 +604,7 @@ void wlmaker_server_task_list_step(
          NULL != dlnode_ptr;
          dlnode_ptr = dlnode_ptr->next_ptr) {
         wlmtk_window_t *w = wlmtk_window_from_dlnode(dlnode_ptr);
-        if (!_wlmaker_server_switchable(w) || w == current_ptr) continue;
+        if (!_neowmaker_server_switchable(w) || w == current_ptr) continue;
         uint64_t s = wlmtk_window_get_serial(w);
         bool after = forward ? s > current : s < current;
         if (after && (NULL == best_ptr ||
@@ -631,8 +631,8 @@ void wlmaker_server_task_list_step(
 }
 
 /* ------------------------------------------------------------------------- */
-struct wlr_output *wlmaker_server_get_output_at_cursor(
-    wlmaker_server_t *server_ptr)
+struct wlr_output *neowmaker_server_get_output_at_cursor(
+    neowmaker_server_t *server_ptr)
 {
     return wlr_output_layout_output_at(
         server_ptr->wlr_output_layout_ptr,
@@ -647,18 +647,18 @@ struct wlr_output *wlmaker_server_get_output_at_cursor(
  * Handles unclaimed button events: Right 'down' opens root menu, middle
  * 'down' opens the window list.
  */
-void _wlmaker_server_unclaimed_button_event_handler(
+void _neowmaker_server_unclaimed_button_event_handler(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t, unclaimed_button_event_listener);
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t, unclaimed_button_event_listener);
     wlmtk_button_event_t *button_event_ptr = data_ptr;
 
     if (BTN_MIDDLE == button_event_ptr->button &&
         WLMTK_BUTTON_DOWN == button_event_ptr->type &&
         NULL != server_ptr->window_list_ptr) {
-        wlmaker_window_list_open(server_ptr->window_list_ptr);
+        neowmaker_window_list_open(server_ptr->window_list_ptr);
         return;
     }
 
@@ -667,46 +667,46 @@ void _wlmaker_server_unclaimed_button_event_handler(
         NULL != server_ptr->root_menu_ptr &&
         // TODO(kaeser@gubbe.ch): Clean up.
         !wlmtk_menu_is_open(
-            wlmaker_root_menu_menu(server_ptr->root_menu_ptr))) {
+            neowmaker_root_menu_menu(server_ptr->root_menu_ptr))) {
         wlmtk_workspace_map_window(
             wlmtk_root_get_current_workspace(server_ptr->root_ptr),
-            wlmaker_root_menu_window(server_ptr->root_menu_ptr));
+            neowmaker_root_menu_window(server_ptr->root_menu_ptr));
         wlmtk_workspace_set_window_position(
             wlmtk_root_get_current_workspace(server_ptr->root_ptr),
-            wlmaker_root_menu_window(server_ptr->root_menu_ptr),
+            neowmaker_root_menu_window(server_ptr->root_menu_ptr),
             wlmim_wlr_cursor(server_ptr->input_manager_ptr)->x,
             wlmim_wlr_cursor(server_ptr->input_manager_ptr)->y);
         wlmtk_workspace_confine_within(
             wlmtk_root_get_current_workspace(server_ptr->root_ptr),
-            wlmaker_root_menu_window(server_ptr->root_menu_ptr));
+            neowmaker_root_menu_window(server_ptr->root_menu_ptr));
         wlmtk_menu_set_mode(
-            wlmaker_root_menu_menu(server_ptr->root_menu_ptr),
+            neowmaker_root_menu_menu(server_ptr->root_menu_ptr),
             WLMTK_MENU_MODE_RIGHTCLICK);
         wlmtk_menu_set_open(
-            wlmaker_root_menu_menu(server_ptr->root_menu_ptr),
+            neowmaker_root_menu_menu(server_ptr->root_menu_ptr),
             true);
     }
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles input activity: Resets the idle timer. */
-void _wlmaker_server_handle_input_activity(
+void _neowmaker_server_handle_input_activity(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t, input_activity_listener);
-     wlmaker_idle_monitor_reset(server_ptr->idle_monitor_ptr);
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t, input_activity_listener);
+     neowmaker_idle_monitor_reset(server_ptr->idle_monitor_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles suggestions to deactivate the task list. */
-static void _wlmaker_server_handle_deactivate_task_list(
+static void _neowmaker_server_handle_deactivate_task_list(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t, deactivate_task_list_listener);
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t, deactivate_task_list_listener);
 
     if (!server_ptr->task_list_enabled) return;
 
@@ -717,7 +717,7 @@ static void _wlmaker_server_handle_deactivate_task_list(
         wlmtk_root_get_current_workspace(server_ptr->root_ptr);
     // Closed on a minimized window: Restore it (activating does).
     wlmtk_window_t *window_ptr =
-        wlmaker_server_task_list_selection(server_ptr);
+        neowmaker_server_task_list_selection(server_ptr);
     server_ptr->task_list_selected_ptr = NULL;
     if (NULL != window_ptr && wlmtk_window_is_minimized(window_ptr)) {
         wlmtk_workspace_activate_window(workspace_ptr, window_ptr);
@@ -738,8 +738,8 @@ void handle_request_set_selection(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t, request_set_selection_listener);
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t, request_set_selection_listener);
     struct wlr_seat_request_set_selection_event *event_ptr = data_ptr;
 
     wlr_seat_set_selection(
@@ -755,12 +755,12 @@ void handle_request_set_selection(
  * @param data_ptr            Points to a struct
  *                            wlr_seat_request_start_drag_event.
  */
-void _wlmaker_server_handle_request_start_drag(
+void _neowmaker_server_handle_request_start_drag(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t, request_start_drag_listener);
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t, request_start_drag_listener);
     struct wlr_seat_request_start_drag_event *event_ptr = data_ptr;
 
     if (wlr_seat_validate_pointer_grab_serial(
@@ -783,18 +783,18 @@ void _wlmaker_server_handle_request_start_drag(
  * @param listener_ptr
  * @param data_ptr            Points to the struct wlr_drag.
  */
-void _wlmaker_server_handle_start_drag(
+void _neowmaker_server_handle_start_drag(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t, start_drag_listener);
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t, start_drag_listener);
     struct wlr_drag *wlr_drag_ptr = data_ptr;
 
     wlmtk_util_connect_listener_signal(
         &wlr_drag_ptr->events.destroy,
         &server_ptr->drag_destroy_listener,
-        _wlmaker_server_handle_drag_destroy);
+        _neowmaker_server_handle_drag_destroy);
     if (NULL == wlr_drag_ptr->icon) return;
 
     server_ptr->drag_icon_tree_ptr = wlr_scene_tree_create(
@@ -810,17 +810,17 @@ void _wlmaker_server_handle_start_drag(
     wlmtk_util_connect_listener_signal(
         &wlmim_events(server_ptr->input_manager_ptr)->cursor_position_updated,
         &server_ptr->drag_cursor_listener,
-        _wlmaker_server_handle_drag_cursor);
+        _neowmaker_server_handle_drag_cursor);
 }
 
 /* ------------------------------------------------------------------------- */
 /** The drag ended (dropped or cancelled): Removes its icon. */
-void _wlmaker_server_handle_drag_destroy(
+void _neowmaker_server_handle_drag_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t, drag_destroy_listener);
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t, drag_destroy_listener);
     wlmtk_util_disconnect_listener(&server_ptr->drag_destroy_listener);
     wlmtk_util_disconnect_listener(&server_ptr->drag_cursor_listener);
     if (NULL != server_ptr->drag_icon_tree_ptr) {
@@ -831,12 +831,12 @@ void _wlmaker_server_handle_drag_destroy(
 
 /* ------------------------------------------------------------------------- */
 /** The pointer moved, while dragging: The icon follows. */
-void _wlmaker_server_handle_drag_cursor(
+void _neowmaker_server_handle_drag_cursor(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t, drag_cursor_listener);
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t, drag_cursor_listener);
     struct wlr_cursor *wlr_cursor_ptr = data_ptr;
     if (NULL == server_ptr->drag_icon_tree_ptr) return;
     wlr_scene_node_set_position(&server_ptr->drag_icon_tree_ptr->node,
@@ -854,8 +854,8 @@ void _wlmaker_server_handle_drag_cursor(
 void handle_request_set_primary_selection(
     struct wl_listener *listener_ptr,    void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t, request_set_primary_selection_listener);
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t, request_set_primary_selection_listener);
     struct wlr_seat_request_set_primary_selection_event *event_ptr = data_ptr;
 
     wlr_seat_set_primary_selection(
@@ -872,16 +872,16 @@ void handle_request_set_primary_selection(
  * @param listener_ptr
  * @param data_ptr            struct wlr_xdg_activation_v1_request_activate_event.
  */
-void _wlmaker_server_handle_xdg_activation_request_activate(
+void _neowmaker_server_handle_xdg_activation_request_activate(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t,
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t,
         xdg_activation_request_activate_listener);
     struct wlr_xdg_activation_v1_request_activate_event *event_ptr = data_ptr;
 
-    wlmtk_window_t *window_ptr = wlmaker_xdg_toplevel_window_from_wlr_surface(
+    wlmtk_window_t *window_ptr = neowmaker_xdg_toplevel_window_from_wlr_surface(
         event_ptr->surface);
     if (NULL == window_ptr) return;
     if (NULL == event_ptr->token->seat) {
@@ -913,12 +913,12 @@ void _wlmaker_server_handle_xdg_activation_request_activate(
  * @param listener_ptr
  * @param data_ptr            struct wlr_virtual_pointer_v1_new_pointer_event.
  */
-void _wlmaker_server_handle_new_virtual_pointer(
+void _neowmaker_server_handle_new_virtual_pointer(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t, new_virtual_pointer_listener);
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t, new_virtual_pointer_listener);
     struct wlr_virtual_pointer_v1_new_pointer_event *event_ptr = data_ptr;
     if (NULL == server_ptr->input_manager_ptr) return;
     wlmim_add_input_device(server_ptr->input_manager_ptr,
@@ -932,12 +932,12 @@ void _wlmaker_server_handle_new_virtual_pointer(
  * @param listener_ptr
  * @param data_ptr            struct wlr_virtual_keyboard_v1.
  */
-void _wlmaker_server_handle_new_virtual_keyboard(
+void _neowmaker_server_handle_new_virtual_keyboard(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_server_t, new_virtual_keyboard_listener);
+    neowmaker_server_t *server_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_server_t, new_virtual_keyboard_listener);
     struct wlr_virtual_keyboard_v1 *keyboard_ptr = data_ptr;
     if (NULL == server_ptr->input_manager_ptr) return;
     wlmim_add_input_device(server_ptr->input_manager_ptr,
@@ -946,17 +946,17 @@ void _wlmaker_server_handle_new_virtual_keyboard(
 
 /* ------------------------------------------------------------------------- */
 /** Applications that quit cleanly -- saving their session -- on SIGTERM. */
-static const char *_wlmaker_server_sigterm_apps[] = {
+static const char *_neowmaker_server_sigterm_apps[] = {
     "chrome", "chromium", "brave", "vivaldi", "edge", "opera", "claude",
     "electron", "discord", "slack", NULL
 };
 
 /** Longest wait for applications to quit, in milliseconds. */
-static const uint64_t _wlmaker_server_quit_msec = 6000;
+static const uint64_t _neowmaker_server_quit_msec = 6000;
 
 /* ------------------------------------------------------------------------- */
 /** Counts the windows (minimized ones too), or asks them to quit. */
-static size_t _wlmaker_server_windows(wlmaker_server_t *server_ptr, bool ask)
+static size_t _neowmaker_server_windows(neowmaker_server_t *server_ptr, bool ask)
 {
     size_t n = 0;
     pid_t signalled[64];
@@ -978,7 +978,7 @@ static size_t _wlmaker_server_windows(wlmaker_server_t *server_ptr, bool ask)
             const char *app_id_ptr = wlmtk_window_get_app_id(w);
             const wlmtk_util_client_t *c_ptr = wlmtk_window_get_client_ptr(w);
             bool sigterm = false;
-            for (const char **a = _wlmaker_server_sigterm_apps;
+            for (const char **a = _neowmaker_server_sigterm_apps;
                  NULL != *a && NULL != app_id_ptr; ++a) {
                 if (NULL != strcasestr(app_id_ptr, *a)) sigterm = true;
             }
@@ -1004,12 +1004,12 @@ static size_t _wlmaker_server_windows(wlmaker_server_t *server_ptr, bool ask)
 
 /* ------------------------------------------------------------------------- */
 /** While quitting: Terminates once the windows are gone, or time's up. */
-static int _wlmaker_server_handle_quit_timer(void *data_ptr)
+static int _neowmaker_server_handle_quit_timer(void *data_ptr)
 {
-    wlmaker_server_t *server_ptr = data_ptr;
-    size_t n = _wlmaker_server_windows(server_ptr, false);
+    neowmaker_server_t *server_ptr = data_ptr;
+    size_t n = _neowmaker_server_windows(server_ptr, false);
     if (0 == n || bs_mono_nsec() / 1000000 - server_ptr->quit_start_msec >=
-        _wlmaker_server_quit_msec) {
+        _neowmaker_server_quit_msec) {
         if (0 < n) bs_log(BS_INFO, "Quit: %zu windows still open.", n);
         wl_display_terminate(server_ptr->wl_display_ptr);
         return 0;
@@ -1019,7 +1019,7 @@ static int _wlmaker_server_handle_quit_timer(void *data_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_server_quit(wlmaker_server_t *server_ptr)
+void neowmaker_server_quit(neowmaker_server_t *server_ptr)
 {
     // Again (eg. a second SIGTERM): Don't wait any longer.
     if (NULL != server_ptr->quit_timer_ptr) {
@@ -1027,15 +1027,15 @@ void wlmaker_server_quit(wlmaker_server_t *server_ptr)
         return;
     }
     if (NULL != server_ptr->session_ptr &&
-        wlmaker_session_save_on_exit(server_ptr->session_ptr)) {
-        wlmaker_session_save(server_ptr->session_ptr);
+        neowmaker_session_save_on_exit(server_ptr->session_ptr)) {
+        neowmaker_session_save(server_ptr->session_ptr);
     }
     server_ptr->quit_start_msec = bs_mono_nsec() / 1000000;
     server_ptr->quit_timer_ptr = wl_event_loop_add_timer(
         wl_display_get_event_loop(server_ptr->wl_display_ptr),
-        _wlmaker_server_handle_quit_timer, server_ptr);
+        _neowmaker_server_handle_quit_timer, server_ptr);
     if (NULL == server_ptr->quit_timer_ptr ||
-        0 == _wlmaker_server_windows(server_ptr, true)) {
+        0 == _neowmaker_server_windows(server_ptr, true)) {
         wl_display_terminate(server_ptr->wl_display_ptr);
         return;
     }

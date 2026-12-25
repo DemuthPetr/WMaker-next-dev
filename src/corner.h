@@ -22,7 +22,7 @@
 #define __CORNER_H__
 
 /** Forward declaration: State of hot corner monitor. */
-typedef struct _wlmaker_corner_t wlmaker_corner_t;
+typedef struct _neowmaker_corner_t neowmaker_corner_t;
 
 #include <libbase/plist.h>
 #include <libbase/libbase.h>
@@ -50,23 +50,23 @@ extern "C" {
  *
  * @return Pointer to the hot-corner monitor.
  */
-wlmaker_corner_t *wlmaker_corner_create(
+neowmaker_corner_t *neowmaker_corner_create(
     bspl_dict_t *hot_corner_config_dict_ptr,
     struct wl_event_loop *wl_event_loop_ptr,
     struct wlr_output_layout *wlr_output_layout_ptr,
     struct wlr_cursor *wlr_cursor_ptr,
     struct wl_signal *cursor_position_updated_ptr,
-    wlmaker_server_t *server_ptr);
+    neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the hot-corner handler.
  *
  * @param corner_ptr
  */
-void wlmaker_corner_destroy(wlmaker_corner_t *corner_ptr);
+void neowmaker_corner_destroy(neowmaker_corner_t *corner_ptr);
 
 /** Unit test set. */
-extern const bs_test_set_t wlmaker_corner_test_set;
+extern const bs_test_set_t neowmaker_corner_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"

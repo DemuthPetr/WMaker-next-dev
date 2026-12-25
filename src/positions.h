@@ -21,7 +21,7 @@
 #define __POSITIONS_H__
 
 /** Forward declaration: Remembered window positions. */
-typedef struct _wlmaker_positions_t wlmaker_positions_t;
+typedef struct _neowmaker_positions_t neowmaker_positions_t;
 
 #include "server.h"
 
@@ -40,14 +40,14 @@ extern "C" {
  *
  * @return Pointer to the position memory, or NULL on error.
  */
-wlmaker_positions_t *wlmaker_positions_create(wlmaker_server_t *server_ptr);
+neowmaker_positions_t *neowmaker_positions_create(neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the position memory.
  *
  * @param positions_ptr
  */
-void wlmaker_positions_destroy(wlmaker_positions_t *positions_ptr);
+void neowmaker_positions_destroy(neowmaker_positions_t *positions_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

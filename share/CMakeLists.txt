@@ -31,97 +31,97 @@ install(
   FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.desktop"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/wayland-sessions")
 configure_file(
-  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.wlmbattery.desktop.in"
-  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmbattery.desktop"
+  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.neowmbattery.desktop.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmbattery.desktop"
   @ONLY)
 install(
-  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmbattery.desktop"
+  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmbattery.desktop"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/applications")
 configure_file(
-  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.wlmclock.desktop.in"
-  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmclock.desktop"
+  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.neowmclock.desktop.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmclock.desktop"
   @ONLY)
 install(
-  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmclock.desktop"
+  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmclock.desktop"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/applications")
 configure_file(
-  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.wlmcpugraph.desktop.in"
-  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmcpugraph.desktop"
+  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.neowmcpugraph.desktop.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmcpugraph.desktop"
   @ONLY)
 install(
-  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmcpugraph.desktop"
+  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmcpugraph.desktop"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/applications")
 configure_file(
-  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.wlmnetgraph.desktop.in"
-  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmnetgraph.desktop"
+  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.neowmnetgraph.desktop.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmnetgraph.desktop"
   @ONLY)
 install(
-  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmnetgraph.desktop"
+  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmnetgraph.desktop"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/applications")
 configure_file(
-  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.wlmmemgraph.desktop.in"
-  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmmemgraph.desktop"
+  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.neowmmemgraph.desktop.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmmemgraph.desktop"
   @ONLY)
 install(
-  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmmemgraph.desktop"
+  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmmemgraph.desktop"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/applications")
 configure_file(
-  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.wlmeyes.desktop.in"
-  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmeyes.desktop"
+  "${CMAKE_CURRENT_SOURCE_DIR}/neowmaker.neowmeyes.desktop.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmeyes.desktop"
   @ONLY)
 install(
-  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmeyes.desktop"
+  FILES "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmeyes.desktop"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/applications")
 find_program(DESKTOP_FILE_VALIDATOR NAMES desktop-file-validate OPTIONAL)
 if(DESKTOP_FILE_VALIDATOR)
   add_test(
-    NAME wlmaker_desktop_test
+    NAME neowmaker_desktop_test
     COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.desktop")
   # We also want to report errors that are not "fatal" yet.
   set_property(
-    TEST wlmaker_desktop_test
+    TEST neowmaker_desktop_test
     PROPERTY FAIL_REGULAR_EXPRESSION " error: ")
   add_test(
-    NAME wlmbattery_desktop_test
-    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmbattery.desktop")
+    NAME neowmbattery_desktop_test
+    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmbattery.desktop")
   # We also want to report errors that are not "fatal" yet.
   set_property(
-    TEST wlmbattery_desktop_test
+    TEST neowmbattery_desktop_test
     PROPERTY FAIL_REGULAR_EXPRESSION " error: ")
   add_test(
-    NAME wlmclock_desktop_test
-    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmclock.desktop")
+    NAME neowmclock_desktop_test
+    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmclock.desktop")
   # We also want to report errors that are not "fatal" yet.
   set_property(
-    TEST wlmclock_desktop_test
+    TEST neowmclock_desktop_test
     PROPERTY FAIL_REGULAR_EXPRESSION " error: ")
   add_test(
-    NAME wlmcpugraph_desktop_test
-    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmcpugraph.desktop")
+    NAME neowmcpugraph_desktop_test
+    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmcpugraph.desktop")
   # We also want to report errors that are not "fatal" yet.
   set_property(
-    TEST wlmcpugraph_desktop_test
+    TEST neowmcpugraph_desktop_test
     PROPERTY FAIL_REGULAR_EXPRESSION " error: ")
   add_test(
-    NAME wlmnetgraph_desktop_test
-    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmnetgraph.desktop")
+    NAME neowmnetgraph_desktop_test
+    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmnetgraph.desktop")
   # We also want to report errors that are not "fatal" yet.
   set_property(
-    TEST wlmnetgraph_desktop_test
+    TEST neowmnetgraph_desktop_test
     PROPERTY FAIL_REGULAR_EXPRESSION " error: ")
   add_test(
-    NAME wlmmemgraph_desktop_test
-    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmmemgraph.desktop")
+    NAME neowmmemgraph_desktop_test
+    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmmemgraph.desktop")
   # We also want to report errors that are not "fatal" yet.
   set_property(
-    TEST wlmmemgraph_desktop_test
+    TEST neowmmemgraph_desktop_test
     PROPERTY FAIL_REGULAR_EXPRESSION " error: ")
   add_test(
-    NAME wlmeyes_desktop_test
-    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.wlmeyes.desktop")
+    NAME neowmeyes_desktop_test
+    COMMAND "${DESKTOP_FILE_VALIDATOR}" "${CMAKE_CURRENT_BINARY_DIR}/neowmaker.neowmeyes.desktop")
   # We also want to report errors that are not "fatal" yet.
   set_property(
-    TEST wlmeyes_desktop_test
+    TEST neowmeyes_desktop_test
     PROPERTY FAIL_REGULAR_EXPRESSION " error: ")
 else()
   message(STATUS "Skipping .desktop file validation -- `desktop-file-validate` not found")
@@ -130,7 +130,7 @@ endif()
 find_program(APPSTREAMCLI NAMES appstreamcli OPTIONAL)
 if(APPSTREAMCLI)
   add_test(
-    NAME wlmaker_metainfo_test
+    NAME neowmaker_metainfo_test
     COMMAND "${APPSTREAMCLI}" validate "${CMAKE_CURRENT_SOURCE_DIR}/io.github.demuthpetr.neowmaker.metainfo.xml")
 else()
   message(STATUS "Skipping AppStream metadata validation -- `appstreamcli` not found")
@@ -177,29 +177,29 @@ install(FILES
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/64x64/apps"
   RENAME "neowmaker.png")
 install(FILES
-  "wlmbattery-64x64.png"
+  "neowmbattery-64x64.png"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/64x64/apps"
-  RENAME "wlmbattery.png")
+  RENAME "neowmbattery.png")
 install(FILES
-  "wlmclock-64x64.png"
+  "neowmclock-64x64.png"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/64x64/apps"
-  RENAME "wlmclock.png")
+  RENAME "neowmclock.png")
 install(FILES
-  "wlmcpugraph-64x64.png"
+  "neowmcpugraph-64x64.png"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/64x64/apps"
-  RENAME "wlmcpugraph.png")
+  RENAME "neowmcpugraph.png")
 install(FILES
-  "wlmmemgraph-64x64.png"
+  "neowmmemgraph-64x64.png"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/64x64/apps"
-  RENAME "wlmmemgraph.png")
+  RENAME "neowmmemgraph.png")
 install(FILES
-  "wlmnetgraph-64x64.png"
+  "neowmnetgraph-64x64.png"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/64x64/apps"
-  RENAME "wlmnetgraph.png")
+  RENAME "neowmnetgraph.png")
 install(FILES
-  "wlmeyes-64x64.png"
+  "neowmeyes-64x64.png"
   DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/64x64/apps"
-  RENAME "wlmeyes.png")
+  RENAME "neowmeyes.png")
 install(FILES
   "neowmaker/icons/chrome-56x56.png"
   "neowmaker/icons/chromium-56x56.png"

@@ -42,12 +42,12 @@ jobs:
         # dependencies/. These are only needed to build wlroots from source.
         submodules: true
 
-    - name: Configure wlmaker through CMake.
+    - name: Configure neowmaker through CMake.
       run: |
         export CC="${{ matrix.compiler }}"
         cmake -B build/ -Dconfig_WERROR=ON
 
-    - name: Build wlmaker.
+    - name: Build neowmaker.
       run: |
         export CC="${{ matrix.compiler }}"
         cmake --build build/

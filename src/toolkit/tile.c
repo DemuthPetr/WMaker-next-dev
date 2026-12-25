@@ -251,8 +251,8 @@ struct wlr_buffer *_wlmtk_tile_create_buffer(
         return NULL;
     }
 
-    wlmaker_primitives_cairo_fill(cairo_ptr, &style_ptr->fill);
-    wlmaker_primitives_draw_bezel(cairo_ptr, style_ptr->bezel_width, true);
+    neowmaker_primitives_cairo_fill(cairo_ptr, &style_ptr->fill);
+    neowmaker_primitives_draw_bezel(cairo_ptr, style_ptr->bezel_width, true);
 
     cairo_destroy(cairo_ptr);
     return wlr_buffer_ptr;

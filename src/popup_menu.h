@@ -24,7 +24,7 @@
 #include <stddef.h>
 
 /** Forward declaration: A context menu, opened at the pointer. */
-typedef struct _wlmaker_popup_menu_t wlmaker_popup_menu_t;
+typedef struct _neowmaker_popup_menu_t neowmaker_popup_menu_t;
 
 #include "server.h"
 
@@ -40,16 +40,16 @@ typedef struct {
     int                       id;
     /** Whether it can be triggered. */
     bool                      enabled;
-} wlmaker_popup_menu_item_t;
+} neowmaker_popup_menu_item_t;
 
 /** Called when an item was triggered, after the menu closed. */
-typedef void (*wlmaker_popup_menu_callback_t)(void *ud_ptr, int id);
+typedef void (*neowmaker_popup_menu_callback_t)(void *ud_ptr, int id);
 
 /** Creates the popup menu (one, shared: There's one pointer). */
-wlmaker_popup_menu_t *wlmaker_popup_menu_create(wlmaker_server_t *server_ptr);
+neowmaker_popup_menu_t *neowmaker_popup_menu_create(neowmaker_server_t *server_ptr);
 
 /** Destroys the popup menu. */
-void wlmaker_popup_menu_destroy(wlmaker_popup_menu_t *popup_menu_ptr);
+void neowmaker_popup_menu_destroy(neowmaker_popup_menu_t *popup_menu_ptr);
 
 /**
  * Opens the menu at the pointer, with these items; replaces an open one.
@@ -61,12 +61,12 @@ void wlmaker_popup_menu_destroy(wlmaker_popup_menu_t *popup_menu_ptr);
  * @param callback            Called with `ud_ptr` & the item's id.
  * @param ud_ptr
  */
-void wlmaker_popup_menu_open(
-    wlmaker_popup_menu_t *popup_menu_ptr,
+void neowmaker_popup_menu_open(
+    neowmaker_popup_menu_t *popup_menu_ptr,
     const char *title_ptr,
-    const wlmaker_popup_menu_item_t *items_ptr,
+    const neowmaker_popup_menu_item_t *items_ptr,
     size_t n,
-    wlmaker_popup_menu_callback_t callback,
+    neowmaker_popup_menu_callback_t callback,
     void *ud_ptr);
 
 /**
@@ -76,8 +76,8 @@ void wlmaker_popup_menu_open(
  * @param popup_menu_ptr
  * @param ud_ptr
  */
-void wlmaker_popup_menu_cancel(
-    wlmaker_popup_menu_t *popup_menu_ptr,
+void neowmaker_popup_menu_cancel(
+    neowmaker_popup_menu_t *popup_menu_ptr,
     void *ud_ptr);
 
 #ifdef __cplusplus

@@ -1,7 +1,7 @@
 //! @page etc_config_plist etc/Config.plist
 //! Compiled-in default configuration. See @ref config_file for details.
 //! @include etc/Config.plist
-// Base configuration for wlmaker: Keyboard and autostarted applications.
+// Base configuration for neowmaker: Keyboard and autostarted applications.
 {
     Keyboard = {
         // Use system-wide configuration. See keyboard(5). Takes precedence
@@ -50,7 +50,7 @@
     };
 
     // Optional. Full path to a Theme file.
-    // ThemeFile = "/usr/share/wlmaker/wlmaker/Themes/Other.plist";
+    // ThemeFile = "/usr/share/neowmaker/neowmaker/Themes/Other.plist";
 
     // Configuration for XDG decoration protocol: Server or client-side?
     Decoration = {

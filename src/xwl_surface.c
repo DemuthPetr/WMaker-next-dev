@@ -19,7 +19,7 @@
  * limitations under the License.
  */
 
-#if defined(WLMAKER_HAVE_XWAYLAND)
+#if defined(NEOWMAKER_HAVE_XWAYLAND)
 
 #include "xwl_surface.h"
 
@@ -44,17 +44,17 @@
 /* == Declarations ========================================================= */
 
 /** State of the XWayland window surface. */
-struct _wlmaker_xwl_surface_t {
-    /** Holds @ref wlmaker_xwl_surface_t::surface_ptr and child surfaces. */
+struct _neowmaker_xwl_surface_t {
+    /** Holds @ref neowmaker_xwl_surface_t::surface_ptr and child surfaces. */
     wlmtk_base_t              base;
 
     /** Corresponding wlroots XWayland surface. */
     struct wlr_xwayland_surface *wlr_xwayland_surface_ptr;
 
     /** Back-link to server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
     /** Back-link to the XWayland server. */
-    wlmaker_xwl_t             *xwl_ptr;
+    neowmaker_xwl_t             *xwl_ptr;
 
     /** Listener for the `destroy` signal of `wlr_xwayland_surface`. */
     struct wl_listener        destroy_listener;
@@ -110,7 +110,7 @@ struct _wlmaker_xwl_surface_t {
     /** The toolkit window, in case the surface does not have a parent. */
     wlmtk_window_t           *window_ptr;
     /** Or, the parent surface. In that case, window_ptr is NULL. */
-    wlmaker_xwl_surface_t     *parent_surface_ptr;
+    neowmaker_xwl_surface_t     *parent_surface_ptr;
 
     /** The XWL surface's title. May be set before window is created. */
     char                      *title_ptr;
@@ -135,7 +135,7 @@ static void _xwl_surface_handle_set_class(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
-static void _wlmaker_xwl_surface_base_element_destroy(
+static void _neowmaker_xwl_surface_base_element_destroy(
     wlmtk_element_t *element_ptr);
 
 static void _xwl_surface_handle_associate(
@@ -168,53 +168,53 @@ static void _xwl_surface_handle_surface_commit(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
-static void _wlmaker_xwl_surface_handle_window_request_close(
+static void _neowmaker_xwl_surface_handle_window_request_close(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xwl_surface_handle_window_set_activated(
+static void _neowmaker_xwl_surface_handle_window_set_activated(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 static void _xwl_surface_configure_position(
-    wlmaker_xwl_surface_t *xwl_surface_ptr,
+    neowmaker_xwl_surface_t *xwl_surface_ptr,
     int width,
     int height);
 static void _xwl_surface_handle_window_position_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xwl_surface_handle_window_request_size(
+static void _neowmaker_xwl_surface_handle_window_request_size(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xwl_surface_handle_window_request_fullscreen(
+static void _neowmaker_xwl_surface_handle_window_request_fullscreen(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xwl_surface_handle_window_request_maximized(
+static void _neowmaker_xwl_surface_handle_window_request_maximized(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
 static void _xwl_surface_apply_decorations(
-    wlmaker_xwl_surface_t *xwl_surface_ptr);
+    neowmaker_xwl_surface_t *xwl_surface_ptr);
 static void _xwl_surface_adjust_absolute_pos(
-    wlmaker_xwl_surface_t *surface_ptr,
+    neowmaker_xwl_surface_t *surface_ptr,
     int *x_ptr,
     int *y_ptr);
 
 /* == Data ================================================================= */
 
 /** Virtual method table of the base's @ref wlmtk_element_t. */
-static const wlmtk_element_vmt_t _wlmaker_xwl_surface_base_element_vmt = {
-    .destroy = _wlmaker_xwl_surface_base_element_destroy
+static const wlmtk_element_vmt_t _neowmaker_xwl_surface_base_element_vmt = {
+    .destroy = _neowmaker_xwl_surface_base_element_destroy
 };
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_xwl_surface_t *wlmaker_xwl_surface_create(
+neowmaker_xwl_surface_t *neowmaker_xwl_surface_create(
     struct wlr_xwayland_surface *wlr_xwayland_surface_ptr,
-    wlmaker_xwl_t *xwl_ptr,
-    wlmaker_server_t *server_ptr)
+    neowmaker_xwl_t *xwl_ptr,
+    neowmaker_server_t *server_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = logged_calloc(
-        1, sizeof(wlmaker_xwl_surface_t));
+    neowmaker_xwl_surface_t *xwl_surface_ptr = logged_calloc(
+        1, sizeof(neowmaker_xwl_surface_t));
     if (NULL == xwl_surface_ptr) return NULL;
     xwl_surface_ptr->wlr_xwayland_surface_ptr = wlr_xwayland_surface_ptr;
     wlr_xwayland_surface_ptr->data = xwl_surface_ptr;
@@ -222,12 +222,12 @@ wlmaker_xwl_surface_t *wlmaker_xwl_surface_create(
     xwl_surface_ptr->server_ptr = server_ptr;
 
     if (!wlmtk_base_init(&xwl_surface_ptr->base, NULL)) {
-        wlmaker_xwl_surface_destroy(xwl_surface_ptr);
+        neowmaker_xwl_surface_destroy(xwl_surface_ptr);
         return NULL;
     }
     wlmtk_element_extend(
         wlmtk_base_element(&xwl_surface_ptr->base),
-        &_wlmaker_xwl_surface_base_element_vmt);
+        &_neowmaker_xwl_surface_base_element_vmt);
 
     wlmtk_util_connect_listener_signal(
         &wlr_xwayland_surface_ptr->events.destroy,
@@ -287,7 +287,7 @@ wlmaker_xwl_surface_t *wlmaker_xwl_surface_create(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_xwl_surface_destroy(wlmaker_xwl_surface_t *xwl_surface_ptr)
+void neowmaker_xwl_surface_destroy(neowmaker_xwl_surface_t *xwl_surface_ptr)
 {
     bs_log(BS_INFO, "Destroy XWL surface %p", xwl_surface_ptr);
 
@@ -329,9 +329,9 @@ void _xwl_surface_handle_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, destroy_listener);
-    wlmaker_xwl_surface_destroy(xwl_surface_ptr);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, destroy_listener);
+    neowmaker_xwl_surface_destroy(xwl_surface_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -340,8 +340,8 @@ void _xwl_surface_handle_set_class(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, set_class_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, set_class_listener);
     if (NULL == xwl_surface_ptr->window_ptr) return;
     wlmtk_window_set_app_id(
         xwl_surface_ptr->window_ptr,
@@ -360,8 +360,8 @@ void _xwl_surface_handle_request_minimize(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, request_minimize_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, request_minimize_listener);
     struct wlr_xwayland_minimize_event *event_ptr = data_ptr;
     wlmtk_window_t *window_ptr = xwl_surface_ptr->window_ptr;
     bs_log(BS_INFO, "XWL surface %p requests minimize %d (window %p, "
@@ -394,8 +394,8 @@ void _xwl_surface_handle_request_fullscreen(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, request_fullscreen_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, request_fullscreen_listener);
     wlmtk_window_t *window_ptr = xwl_surface_ptr->window_ptr;
     if (NULL == window_ptr || NULL == wlmtk_window_get_workspace(window_ptr)) {
         return;
@@ -417,8 +417,8 @@ void _xwl_surface_handle_request_maximize(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, request_maximize_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, request_maximize_listener);
     wlmtk_window_t *window_ptr = xwl_surface_ptr->window_ptr;
     if (NULL == window_ptr || NULL == wlmtk_window_get_workspace(window_ptr)) {
         return;
@@ -439,8 +439,8 @@ void _xwl_surface_handle_request_configure(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, request_configure_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, request_configure_listener);
     struct wlr_xwayland_surface_configure_event *cfg_event_ptr = data_ptr;
 
     bs_log(BS_INFO, "Request configure for %p: "
@@ -463,25 +463,25 @@ void _xwl_surface_handle_request_configure(
 
 /* ------------------------------------------------------------------------- */
 /**
- * Dtor for @ref wlmaker_xwl_surface_t::base.
+ * Dtor for @ref neowmaker_xwl_surface_t::base.
  *
  * This may be called when the parent window is destroyed, but the child(ren)
  * have not yet. It implies that this window already had been removed from the
  * parent surface's base. To prevent double cleanup, we can set
- * @ref wlmaker_xwl_surface_t::parent_surface_ptr to NULL.
+ * @ref neowmaker_xwl_surface_t::parent_surface_ptr to NULL.
  *
  * @param element_ptr
  */
-void _wlmaker_xwl_surface_base_element_destroy(
+void _neowmaker_xwl_surface_base_element_destroy(
     wlmtk_element_t *element_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
         element_ptr,
-        wlmaker_xwl_surface_t,
+        neowmaker_xwl_surface_t,
         base.super_container.super_element);
 
     xwl_surface_ptr->parent_surface_ptr = NULL;
-    wlmaker_xwl_surface_destroy(xwl_surface_ptr);
+    neowmaker_xwl_surface_destroy(xwl_surface_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -498,9 +498,9 @@ void _xwl_surface_handle_associate(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, associate_listener);
-    wlmaker_xwl_surface_t *parent_xwl_surface_ptr = NULL;
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, associate_listener);
+    neowmaker_xwl_surface_t *parent_xwl_surface_ptr = NULL;
     if (NULL != xwl_surface_ptr->wlr_xwayland_surface_ptr->parent) {
         parent_xwl_surface_ptr =
             xwl_surface_ptr->wlr_xwayland_surface_ptr->parent->data;
@@ -599,23 +599,23 @@ void _xwl_surface_handle_associate(
         wlmtk_util_connect_listener_signal(
             &wlmtk_window_events(xwl_surface_ptr->window_ptr)->request_close,
             &xwl_surface_ptr->window_request_close_listener,
-            _wlmaker_xwl_surface_handle_window_request_close);
+            _neowmaker_xwl_surface_handle_window_request_close);
         wlmtk_util_connect_listener_signal(
             &wlmtk_window_events(xwl_surface_ptr->window_ptr)->set_activated,
             &xwl_surface_ptr->window_set_activated_listener,
-            _wlmaker_xwl_surface_handle_window_set_activated);
+            _neowmaker_xwl_surface_handle_window_set_activated);
         wlmtk_util_connect_listener_signal(
             &wlmtk_window_events(xwl_surface_ptr->window_ptr)->request_size,
             &xwl_surface_ptr->window_request_size_listener,
-            _wlmaker_xwl_surface_handle_window_request_size);
+            _neowmaker_xwl_surface_handle_window_request_size);
         wlmtk_util_connect_listener_signal(
             &wlmtk_window_events(xwl_surface_ptr->window_ptr)->request_fullscreen,
             &xwl_surface_ptr->window_request_fullscreen_listener,
-            _wlmaker_xwl_surface_handle_window_request_fullscreen);
+            _neowmaker_xwl_surface_handle_window_request_fullscreen);
         wlmtk_util_connect_listener_signal(
             &wlmtk_window_events(xwl_surface_ptr->window_ptr)->request_maximized,
             &xwl_surface_ptr->window_request_maximized_listener,
-            _wlmaker_xwl_surface_handle_window_request_maximized);
+            _neowmaker_xwl_surface_handle_window_request_maximized);
         wlmtk_util_connect_listener_signal(
             &wlmtk_window_element(xwl_surface_ptr->window_ptr)->events.position_changed,
             &xwl_surface_ptr->window_position_changed_listener,
@@ -658,8 +658,8 @@ void _xwl_surface_handle_dissociate(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, dissociate_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, dissociate_listener);
 
     bs_log(BS_INFO, "Dissociate XWL surface %p from wlr_surface %p",
            xwl_surface_ptr, xwl_surface_ptr->wlr_xwayland_surface_ptr->surface);
@@ -711,8 +711,8 @@ void _xwl_surface_handle_set_title(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xs_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, set_title_listener);
+    neowmaker_xwl_surface_t *xs_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, set_title_listener);
 
     if (NULL != xs_ptr->title_ptr) {
         free(xs_ptr->title_ptr);
@@ -739,10 +739,10 @@ void _xwl_surface_handle_set_parent(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, set_parent_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, set_parent_listener);
 
-    wlmaker_xwl_surface_t *parent_xwl_surface_ptr = NULL;
+    neowmaker_xwl_surface_t *parent_xwl_surface_ptr = NULL;
     if (NULL != xwl_surface_ptr->wlr_xwayland_surface_ptr->parent) {
         parent_xwl_surface_ptr =
             xwl_surface_ptr->wlr_xwayland_surface_ptr->parent->data;
@@ -795,8 +795,8 @@ void _xwl_surface_handle_set_decorations(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, set_decorations_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, set_decorations_listener);
     _xwl_surface_apply_decorations(xwl_surface_ptr);
 }
 
@@ -814,8 +814,8 @@ void _xwl_surface_handle_set_geometry(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, set_geometry_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, set_geometry_listener);
 
     // For XWayland, the surface's position is given relative to the "root"
     // of the specified surface. For @ref wlmtk_element_t, the position is
@@ -839,8 +839,8 @@ void _xwl_surface_handle_surface_map(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, surface_map_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, surface_map_listener);
 
     if (NULL == xwl_surface_ptr->window_ptr) return;
 
@@ -875,8 +875,8 @@ void _xwl_surface_handle_surface_unmap(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, surface_unmap_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, surface_unmap_listener);
 
     if (NULL == xwl_surface_ptr->window_ptr) return;
 
@@ -891,8 +891,8 @@ void _xwl_surface_handle_surface_commit(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, surface_commit_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, surface_commit_listener);
 
     if (NULL == xwl_surface_ptr->window_ptr) return;
 
@@ -904,24 +904,24 @@ void _xwl_surface_handle_surface_commit(
 
 /* ------------------------------------------------------------------------- */
 /** Close button got clicked, forward to the XWL surface. */
-void _wlmaker_xwl_surface_handle_window_request_close(
+void _neowmaker_xwl_surface_handle_window_request_close(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, window_request_close_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, window_request_close_listener);
 
     wlr_xwayland_surface_close(xwl_surface_ptr->wlr_xwayland_surface_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Surface became activated. Do that. */
-void _wlmaker_xwl_surface_handle_window_set_activated(
+void _neowmaker_xwl_surface_handle_window_set_activated(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, window_set_activated_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, window_set_activated_listener);
 
     wlr_xwayland_surface_activate(
         xwl_surface_ptr->wlr_xwayland_surface_ptr,
@@ -933,12 +933,12 @@ void _wlmaker_xwl_surface_handle_window_set_activated(
 
 /* ------------------------------------------------------------------------- */
 /** A new size was requested. Forward to the XWL surface. */
-void _wlmaker_xwl_surface_handle_window_request_size(
+void _neowmaker_xwl_surface_handle_window_request_size(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, window_request_size_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, window_request_size_listener);
     const struct wlr_box *box_ptr = data_ptr;
 
     _xwl_surface_configure_position(
@@ -952,7 +952,7 @@ void _wlmaker_xwl_surface_handle_window_request_size(
  * to that; a stale position puts them off.
  */
 void _xwl_surface_configure_position(
-    wlmaker_xwl_surface_t *xwl_surface_ptr,
+    neowmaker_xwl_surface_t *xwl_surface_ptr,
     int width,
     int height)
 {
@@ -972,8 +972,8 @@ void _xwl_surface_handle_window_position_changed(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_surface_t, window_position_changed_listener);
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_surface_t, window_position_changed_listener);
     struct wlr_xwayland_surface *s = xwl_surface_ptr->wlr_xwayland_surface_ptr;
     if (0 >= s->width || 0 >= s->height) return;
     _xwl_surface_configure_position(xwl_surface_ptr, s->width, s->height);
@@ -981,13 +981,13 @@ void _xwl_surface_handle_window_position_changed(
 
 /* ------------------------------------------------------------------------- */
 /** The window is requested to go fullscreen. Forward and commit that. */
-void _wlmaker_xwl_surface_handle_window_request_fullscreen(
+void _neowmaker_xwl_surface_handle_window_request_fullscreen(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
         listener_ptr,
-        wlmaker_xwl_surface_t,
+        neowmaker_xwl_surface_t,
         window_request_fullscreen_listener);
     bool *fullscreen_ptr = data_ptr;
 
@@ -1004,13 +1004,13 @@ void _wlmaker_xwl_surface_handle_window_request_fullscreen(
 
 /* ------------------------------------------------------------------------- */
 /** The window is requested to go maximized. Forward and commit that. */
-void _wlmaker_xwl_surface_handle_window_request_maximized(
+void _neowmaker_xwl_surface_handle_window_request_maximized(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
+    neowmaker_xwl_surface_t *xwl_surface_ptr = BS_CONTAINER_OF(
         listener_ptr,
-        wlmaker_xwl_surface_t,
+        neowmaker_xwl_surface_t,
         window_request_maximized_listener);
     bool *maximized_ptr = data_ptr;
 
@@ -1035,7 +1035,7 @@ void _wlmaker_xwl_surface_handle_window_request_maximized(
  *
  * @param xwl_surface_ptr
  */
-void _xwl_surface_apply_decorations(wlmaker_xwl_surface_t *xwl_surface_ptr)
+void _xwl_surface_apply_decorations(neowmaker_xwl_surface_t *xwl_surface_ptr)
 {
     static const xwl_atom_identifier_t borderless_window_types[] = {
         NET_WM_WINDOW_TYPE_TOOLTIP, XWL_MAX_ATOM_ID};
@@ -1068,7 +1068,7 @@ void _xwl_surface_apply_decorations(wlmaker_xwl_surface_t *xwl_surface_ptr)
  * @param y_ptr
  */
 void _xwl_surface_adjust_absolute_pos(
-    wlmaker_xwl_surface_t *surface_ptr,
+    neowmaker_xwl_surface_t *surface_ptr,
     int *x_ptr,
     int *y_ptr)
 {
@@ -1088,52 +1088,52 @@ static void fake_init_wlr_xwayland_surface(
     struct wlr_xwayland_surface* wlr_xwayland_surface_ptr);
 
 /** Unit test cases. */
-static const bs_test_case_t wlmaker_xwl_surface_test_cases[] = {
+static const bs_test_case_t neowmaker_xwl_surface_test_cases[] = {
     { true, "create_destroy", test_create_destroy },
     { true, "nested", test_nested },
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_xwl_surface_test_set = BS_TEST_SET(
-    true, "xwl_surface", wlmaker_xwl_surface_test_cases);
+const bs_test_set_t neowmaker_xwl_surface_test_set = BS_TEST_SET(
+    true, "xwl_surface", neowmaker_xwl_surface_test_cases);
 
 /* ------------------------------------------------------------------------- */
 /** Tests setup and teardown. */
 void test_create_destroy(bs_test_t *test_ptr)
 {
-    wlmaker_server_t server = {};
+    neowmaker_server_t server = {};
     struct wlr_xwayland_surface wlr_xwayland_surface;
     fake_init_wlr_xwayland_surface(&wlr_xwayland_surface);
 
-    wlmaker_xwl_surface_t *xwl_surface_ptr = wlmaker_xwl_surface_create(
+    neowmaker_xwl_surface_t *xwl_surface_ptr = neowmaker_xwl_surface_create(
         &wlr_xwayland_surface, NULL, &server);
 
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, xwl_surface_ptr);
-    wlmaker_xwl_surface_destroy(xwl_surface_ptr);
+    neowmaker_xwl_surface_destroy(xwl_surface_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Tests nesting of XWayland surfaces, ie. parenting. */
 void test_nested(bs_test_t *test_ptr)
 {
-    wlmaker_server_t server = {};
+    neowmaker_server_t server = {};
 
     // FIXME: Make this test something.
     struct wlr_xwayland_surface surface0;
     fake_init_wlr_xwayland_surface(&surface0);
-    wlmaker_xwl_surface_t *surface0_ptr = wlmaker_xwl_surface_create(
+    neowmaker_xwl_surface_t *surface0_ptr = neowmaker_xwl_surface_create(
         &surface0, NULL, &server);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, surface0_ptr);
 
     struct wlr_xwayland_surface surface1;
     fake_init_wlr_xwayland_surface(&surface1);
-    wlmaker_xwl_surface_t *surface1_ptr = wlmaker_xwl_surface_create(
+    neowmaker_xwl_surface_t *surface1_ptr = neowmaker_xwl_surface_create(
         &surface1, NULL, &server);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, surface1_ptr);
 
     struct wlr_xwayland_surface surface2;
     fake_init_wlr_xwayland_surface(&surface2);
-    wlmaker_xwl_surface_t *surface2_ptr = wlmaker_xwl_surface_create(
+    neowmaker_xwl_surface_t *surface2_ptr = neowmaker_xwl_surface_create(
         &surface2, NULL, &server);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, surface2_ptr);
 
@@ -1144,9 +1144,9 @@ void test_nested(bs_test_t *test_ptr)
     surface2.y = 12;
     wl_signal_emit_mutable(&surface2.events.set_geometry, NULL);
 
-    wlmaker_xwl_surface_destroy(surface2_ptr);
-    wlmaker_xwl_surface_destroy(surface1_ptr);
-    wlmaker_xwl_surface_destroy(surface0_ptr);
+    neowmaker_xwl_surface_destroy(surface2_ptr);
+    neowmaker_xwl_surface_destroy(surface1_ptr);
+    neowmaker_xwl_surface_destroy(surface0_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -1169,5 +1169,5 @@ void fake_init_wlr_xwayland_surface(
     wl_signal_init(&wlr_xwayland_surface_ptr->events.set_geometry);
 }
 
-#endif  // defined(WLMAKER_HAVE_XWAYLAND)
+#endif  // defined(NEOWMAKER_HAVE_XWAYLAND)
 /* == End of xwl_surface.c ================================================= */

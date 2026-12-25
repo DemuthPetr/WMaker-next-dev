@@ -587,11 +587,11 @@ Dock <|-- IconArea
   the running application via a Wayland protocol), instead of the pre-configured
   one.
 
-  The Launcher is not part of wlmtk, but of wlmaker implementation.
+  The Launcher is not part of wlmtk, but of neowmaker implementation.
 
 ### Thoughts
 
-* A running application in WLMaker may (1) have an icon, and (2) be in
+* A running application in NeoWMaker may (1) have an icon, and (2) be in
   miniaturized (*iconified*) state.
 
   An "application" in this context refers to ... a wayland client? an XDG
@@ -599,7 +599,7 @@ Dock <|-- IconArea
   seems a good answer, as it's the *toplevel* that can be *iconified*.
   That would apply to both X11 and XDG shell toplevels.
 
-  Implication: WLMaker needs to keep track of "applications".
+  Implication: NeoWMaker needs to keep track of "applications".
 
   If there is an icon, it should be shown on the launcher that spawned the
   "application". (showing the icon of the most recently launched one).

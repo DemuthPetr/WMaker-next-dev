@@ -1,4 +1,4 @@
-# -*- conf -*-  -- Keyboard configuration file, for wlmaker test.
+# -*- conf -*-  -- Keyboard configuration file, for neowmaker test.
 XKBMODEL="pc105"
 XKBLAYOUT= "us,ch"
 XKBVARIANT="intl," 

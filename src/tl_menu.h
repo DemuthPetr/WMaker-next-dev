@@ -18,8 +18,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef __WLMAKER_TL_MENU_H__
-#define __WLMAKER_TL_MENU_H__
+#ifndef __NEOWMAKER_TL_MENU_H__
+#define __NEOWMAKER_TL_MENU_H__
 
 #include "toolkit/toolkit.h"
 
@@ -30,7 +30,7 @@ extern "C" {
 #endif  // __cplusplus
 
 /** Forward declaration: State of a toplevel's menu. */
-typedef struct _wlmaker_tl_menu_t wlmaker_tl_menu_t;
+typedef struct _neowmaker_tl_menu_t neowmaker_tl_menu_t;
 
 /**
  * Creates a (window) menu for a toplevel (window).
@@ -40,16 +40,16 @@ typedef struct _wlmaker_tl_menu_t wlmaker_tl_menu_t;
  *
  * @return pointer to the toplevel's menu state or NULL on error.
  */
-wlmaker_tl_menu_t *wlmaker_tl_menu_create(
+neowmaker_tl_menu_t *neowmaker_tl_menu_create(
     wlmtk_window_t *window_ptr,
-    wlmaker_server_t *server_ptr);
+    neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the toplevel's menu.
  *
  * @param tl_menu_ptr
  */
-void wlmaker_tl_menu_destroy(wlmaker_tl_menu_t *tl_menu_ptr);
+void neowmaker_tl_menu_destroy(neowmaker_tl_menu_t *tl_menu_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

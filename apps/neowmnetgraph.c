@@ -1,8 +1,8 @@
 /* ========================================================================= */
 /**
- * @file wlmnetgraph.c
+ * @file neowmnetgraph.c
  *
- * Network usage graph dock-app for wlmaker.
+ * Network usage graph dock-app for neowmaker.
  *
  * @copyright
  * Copyright (c) 2026 Philipp Kaeser (kaeser@gubbe.ch)
@@ -31,7 +31,7 @@
 #include <libbase/libbase.h>
 
 /** Application name. */
-static const char _app_name[] = "wlmnetgraph";
+static const char _app_name[] = "neowmnetgraph";
 /** Application help. */
 static const char _app_help[] =
     "Displays network activity as a scrolling graph.\n"
@@ -398,4 +398,4 @@ int main(const int argc, const char **argv)
     return wlm_graph_app_run(argc, argv, &config);
 }
 
-/* == End of wlmnetgraph.c ================================================= */
+/* == End of neowmnetgraph.c ================================================= */

@@ -1,6 +1,6 @@
 /* ========================================================================= */
 /**
- * @file wlmtool.c
+ * @file neowmtool.c
  *
  * Command-line tool for Wayland Maker.
  *
@@ -38,12 +38,12 @@ static bool print_help(int argc, const char **argv);
 static bool generate_applications_menu(int argc, const char **argv);
 static bool generate_themes_menu(int argc, const char **argv);
 
-#if !defined(WLMAKER_VERSION_MAJOR) || !defined(WLMAKER_VERSION_MINOR) || !defined(WLMAKER_VERSION_FULL)
-#eror "WLMAKER_VERSION_... not defined!"
+#if !defined(NEOWMAKER_VERSION_MAJOR) || !defined(NEOWMAKER_VERSION_MINOR) || !defined(NEOWMAKER_VERSION_FULL)
+#eror "NEOWMAKER_VERSION_... not defined!"
 #else
-static const char *wlmaker_version_major = WLMAKER_VERSION_MAJOR;
-static const char *wlmaker_version_minor = WLMAKER_VERSION_MINOR;
-static const char *wlmaker_version_full = WLMAKER_VERSION_FULL;
+static const char *neowmaker_version_major = NEOWMAKER_VERSION_MAJOR;
+static const char *neowmaker_version_minor = NEOWMAKER_VERSION_MINOR;
+static const char *neowmaker_version_full = NEOWMAKER_VERSION_FULL;
 #endif
 
 /** Command descriptor. */
@@ -57,18 +57,18 @@ struct command_desc {
 };
 
 /** Locale, when specified as `--locale` argument to the commandline. */
-static char *wlmtool_locale_ptr = NULL;
+static char *neowmtool_locale_ptr = NULL;
 
 /* == Data ================================================================= */
 
 /** Definition of commandline arguments. */
-static const bs_arg_t wlmtool_args[] = {
+static const bs_arg_t neowmtool_args[] = {
     BS_ARG_STRING(
         "locale",
         "Optional: Override the locale for generating the menu. Uses the "
         "environment's setting for LC_MESSAGES, if not set.",
         NULL,
-        &wlmtool_locale_ptr),
+        &neowmtool_locale_ptr),
     BS_ARG_SENTINEL()
 };
 
@@ -114,10 +114,10 @@ static const struct command_desc commands[] = {
 /** Prints version information. */
 bool print_version(__UNUSED__ int argc, __UNUSED__ const char **argv)
 {
-    fprintf(stdout, "Wayland Maker wlmtool version %s.%s (%s)\n",
-            wlmaker_version_major,
-            wlmaker_version_minor,
-            wlmaker_version_full);
+    fprintf(stdout, "Wayland Maker neowmtool version %s.%s (%s)\n",
+            neowmaker_version_major,
+            neowmaker_version_minor,
+            neowmaker_version_full);
     return true;
 }
 
@@ -125,16 +125,16 @@ bool print_version(__UNUSED__ int argc, __UNUSED__ const char **argv)
 /** Prints help. */
 bool print_help(__UNUSED__ int argc, __UNUSED__ const char **argv)
 {
-    fprintf(stdout, "Wayland Maker wlmtool version %s.%s (%s)\n",
-            wlmaker_version_major,
-            wlmaker_version_minor,
-            wlmaker_version_full);
+    fprintf(stdout, "Wayland Maker neowmtool version %s.%s (%s)\n",
+            neowmaker_version_major,
+            neowmaker_version_minor,
+            neowmaker_version_full);
     fprintf(stderr, "\nAvailable commands and options:\n");
     for (const struct command_desc *d = commands; d->command_ptr; ++d) {
         fprintf(stdout, "%s: %s\n", d->command_ptr, d->description_ptr);
     }
 
-    bs_arg_print_usage(stdout, wlmtool_args);
+    bs_arg_print_usage(stdout, neowmtool_args);
     return true;
 }
 
@@ -144,14 +144,14 @@ bool generate_applications_menu(int argc, const char **argv)
 {
     const char *path_ptr = NULL;
     if (1 > argc) {
-        fprintf(stderr, "Usage: wlmtool GenerateApplicationsMenu [PATH]\n");
+        fprintf(stderr, "Usage: neowmtool GenerateApplicationsMenu [PATH]\n");
         return false;
     } else if (2 <= argc) {
         path_ptr = argv[1];
     }
 
-    bspl_array_t *array_ptr = wlmtool_menu_generate_applications(
-        path_ptr, wlmtool_locale_ptr);
+    bspl_array_t *array_ptr = neowmtool_menu_generate_applications(
+        path_ptr, neowmtool_locale_ptr);
     if (NULL == array_ptr) return false;
 
     bs_dynbuf_t buf = {};
@@ -171,9 +171,9 @@ bool generate_themes_menu(__UNUSED__ int argc, __UNUSED__ const char **argv)
 {
     bspl_array_t *array_ptr = NULL;
     if (1 >= argc) {
-        array_ptr = wlmtool_menu_generate_appearance(NULL);
+        array_ptr = neowmtool_menu_generate_appearance(NULL);
     } else {
-        array_ptr = wlmtool_menu_generate_appearance(argv[1]);
+        array_ptr = neowmtool_menu_generate_appearance(argv[1]);
     }
     if (NULL == array_ptr) return false;
 
@@ -192,9 +192,9 @@ bool generate_themes_menu(__UNUSED__ int argc, __UNUSED__ const char **argv)
 /** The main program. */
 int main(int argc, const char **argv)
 {
-    if (!bs_arg_parse(wlmtool_args, BS_ARG_MODE_EXTRA_ARGS, &argc, argv)) {
+    if (!bs_arg_parse(neowmtool_args, BS_ARG_MODE_EXTRA_ARGS, &argc, argv)) {
         fprintf(stderr, "Failed to parse commandline arguments.\n");
-        bs_arg_print_usage(stderr, wlmtool_args);
+        bs_arg_print_usage(stderr, neowmtool_args);
         return EXIT_FAILURE;
     }
 
@@ -212,8 +212,8 @@ int main(int argc, const char **argv)
     for (const struct command_desc *d = commands; d->command_ptr; ++d) {
         fprintf(stderr, "%s: %s\n", d->command_ptr, d->description_ptr);
     }
-    bs_arg_print_usage(stderr, wlmtool_args);
+    bs_arg_print_usage(stderr, neowmtool_args);
     return EXIT_FAILURE;
 }
 
-/* == End of wlmtool.c ===================================================== */
+/* == End of neowmtool.c ===================================================== */

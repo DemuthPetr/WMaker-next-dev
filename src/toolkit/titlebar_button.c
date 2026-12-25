@@ -262,7 +262,7 @@ struct wlr_buffer *create_buf(
         wlr_buffer_drop(wlr_buffer_ptr);
         return NULL;
     }
-    wlmaker_primitives_draw_bezel(
+    neowmaker_primitives_draw_bezel(
         cairo_ptr, style_ptr->bezel_width, !pressed);
     uint32_t color = style_ptr->focussed_text_color;
     if (!focussed) color = style_ptr->blurred_text_color;
@@ -297,7 +297,7 @@ void test_button(bs_test_t *test_ptr)
         &wlmtk_window_events(w)->request_close, &l);
 
     wlmtk_titlebar_button_t *button_ptr = wlmtk_titlebar_button_create(
-        wlmtk_window_request_close, w, wlmaker_primitives_draw_close_icon);
+        wlmtk_window_request_close, w, neowmaker_primitives_draw_close_icon);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, button_ptr);
     wlmtk_titlebar_button_set_activated(button_ptr, true);
 

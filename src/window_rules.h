@@ -29,7 +29,7 @@ extern "C" {
 #endif  // __cplusplus
 
 /** Per-application window rules: Config.plist's WindowAttributes. */
-typedef struct _wlmaker_window_rules_t wlmaker_window_rules_t;
+typedef struct _neowmaker_window_rules_t neowmaker_window_rules_t;
 
 /**
  * Creates the rules, applied to windows as they are mapped. Create it before
@@ -41,8 +41,8 @@ typedef struct _wlmaker_window_rules_t wlmaker_window_rules_t;
  *
  * @return The rules handle, or NULL on error.
  */
-wlmaker_window_rules_t *wlmaker_window_rules_create(
-    wlmaker_server_t *server_ptr,
+neowmaker_window_rules_t *neowmaker_window_rules_create(
+    neowmaker_server_t *server_ptr,
     bspl_dict_t *config_dict_ptr);
 
 /**
@@ -53,12 +53,12 @@ wlmaker_window_rules_t *wlmaker_window_rules_create(
  * @param rules_ptr
  * @param config_dict_ptr
  */
-void wlmaker_window_rules_set_config(
-    wlmaker_window_rules_t *rules_ptr,
+void neowmaker_window_rules_set_config(
+    neowmaker_window_rules_t *rules_ptr,
     bspl_dict_t *config_dict_ptr);
 
 /** Destroys the rules. */
-void wlmaker_window_rules_destroy(wlmaker_window_rules_t *rules_ptr);
+void neowmaker_window_rules_destroy(neowmaker_window_rules_t *rules_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

@@ -34,17 +34,17 @@
 /* == Declarations ========================================================= */
 
 /** State of the popup menu. */
-struct _wlmaker_popup_menu_t {
+struct _neowmaker_popup_menu_t {
     /** Back-link to the server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
     /** Window holding the menu. */
     wlmtk_window_t            *window_ptr;
     /** The menu. */
     wlmtk_menu_t              *menu_ptr;
-    /** Items, @ref wlmaker_popup_menu_entry_t::dlnode. */
+    /** Items, @ref neowmaker_popup_menu_entry_t::dlnode. */
     bs_dllist_t               entries;
     /** Callback of the current opening. */
-    wlmaker_popup_menu_callback_t callback;
+    neowmaker_popup_menu_callback_t callback;
     /** Argument to `callback`. NULL when closed. */
     void                      *ud_ptr;
 
@@ -60,19 +60,19 @@ struct _wlmaker_popup_menu_t {
 
 /** An item of the menu. */
 typedef struct {
-    /** Element of @ref wlmaker_popup_menu_t::entries. */
+    /** Element of @ref neowmaker_popup_menu_t::entries. */
     bs_dllist_node_t          dlnode;
     /** Back-link. */
-    wlmaker_popup_menu_t      *popup_menu_ptr;
+    neowmaker_popup_menu_t      *popup_menu_ptr;
     /** The menu item. */
     wlmtk_menu_item_t         *menu_item_ptr;
     /** Id, for the callback. */
     int                       id;
     /** Listener for @ref wlmtk_menu_item_events_t::triggered. */
     struct wl_listener        triggered_listener;
-} wlmaker_popup_menu_entry_t;
+} neowmaker_popup_menu_entry_t;
 
-static void _clear(wlmaker_popup_menu_t *popup_menu_ptr);
+static void _clear(neowmaker_popup_menu_t *popup_menu_ptr);
 static void _handle_item_triggered(struct wl_listener *l, void *data_ptr);
 static void _handle_menu_open_changed(struct wl_listener *l, void *data_ptr);
 static void _handle_menu_request_close(struct wl_listener *l, void *data_ptr);
@@ -82,16 +82,16 @@ static void _handle_window_set_activated(struct wl_listener *l, void *data_ptr);
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_popup_menu_t *wlmaker_popup_menu_create(wlmaker_server_t *server_ptr)
+neowmaker_popup_menu_t *neowmaker_popup_menu_create(neowmaker_server_t *server_ptr)
 {
-    wlmaker_popup_menu_t *pm_ptr = logged_calloc(1, sizeof(*pm_ptr));
+    neowmaker_popup_menu_t *pm_ptr = logged_calloc(1, sizeof(*pm_ptr));
     if (NULL == pm_ptr) return NULL;
     pm_ptr->server_ptr = server_ptr;
 
     pm_ptr->menu_ptr = wlmtk_menu_create(
         wlmtk_menu_style_to_ref(server_ptr->style_ptr->menu_style_ptr));
     if (NULL == pm_ptr->menu_ptr) {
-        wlmaker_popup_menu_destroy(pm_ptr);
+        neowmaker_popup_menu_destroy(pm_ptr);
         return NULL;
     }
     wlmtk_util_connect_listener_signal(
@@ -106,7 +106,7 @@ wlmaker_popup_menu_t *wlmaker_popup_menu_create(wlmaker_server_t *server_ptr)
         wlmtk_window_style_to_ref(server_ptr->style_ptr->window_style_ptr),
         wlmtk_menu_style_to_ref(server_ptr->style_ptr->menu_style_ptr));
     if (NULL == pm_ptr->window_ptr) {
-        wlmaker_popup_menu_destroy(pm_ptr);
+        neowmaker_popup_menu_destroy(pm_ptr);
         return NULL;
     }
     wlmtk_util_connect_listener_signal(
@@ -122,7 +122,7 @@ wlmaker_popup_menu_t *wlmaker_popup_menu_create(wlmaker_server_t *server_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_popup_menu_destroy(wlmaker_popup_menu_t *pm_ptr)
+void neowmaker_popup_menu_destroy(neowmaker_popup_menu_t *pm_ptr)
 {
     if (NULL != pm_ptr->window_ptr) {
         wlmtk_workspace_t *workspace_ptr = wlmtk_window_get_workspace(
@@ -146,12 +146,12 @@ void wlmaker_popup_menu_destroy(wlmaker_popup_menu_t *pm_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_popup_menu_open(
-    wlmaker_popup_menu_t *pm_ptr,
+void neowmaker_popup_menu_open(
+    neowmaker_popup_menu_t *pm_ptr,
     const char *title_ptr,
-    const wlmaker_popup_menu_item_t *items_ptr,
+    const neowmaker_popup_menu_item_t *items_ptr,
     size_t n,
-    wlmaker_popup_menu_callback_t callback,
+    neowmaker_popup_menu_callback_t callback,
     void *ud_ptr)
 {
     if (NULL != wlmtk_window_get_workspace(pm_ptr->window_ptr)) {
@@ -160,7 +160,7 @@ void wlmaker_popup_menu_open(
     }
     _clear(pm_ptr);
     for (size_t i = 0; i < n; ++i) {
-        wlmaker_popup_menu_entry_t *e_ptr = logged_calloc(1, sizeof(*e_ptr));
+        neowmaker_popup_menu_entry_t *e_ptr = logged_calloc(1, sizeof(*e_ptr));
         if (NULL == e_ptr) break;
         e_ptr->popup_menu_ptr = pm_ptr;
         e_ptr->id = items_ptr[i].id;
@@ -195,7 +195,7 @@ void wlmaker_popup_menu_open(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_popup_menu_cancel(wlmaker_popup_menu_t *pm_ptr, void *ud_ptr)
+void neowmaker_popup_menu_cancel(neowmaker_popup_menu_t *pm_ptr, void *ud_ptr)
 {
     if (NULL == pm_ptr || NULL == ud_ptr || pm_ptr->ud_ptr != ud_ptr) return;
     pm_ptr->ud_ptr = NULL;
@@ -207,12 +207,12 @@ void wlmaker_popup_menu_cancel(wlmaker_popup_menu_t *pm_ptr, void *ud_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Removes and destroys all items. */
-void _clear(wlmaker_popup_menu_t *pm_ptr)
+void _clear(neowmaker_popup_menu_t *pm_ptr)
 {
     bs_dllist_node_t *dlnode_ptr;
     while (NULL != (dlnode_ptr = pm_ptr->entries.head_ptr)) {
-        wlmaker_popup_menu_entry_t *e_ptr = BS_CONTAINER_OF(
-            dlnode_ptr, wlmaker_popup_menu_entry_t, dlnode);
+        neowmaker_popup_menu_entry_t *e_ptr = BS_CONTAINER_OF(
+            dlnode_ptr, neowmaker_popup_menu_entry_t, dlnode);
         bs_dllist_remove(&pm_ptr->entries, dlnode_ptr);
         wlmtk_util_disconnect_listener(&e_ptr->triggered_listener);
         wlmtk_menu_remove_item(pm_ptr->menu_ptr, e_ptr->menu_item_ptr);
@@ -226,10 +226,10 @@ void _clear(wlmaker_popup_menu_t *pm_ptr)
 void _handle_item_triggered(struct wl_listener *listener_ptr,
                             __UNUSED__ void *data_ptr)
 {
-    wlmaker_popup_menu_entry_t *e_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_popup_menu_entry_t, triggered_listener);
-    wlmaker_popup_menu_t *pm_ptr = e_ptr->popup_menu_ptr;
-    wlmaker_popup_menu_callback_t callback = pm_ptr->callback;
+    neowmaker_popup_menu_entry_t *e_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_popup_menu_entry_t, triggered_listener);
+    neowmaker_popup_menu_t *pm_ptr = e_ptr->popup_menu_ptr;
+    neowmaker_popup_menu_callback_t callback = pm_ptr->callback;
     void *ud_ptr = pm_ptr->ud_ptr;
     int id = e_ptr->id;
     pm_ptr->callback = NULL;
@@ -243,8 +243,8 @@ void _handle_item_triggered(struct wl_listener *listener_ptr,
 void _handle_menu_open_changed(struct wl_listener *listener_ptr,
                                __UNUSED__ void *data_ptr)
 {
-    wlmaker_popup_menu_t *pm_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_popup_menu_t, menu_open_changed_listener);
+    neowmaker_popup_menu_t *pm_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_popup_menu_t, menu_open_changed_listener);
     wlmtk_workspace_t *workspace_ptr = wlmtk_window_get_workspace(
         pm_ptr->window_ptr);
     if (!wlmtk_menu_is_open(pm_ptr->menu_ptr) && NULL != workspace_ptr) {
@@ -258,8 +258,8 @@ void _handle_menu_open_changed(struct wl_listener *listener_ptr,
 void _handle_menu_request_close(struct wl_listener *listener_ptr,
                                 __UNUSED__ void *data_ptr)
 {
-    wlmaker_popup_menu_t *pm_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_popup_menu_t, menu_request_close_listener);
+    neowmaker_popup_menu_t *pm_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_popup_menu_t, menu_request_close_listener);
     wlmtk_menu_set_open(pm_ptr->menu_ptr, false);
 }
 
@@ -268,8 +268,8 @@ void _handle_menu_request_close(struct wl_listener *listener_ptr,
 void _handle_window_request_close(struct wl_listener *listener_ptr,
                                   __UNUSED__ void *data_ptr)
 {
-    wlmaker_popup_menu_t *pm_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_popup_menu_t, window_request_close_listener);
+    neowmaker_popup_menu_t *pm_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_popup_menu_t, window_request_close_listener);
     wlmtk_menu_set_open(pm_ptr->menu_ptr, false);
 }
 
@@ -278,8 +278,8 @@ void _handle_window_request_close(struct wl_listener *listener_ptr,
 void _handle_window_set_activated(struct wl_listener *listener_ptr,
                                   __UNUSED__ void *data_ptr)
 {
-    wlmaker_popup_menu_t *pm_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_popup_menu_t, window_set_activated_listener);
+    neowmaker_popup_menu_t *pm_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_popup_menu_t, window_set_activated_listener);
     wlmtk_element_t *e = wlmtk_menu_element(pm_ptr->menu_ptr);
     if (NULL != e->parent_container_ptr) {
         wlmtk_container_set_keyboard_focus_element(

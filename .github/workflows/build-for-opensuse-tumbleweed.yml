@@ -38,11 +38,11 @@ jobs:
         # dependencies/. These are only needed to build wlroots from source.
         submodules: true
 
-    - name: Configure wlmaker through CMake.
+    - name: Configure neowmaker through CMake.
       run: |
         cmake -B build/ -Dconfig_WERROR=ON
 
-    - name: Build wlmaker.
+    - name: Build neowmaker.
       run: |
         cmake --build build/
 

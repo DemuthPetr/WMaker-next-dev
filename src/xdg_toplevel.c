@@ -47,13 +47,13 @@
 
 /* == Declarations ========================================================= */
 
-/** State of an XDG toplevel in wlmaker. */
-struct wlmaker_xdg_toplevel {
+/** State of an XDG toplevel in neowmaker. */
+struct neowmaker_xdg_toplevel {
     /** Holds surface as content, will be the window's content. */
     wlmtk_base_t              base;
 
     /** Back-link to server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
     /** The corresponding wlroots XDG toplevel. */
     struct wlr_xdg_toplevel   *wlr_xdg_toplevel_ptr;
 
@@ -62,7 +62,7 @@ struct wlmaker_xdg_toplevel {
     /** The toplevel's window, when mapped. */
     wlmtk_window_t           *window_ptr;
     /** The toplevel's window menu. */
-    wlmaker_tl_menu_t         *tl_menu_ptr;
+    neowmaker_tl_menu_t         *tl_menu_ptr;
 
     /** Listener for the `destroy` signal of the `wlr_xdg_toplevel::events`. */
     struct wl_listener        destroy_listener;
@@ -153,88 +153,88 @@ struct wlmaker_xdg_toplevel {
     bool                      mapped;
 };
 
-struct wlmaker_xdg_toplevel *_wlmaker_xdg_toplevel_create_injected(
+struct neowmaker_xdg_toplevel *_neowmaker_xdg_toplevel_create_injected(
     struct wlr_xdg_toplevel *wlr_xdg_toplevel_ptr,
-    wlmaker_server_t *server_ptr,
+    neowmaker_server_t *server_ptr,
     uint32_t (*_set_maximized)(struct wlr_xdg_toplevel *, bool),
     uint32_t (*_set_fullscreen)(struct wlr_xdg_toplevel *, bool),
     uint32_t (*_set_size)(struct wlr_xdg_toplevel *, int32_t, int32_t),
     uint32_t (*_set_activated)(struct wlr_xdg_toplevel *, bool),
     void (*_get_extents)(struct wlr_surface *, struct wlr_box *));
-static void _wlmaker_xdg_toplevel_flush_properties(
-    struct wlmaker_xdg_toplevel *wxt_ptr);
-static void _wlmaker_xdg_toplevel_try_map(
-    struct wlmaker_xdg_toplevel *wxt_ptr);
+static void _neowmaker_xdg_toplevel_flush_properties(
+    struct neowmaker_xdg_toplevel *wxt_ptr);
+static void _neowmaker_xdg_toplevel_try_map(
+    struct neowmaker_xdg_toplevel *wxt_ptr);
 
-static void _wlmaker_xdg_toplevel_handle_destroy(
+static void _neowmaker_xdg_toplevel_handle_destroy(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_request_maximize(
+static void _neowmaker_xdg_toplevel_handle_request_maximize(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_request_fullscreen(
+static void _neowmaker_xdg_toplevel_handle_request_fullscreen(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_request_minimize(
+static void _neowmaker_xdg_toplevel_handle_request_minimize(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_request_move(
+static void _neowmaker_xdg_toplevel_handle_request_move(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_request_resize(
+static void _neowmaker_xdg_toplevel_handle_request_resize(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_request_show_window_menu(
+static void _neowmaker_xdg_toplevel_handle_request_show_window_menu(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_set_parent(
+static void _neowmaker_xdg_toplevel_handle_set_parent(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_set_title(
+static void _neowmaker_xdg_toplevel_handle_set_title(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_set_app_id(
-    struct wl_listener *listener_ptr,
-    void *data_ptr);
-
-static void _wlmaker_xdg_toplevel_handle_new_popup(
+static void _neowmaker_xdg_toplevel_handle_set_app_id(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
-static void _wlmaker_xdg_toplevel_handle_surface_map(
-    struct wl_listener *listener_ptr,
-    void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_surface_unmap(
-    struct wl_listener *listener_ptr,
-    void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_surface_commit(
+static void _neowmaker_xdg_toplevel_handle_new_popup(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
-static void _wlmaker_xdg_toplevel_handle_window_request_close(
+static void _neowmaker_xdg_toplevel_handle_surface_map(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_window_set_activated(
+static void _neowmaker_xdg_toplevel_handle_surface_unmap(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_window_request_size(
+static void _neowmaker_xdg_toplevel_handle_surface_commit(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_window_request_fullscreen(
+
+static void _neowmaker_xdg_toplevel_handle_window_request_close(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_xdg_toplevel_handle_window_request_maximized(
+static void _neowmaker_xdg_toplevel_handle_window_set_activated(
+    struct wl_listener *listener_ptr,
+    void *data_ptr);
+static void _neowmaker_xdg_toplevel_handle_window_request_size(
+    struct wl_listener *listener_ptr,
+    void *data_ptr);
+static void _neowmaker_xdg_toplevel_handle_window_request_fullscreen(
+    struct wl_listener *listener_ptr,
+    void *data_ptr);
+static void _neowmaker_xdg_toplevel_handle_window_request_maximized(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_create(
+struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_create(
     struct wlr_xdg_toplevel *wlr_xdg_toplevel_ptr,
-    wlmaker_server_t *server_ptr)
+    neowmaker_server_t *server_ptr)
 {
-    return _wlmaker_xdg_toplevel_create_injected(
+    return _neowmaker_xdg_toplevel_create_injected(
         wlr_xdg_toplevel_ptr,
         server_ptr,
         wlr_xdg_toplevel_set_maximized,
@@ -250,7 +250,7 @@ struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_create(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_xdg_toplevel_destroy(struct wlmaker_xdg_toplevel *wxt_ptr)
+void neowmaker_xdg_toplevel_destroy(struct neowmaker_xdg_toplevel *wxt_ptr)
 {
     bs_log(BS_INFO, "Destroying XDG toplevel %p", wxt_ptr);
     wxt_ptr->wlr_xdg_toplevel_ptr->base->data = NULL;
@@ -277,7 +277,7 @@ void wlmaker_xdg_toplevel_destroy(struct wlmaker_xdg_toplevel *wxt_ptr)
     wlmtk_util_disconnect_listener(&wxt_ptr->destroy_listener);
 
     if (NULL != wxt_ptr->tl_menu_ptr) {
-        wlmaker_tl_menu_destroy(wxt_ptr->tl_menu_ptr);
+        neowmaker_tl_menu_destroy(wxt_ptr->tl_menu_ptr);
         wxt_ptr->tl_menu_ptr = NULL;
     }
 
@@ -296,18 +296,18 @@ void wlmaker_xdg_toplevel_destroy(struct wlmaker_xdg_toplevel *wxt_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_xdg_toplevel_set_server_side_decorated(
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr,
+void neowmaker_xdg_toplevel_set_server_side_decorated(
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr,
     bool server_side_decorated)
 {
-    wlmaker_xdg_toplevel_ptr->server_side_decorated = server_side_decorated;
+    neowmaker_xdg_toplevel_ptr->server_side_decorated = server_side_decorated;
     wlmtk_window_set_server_side_decorated(
-        wlmaker_xdg_toplevel_ptr->window_ptr,
-        wlmaker_xdg_toplevel_ptr->server_side_decorated);
+        neowmaker_xdg_toplevel_ptr->window_ptr,
+        neowmaker_xdg_toplevel_ptr->server_side_decorated);
 }
 
 /* ------------------------------------------------------------------------- */
-wlmtk_window_t *wlmaker_xdg_toplevel_window_from_wlr_surface(
+wlmtk_window_t *neowmaker_xdg_toplevel_window_from_wlr_surface(
     struct wlr_surface *wlr_surface_ptr)
 {
     if (NULL == wlr_surface_ptr) return NULL;
@@ -316,7 +316,7 @@ wlmtk_window_t *wlmaker_xdg_toplevel_window_from_wlr_surface(
             wlr_surface_get_root_surface(wlr_surface_ptr));
     if (NULL == wlr_xdg_toplevel_ptr ||
         NULL == wlr_xdg_toplevel_ptr->base->data) return NULL;
-    struct wlmaker_xdg_toplevel *wxt_ptr = wlr_xdg_toplevel_ptr->base->data;
+    struct neowmaker_xdg_toplevel *wxt_ptr = wlr_xdg_toplevel_ptr->base->data;
     return wxt_ptr->window_ptr;
 }
 
@@ -324,9 +324,9 @@ wlmtk_window_t *wlmaker_xdg_toplevel_window_from_wlr_surface(
 
 /* ------------------------------------------------------------------------- */
 /** Creates the toplevel, permitting injected calls to set properties. */
-struct wlmaker_xdg_toplevel *_wlmaker_xdg_toplevel_create_injected(
+struct neowmaker_xdg_toplevel *_neowmaker_xdg_toplevel_create_injected(
     struct wlr_xdg_toplevel *wlr_xdg_toplevel_ptr,
-    wlmaker_server_t *server_ptr,
+    neowmaker_server_t *server_ptr,
     uint32_t (*_set_maximized)(struct wlr_xdg_toplevel *, bool),
     uint32_t (*_set_fullscreen)(struct wlr_xdg_toplevel *, bool),
     uint32_t (*_set_size)(struct wlr_xdg_toplevel *, int32_t, int32_t),
@@ -340,46 +340,46 @@ struct wlmaker_xdg_toplevel *_wlmaker_xdg_toplevel_create_injected(
         return NULL;
     }
 
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = logged_calloc(
-        1, sizeof(struct wlmaker_xdg_toplevel));
-    if (NULL == wlmaker_xdg_toplevel_ptr) return NULL;
-    wlmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr = wlr_xdg_toplevel_ptr;
-    wlmaker_xdg_toplevel_ptr->server_ptr = server_ptr;
-    wlmaker_xdg_toplevel_ptr->_set_maximized = _set_maximized;
-    wlmaker_xdg_toplevel_ptr->_set_fullscreen = _set_fullscreen;
-    wlmaker_xdg_toplevel_ptr->_set_size = _set_size;
-    wlmaker_xdg_toplevel_ptr->_set_activated = _set_activated;
-    wlmaker_xdg_toplevel_ptr->_get_extents = _get_extents;
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = logged_calloc(
+        1, sizeof(struct neowmaker_xdg_toplevel));
+    if (NULL == neowmaker_xdg_toplevel_ptr) return NULL;
+    neowmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr = wlr_xdg_toplevel_ptr;
+    neowmaker_xdg_toplevel_ptr->server_ptr = server_ptr;
+    neowmaker_xdg_toplevel_ptr->_set_maximized = _set_maximized;
+    neowmaker_xdg_toplevel_ptr->_set_fullscreen = _set_fullscreen;
+    neowmaker_xdg_toplevel_ptr->_set_size = _set_size;
+    neowmaker_xdg_toplevel_ptr->_set_activated = _set_activated;
+    neowmaker_xdg_toplevel_ptr->_get_extents = _get_extents;
 
-    if (!wlmtk_base_init(&wlmaker_xdg_toplevel_ptr->base, NULL)) goto error;
+    if (!wlmtk_base_init(&neowmaker_xdg_toplevel_ptr->base, NULL)) goto error;
 
-    wlmaker_xdg_toplevel_ptr->surface_ptr = wlmtk_xdg_surface_create(
+    neowmaker_xdg_toplevel_ptr->surface_ptr = wlmtk_xdg_surface_create(
         wlr_xdg_toplevel_ptr->base,
         server_ptr->wlr_seat_ptr);
-    if (NULL == wlmaker_xdg_toplevel_ptr->surface_ptr) goto error;
+    if (NULL == neowmaker_xdg_toplevel_ptr->surface_ptr) goto error;
     wlmtk_base_set_content_element(
-        &wlmaker_xdg_toplevel_ptr->base,
-        wlmtk_surface_element(wlmaker_xdg_toplevel_ptr->surface_ptr));
+        &neowmaker_xdg_toplevel_ptr->base,
+        wlmtk_surface_element(neowmaker_xdg_toplevel_ptr->surface_ptr));
 
-    wlmaker_xdg_toplevel_ptr->window_ptr = wlmtk_window_create(
-        wlmtk_base_element(&wlmaker_xdg_toplevel_ptr->base),
+    neowmaker_xdg_toplevel_ptr->window_ptr = wlmtk_window_create(
+        wlmtk_base_element(&neowmaker_xdg_toplevel_ptr->base),
         wlmtk_window_style_to_ref(
-            wlmaker_xdg_toplevel_ptr->server_ptr->style_ptr->window_style_ptr),
+            neowmaker_xdg_toplevel_ptr->server_ptr->style_ptr->window_style_ptr),
         wlmtk_menu_style_to_ref(
-            wlmaker_xdg_toplevel_ptr->server_ptr->style_ptr->menu_style_ptr));
-    if (NULL == wlmaker_xdg_toplevel_ptr->window_ptr) goto error;
+            neowmaker_xdg_toplevel_ptr->server_ptr->style_ptr->menu_style_ptr));
+    if (NULL == neowmaker_xdg_toplevel_ptr->window_ptr) goto error;
     if (NULL != server_ptr->input_manager_ptr) {
         wlmtk_window_set_options(
-            wlmaker_xdg_toplevel_ptr->window_ptr,
+            neowmaker_xdg_toplevel_ptr->window_ptr,
             wlmim_cursor_options(
                 server_ptr->input_manager_ptr)->move_window_modifier);
     }
     wlmtk_window_set_properties(
-        wlmaker_xdg_toplevel_ptr->window_ptr,
+        neowmaker_xdg_toplevel_ptr->window_ptr,
         WLMTK_WINDOW_PROPERTY_RESIZABLE |
         WLMTK_WINDOW_PROPERTY_ICONIFIABLE |
         WLMTK_WINDOW_PROPERTY_CLOSABLE);
-    wlmtk_window_set_app_id(wlmaker_xdg_toplevel_ptr->window_ptr,
+    wlmtk_window_set_app_id(neowmaker_xdg_toplevel_ptr->window_ptr,
                             wlr_xdg_toplevel_ptr->app_id);
     wlmtk_util_client_t client = {};
     if (NULL != wlr_xdg_toplevel_ptr->resource) {
@@ -387,105 +387,105 @@ struct wlmaker_xdg_toplevel *_wlmaker_xdg_toplevel_create_injected(
             wlr_xdg_toplevel_ptr->resource->client,
             &client.pid, &client.uid, &client.gid);
     }
-    wlmtk_window_set_client(wlmaker_xdg_toplevel_ptr->window_ptr, &client);
+    wlmtk_window_set_client(neowmaker_xdg_toplevel_ptr->window_ptr, &client);
 
-    wlmaker_xdg_toplevel_ptr->tl_menu_ptr = wlmaker_tl_menu_create(
-        wlmaker_xdg_toplevel_ptr->window_ptr, server_ptr);
-    if (NULL == wlmaker_xdg_toplevel_ptr->tl_menu_ptr) goto error;
+    neowmaker_xdg_toplevel_ptr->tl_menu_ptr = neowmaker_tl_menu_create(
+        neowmaker_xdg_toplevel_ptr->window_ptr, server_ptr);
+    if (NULL == neowmaker_xdg_toplevel_ptr->tl_menu_ptr) goto error;
 
     wlmtk_util_connect_listener_signal(
         &wlr_xdg_toplevel_ptr->events.destroy,
-        &wlmaker_xdg_toplevel_ptr->destroy_listener,
-        _wlmaker_xdg_toplevel_handle_destroy);
+        &neowmaker_xdg_toplevel_ptr->destroy_listener,
+        _neowmaker_xdg_toplevel_handle_destroy);
     wlmtk_util_connect_listener_signal(
         &wlr_xdg_toplevel_ptr->events.request_maximize,
-        &wlmaker_xdg_toplevel_ptr->request_maximize_listener,
-        _wlmaker_xdg_toplevel_handle_request_maximize);
+        &neowmaker_xdg_toplevel_ptr->request_maximize_listener,
+        _neowmaker_xdg_toplevel_handle_request_maximize);
     wlmtk_util_connect_listener_signal(
         &wlr_xdg_toplevel_ptr->events.request_fullscreen,
-        &wlmaker_xdg_toplevel_ptr->request_fullscreen_listener,
-        _wlmaker_xdg_toplevel_handle_request_fullscreen);
+        &neowmaker_xdg_toplevel_ptr->request_fullscreen_listener,
+        _neowmaker_xdg_toplevel_handle_request_fullscreen);
     wlmtk_util_connect_listener_signal(
         &wlr_xdg_toplevel_ptr->events.request_minimize,
-        &wlmaker_xdg_toplevel_ptr->request_minimize_listener,
-        _wlmaker_xdg_toplevel_handle_request_minimize);
+        &neowmaker_xdg_toplevel_ptr->request_minimize_listener,
+        _neowmaker_xdg_toplevel_handle_request_minimize);
     wlmtk_util_connect_listener_signal(
         &wlr_xdg_toplevel_ptr->events.request_move,
-        &wlmaker_xdg_toplevel_ptr->request_move_listener,
-        _wlmaker_xdg_toplevel_handle_request_move);
+        &neowmaker_xdg_toplevel_ptr->request_move_listener,
+        _neowmaker_xdg_toplevel_handle_request_move);
     wlmtk_util_connect_listener_signal(
         &wlr_xdg_toplevel_ptr->events.request_resize,
-        &wlmaker_xdg_toplevel_ptr->request_resize_listener,
-        _wlmaker_xdg_toplevel_handle_request_resize);
+        &neowmaker_xdg_toplevel_ptr->request_resize_listener,
+        _neowmaker_xdg_toplevel_handle_request_resize);
     wlmtk_util_connect_listener_signal(
         &wlr_xdg_toplevel_ptr->events.request_show_window_menu,
-        &wlmaker_xdg_toplevel_ptr->request_show_window_menu_listener,
-        _wlmaker_xdg_toplevel_handle_request_show_window_menu);
+        &neowmaker_xdg_toplevel_ptr->request_show_window_menu_listener,
+        _neowmaker_xdg_toplevel_handle_request_show_window_menu);
     wlmtk_util_connect_listener_signal(
         &wlr_xdg_toplevel_ptr->events.set_parent,
-        &wlmaker_xdg_toplevel_ptr->set_parent_listener,
-        _wlmaker_xdg_toplevel_handle_set_parent);
+        &neowmaker_xdg_toplevel_ptr->set_parent_listener,
+        _neowmaker_xdg_toplevel_handle_set_parent);
     wlmtk_util_connect_listener_signal(
         &wlr_xdg_toplevel_ptr->events.set_title,
-        &wlmaker_xdg_toplevel_ptr->set_title_listener,
-        _wlmaker_xdg_toplevel_handle_set_title);
+        &neowmaker_xdg_toplevel_ptr->set_title_listener,
+        _neowmaker_xdg_toplevel_handle_set_title);
     wlmtk_util_connect_listener_signal(
         &wlr_xdg_toplevel_ptr->events.set_app_id,
-        &wlmaker_xdg_toplevel_ptr->set_app_id_listener,
-        _wlmaker_xdg_toplevel_handle_set_app_id);
+        &neowmaker_xdg_toplevel_ptr->set_app_id_listener,
+        _neowmaker_xdg_toplevel_handle_set_app_id);
 
     wlmtk_util_connect_listener_signal(
         &wlr_xdg_toplevel_ptr->base->events.new_popup,
-        &wlmaker_xdg_toplevel_ptr->new_popup_listener,
-        _wlmaker_xdg_toplevel_handle_new_popup);
+        &neowmaker_xdg_toplevel_ptr->new_popup_listener,
+        _neowmaker_xdg_toplevel_handle_new_popup);
 
     wlmtk_surface_connect_map_listener_signal(
-        wlmaker_xdg_toplevel_ptr->surface_ptr,
-        &wlmaker_xdg_toplevel_ptr->surface_map_listener,
-        _wlmaker_xdg_toplevel_handle_surface_map);
+        neowmaker_xdg_toplevel_ptr->surface_ptr,
+        &neowmaker_xdg_toplevel_ptr->surface_map_listener,
+        _neowmaker_xdg_toplevel_handle_surface_map);
     wlmtk_surface_connect_unmap_listener_signal(
-        wlmaker_xdg_toplevel_ptr->surface_ptr,
-        &wlmaker_xdg_toplevel_ptr->surface_unmap_listener,
-        _wlmaker_xdg_toplevel_handle_surface_unmap);
+        neowmaker_xdg_toplevel_ptr->surface_ptr,
+        &neowmaker_xdg_toplevel_ptr->surface_unmap_listener,
+        _neowmaker_xdg_toplevel_handle_surface_unmap);
 
     wlmtk_util_connect_listener_signal(
-        &wlmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr->base->surface->events.commit,
-        &wlmaker_xdg_toplevel_ptr->surface_commit_listener,
-        _wlmaker_xdg_toplevel_handle_surface_commit);
+        &neowmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr->base->surface->events.commit,
+        &neowmaker_xdg_toplevel_ptr->surface_commit_listener,
+        _neowmaker_xdg_toplevel_handle_surface_commit);
 
     wlmtk_util_connect_listener_signal(
-        &wlmtk_window_events(wlmaker_xdg_toplevel_ptr->window_ptr)->request_close,
-        &wlmaker_xdg_toplevel_ptr->window_request_close_listener,
-        _wlmaker_xdg_toplevel_handle_window_request_close);
+        &wlmtk_window_events(neowmaker_xdg_toplevel_ptr->window_ptr)->request_close,
+        &neowmaker_xdg_toplevel_ptr->window_request_close_listener,
+        _neowmaker_xdg_toplevel_handle_window_request_close);
     wlmtk_util_connect_listener_signal(
-        &wlmtk_window_events(wlmaker_xdg_toplevel_ptr->window_ptr)->set_activated,
-        &wlmaker_xdg_toplevel_ptr->window_set_activated_listener,
-        _wlmaker_xdg_toplevel_handle_window_set_activated);
+        &wlmtk_window_events(neowmaker_xdg_toplevel_ptr->window_ptr)->set_activated,
+        &neowmaker_xdg_toplevel_ptr->window_set_activated_listener,
+        _neowmaker_xdg_toplevel_handle_window_set_activated);
     wlmtk_util_connect_listener_signal(
-        &wlmtk_window_events(wlmaker_xdg_toplevel_ptr->window_ptr)->request_size,
-        &wlmaker_xdg_toplevel_ptr->window_request_size_listener,
-        _wlmaker_xdg_toplevel_handle_window_request_size);
+        &wlmtk_window_events(neowmaker_xdg_toplevel_ptr->window_ptr)->request_size,
+        &neowmaker_xdg_toplevel_ptr->window_request_size_listener,
+        _neowmaker_xdg_toplevel_handle_window_request_size);
     wlmtk_util_connect_listener_signal(
-        &wlmtk_window_events(wlmaker_xdg_toplevel_ptr->window_ptr)->request_fullscreen,
-        &wlmaker_xdg_toplevel_ptr->window_request_fullscreen_listener,
-        _wlmaker_xdg_toplevel_handle_window_request_fullscreen);
+        &wlmtk_window_events(neowmaker_xdg_toplevel_ptr->window_ptr)->request_fullscreen,
+        &neowmaker_xdg_toplevel_ptr->window_request_fullscreen_listener,
+        _neowmaker_xdg_toplevel_handle_window_request_fullscreen);
     wlmtk_util_connect_listener_signal(
-        &wlmtk_window_events(wlmaker_xdg_toplevel_ptr->window_ptr)->request_maximized,
-        &wlmaker_xdg_toplevel_ptr->window_request_maximized_listener,
-        _wlmaker_xdg_toplevel_handle_window_request_maximized);
+        &wlmtk_window_events(neowmaker_xdg_toplevel_ptr->window_ptr)->request_maximized,
+        &neowmaker_xdg_toplevel_ptr->window_request_maximized_listener,
+        _neowmaker_xdg_toplevel_handle_window_request_maximized);
 
-    wlmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr->base->data =
-        wlmaker_xdg_toplevel_ptr;
+    neowmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr->base->data =
+        neowmaker_xdg_toplevel_ptr;
 
     wl_signal_emit(
         &server_ptr->window_created_event,
-        wlmaker_xdg_toplevel_ptr->window_ptr);
+        neowmaker_xdg_toplevel_ptr->window_ptr);
 
-    bs_log(BS_INFO, "Created XDG toplevel %p", wlmaker_xdg_toplevel_ptr);
-    return wlmaker_xdg_toplevel_ptr;
+    bs_log(BS_INFO, "Created XDG toplevel %p", neowmaker_xdg_toplevel_ptr);
+    return neowmaker_xdg_toplevel_ptr;
 
 error:
-    wlmaker_xdg_toplevel_destroy(wlmaker_xdg_toplevel_ptr);
+    neowmaker_xdg_toplevel_destroy(neowmaker_xdg_toplevel_ptr);
     return NULL;
 }
 
@@ -494,13 +494,13 @@ error:
  * Sends pending properties as configure() to the client, after 1st commit.
  *
  * If the first commit hasn't happened yet, the properties will not be sent.
- * A later call to @ref _wlmaker_xdg_toplevel_flush_properties will then flush
- * them. See @ref wlmaker_xdg_toplevel::pending.
+ * A later call to @ref _neowmaker_xdg_toplevel_flush_properties will then flush
+ * them. See @ref neowmaker_xdg_toplevel::pending.
  *
  * @param wxt_ptr
  */
-void _wlmaker_xdg_toplevel_flush_properties(
-    struct wlmaker_xdg_toplevel *wxt_ptr)
+void _neowmaker_xdg_toplevel_flush_properties(
+    struct neowmaker_xdg_toplevel *wxt_ptr)
 {
     if (!wxt_ptr->wlr_xdg_toplevel_ptr->base->initialized) return;
 
@@ -540,7 +540,7 @@ void _wlmaker_xdg_toplevel_flush_properties(
  *
  * @param wxt_ptr
  */
-void _wlmaker_xdg_toplevel_try_map(struct wlmaker_xdg_toplevel *wxt_ptr)
+void _neowmaker_xdg_toplevel_try_map(struct neowmaker_xdg_toplevel *wxt_ptr)
 {
     if (!wxt_ptr->mapped) return;
     struct wlr_box committed_size = wlmtk_window_get_size(wxt_ptr->window_ptr);
@@ -554,24 +554,24 @@ void _wlmaker_xdg_toplevel_try_map(struct wlmaker_xdg_toplevel *wxt_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-/** The XDG toplevel is destroyed: Destry the wlmaker toplevel, too. */
-void _wlmaker_xdg_toplevel_handle_destroy(
+/** The XDG toplevel is destroyed: Destry the neowmaker toplevel, too. */
+void _neowmaker_xdg_toplevel_handle_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, destroy_listener);
-    wlmaker_xdg_toplevel_destroy(wlmaker_xdg_toplevel_ptr);
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, destroy_listener);
+    neowmaker_xdg_toplevel_destroy(neowmaker_xdg_toplevel_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** The XDG toplevel requests to be maximized. */
-void _wlmaker_xdg_toplevel_handle_request_maximize(
+void _neowmaker_xdg_toplevel_handle_request_maximize(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, request_maximize_listener);
+    struct neowmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, request_maximize_listener);
 
     wlmtk_window_request_maximized(
         wxt_ptr->window_ptr,
@@ -580,13 +580,13 @@ void _wlmaker_xdg_toplevel_handle_request_maximize(
 
 /* ------------------------------------------------------------------------- */
 /** The XDG toplevel (client) requests to be put in fullscreen. */
-void _wlmaker_xdg_toplevel_handle_request_fullscreen(
+void _neowmaker_xdg_toplevel_handle_request_fullscreen(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
+    struct neowmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
         listener_ptr,
-        struct wlmaker_xdg_toplevel,
+        struct neowmaker_xdg_toplevel,
         request_fullscreen_listener);
 
     // If the request is to enable fullscreen: Set the requested output.
@@ -603,124 +603,124 @@ void _wlmaker_xdg_toplevel_handle_request_fullscreen(
 
 /* ------------------------------------------------------------------------- */
 /** The XDG toplevel requests to be minimized. */
-void _wlmaker_xdg_toplevel_handle_request_minimize(
+void _neowmaker_xdg_toplevel_handle_request_minimize(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, request_minimize_listener);
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, request_minimize_listener);
 
-    wlmtk_window_request_minimize(wlmaker_xdg_toplevel_ptr->window_ptr);
+    wlmtk_window_request_minimize(neowmaker_xdg_toplevel_ptr->window_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** The XDG toplevel requests to be moved. */
-void _wlmaker_xdg_toplevel_handle_request_move(
+void _neowmaker_xdg_toplevel_handle_request_move(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, request_move_listener);
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, request_move_listener);
 
     wlmtk_workspace_t *workspace_ptr = wlmtk_window_get_workspace(
-        wlmaker_xdg_toplevel_ptr->window_ptr);
+        neowmaker_xdg_toplevel_ptr->window_ptr);
     if (NULL == workspace_ptr) return;
 
     wlmtk_workspace_begin_window_move(
         workspace_ptr,
-        wlmaker_xdg_toplevel_ptr->window_ptr);
+        neowmaker_xdg_toplevel_ptr->window_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** The XDG toplevel requests to be resized. */
-void _wlmaker_xdg_toplevel_handle_request_resize(
+void _neowmaker_xdg_toplevel_handle_request_resize(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, request_resize_listener);
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, request_resize_listener);
     struct wlr_xdg_toplevel_resize_event *resize_event_ptr = data_ptr;
 
     wlmtk_workspace_t *workspace_ptr = wlmtk_window_get_workspace(
-        wlmaker_xdg_toplevel_ptr->window_ptr);
+        neowmaker_xdg_toplevel_ptr->window_ptr);
     if (NULL == workspace_ptr) return;
 
     wlmtk_workspace_begin_window_resize(
         workspace_ptr,
-        wlmaker_xdg_toplevel_ptr->window_ptr,
+        neowmaker_xdg_toplevel_ptr->window_ptr,
         resize_event_ptr->edges);
 }
 
 /* ------------------------------------------------------------------------- */
 /** The XDG toplevel requests to show the window menu. */
-void _wlmaker_xdg_toplevel_handle_request_show_window_menu(
+void _neowmaker_xdg_toplevel_handle_request_show_window_menu(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
         listener_ptr,
-        struct wlmaker_xdg_toplevel,
+        struct neowmaker_xdg_toplevel,
         request_show_window_menu_listener);
 
     wlmtk_window_menu_set_enabled(
-        wlmaker_xdg_toplevel_ptr->window_ptr,
-        !wlmtk_menu_is_open(wlmtk_window_menu(wlmaker_xdg_toplevel_ptr->window_ptr)));
+        neowmaker_xdg_toplevel_ptr->window_ptr,
+        !wlmtk_menu_is_open(wlmtk_window_menu(neowmaker_xdg_toplevel_ptr->window_ptr)));
 }
 
 /* ------------------------------------------------------------------------- */
 /** The XDG toplevel sets the parent. */
-void _wlmaker_xdg_toplevel_handle_set_parent(
+void _neowmaker_xdg_toplevel_handle_set_parent(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, set_parent_listener);
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, set_parent_listener);
 
-    bs_log(BS_ERROR, "TODO: set_parent %p", wlmaker_xdg_toplevel_ptr);
+    bs_log(BS_ERROR, "TODO: set_parent %p", neowmaker_xdg_toplevel_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** The XDG toplevel sets the title. */
-void _wlmaker_xdg_toplevel_handle_set_title(
+void _neowmaker_xdg_toplevel_handle_set_title(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, set_title_listener);
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, set_title_listener);
 
     wlmtk_window_set_title(
-        wlmaker_xdg_toplevel_ptr->window_ptr,
-        wlmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr->title);
+        neowmaker_xdg_toplevel_ptr->window_ptr,
+        neowmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr->title);
 }
 
 /* ------------------------------------------------------------------------- */
 /** The XDG toplevel sets the app ID. */
-void _wlmaker_xdg_toplevel_handle_set_app_id(
+void _neowmaker_xdg_toplevel_handle_set_app_id(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, set_app_id_listener);
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, set_app_id_listener);
 
     wlmtk_window_set_app_id(
-        wlmaker_xdg_toplevel_ptr->window_ptr,
-        wlmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr->app_id);
+        neowmaker_xdg_toplevel_ptr->window_ptr,
+        neowmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr->app_id);
 }
 
 /* ------------------------------------------------------------------------- */
 /** The XDG toplevel adds a new popup. */
-void _wlmaker_xdg_toplevel_handle_new_popup(
+void _neowmaker_xdg_toplevel_handle_new_popup(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, new_popup_listener);
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, new_popup_listener);
     struct wlr_xdg_popup *wlr_xdg_popup_ptr = data_ptr;
 
-    wlmaker_xdg_popup_t *xdg_popup_ptr = wlmaker_xdg_popup_create(
+    neowmaker_xdg_popup_t *xdg_popup_ptr = neowmaker_xdg_popup_create(
         wlr_xdg_popup_ptr,
-        wlmaker_xdg_toplevel_ptr->server_ptr->wlr_seat_ptr,
-        wlmaker_xdg_toplevel_ptr->server_ptr->wlr_output_layout_ptr);
+        neowmaker_xdg_toplevel_ptr->server_ptr->wlr_seat_ptr,
+        neowmaker_xdg_toplevel_ptr->server_ptr->wlr_output_layout_ptr);
     if (NULL == xdg_popup_ptr) {
         wl_resource_post_error(
             wlr_xdg_popup_ptr->resource,
@@ -730,31 +730,31 @@ void _wlmaker_xdg_toplevel_handle_new_popup(
     }
 
     wlmtk_base_push_element(
-        &wlmaker_xdg_toplevel_ptr->base,
-        wlmaker_xdg_popup_element(xdg_popup_ptr));
+        &neowmaker_xdg_toplevel_ptr->base,
+        neowmaker_xdg_popup_element(xdg_popup_ptr));
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles the XDG's surface map event. */
-void _wlmaker_xdg_toplevel_handle_surface_map(
+void _neowmaker_xdg_toplevel_handle_surface_map(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, surface_map_listener);
+    struct neowmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, surface_map_listener);
 
     wxt_ptr->mapped = true;
-    _wlmaker_xdg_toplevel_try_map(wxt_ptr);
+    _neowmaker_xdg_toplevel_try_map(wxt_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles when the XDG surface is to be unmapped. */
-void _wlmaker_xdg_toplevel_handle_surface_unmap(
+void _neowmaker_xdg_toplevel_handle_surface_unmap(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, surface_unmap_listener);
+    struct neowmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, surface_unmap_listener);
 
     wxt_ptr->mapped = false;
     if (NULL != wlmtk_window_get_workspace(wxt_ptr->window_ptr)) {
@@ -766,12 +766,12 @@ void _wlmaker_xdg_toplevel_handle_surface_unmap(
 
 /* ------------------------------------------------------------------------- */
 /** Handles XDG surface commits. */
-void _wlmaker_xdg_toplevel_handle_surface_commit(
+void _neowmaker_xdg_toplevel_handle_surface_commit(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
-        listener_ptr, struct wlmaker_xdg_toplevel, surface_commit_listener);
+    struct neowmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
+        listener_ptr, struct neowmaker_xdg_toplevel, surface_commit_listener);
 
     struct wlr_xdg_surface *wlr_xdg_surface_ptr =
         wxt_ptr->wlr_xdg_toplevel_ptr->base;
@@ -786,14 +786,14 @@ void _wlmaker_xdg_toplevel_handle_surface_commit(
     wlmtk_window_commit_size(wxt_ptr->window_ptr, geo.width, geo.height);
 
     if (0 != wxt_ptr->pending.properties) {
-        _wlmaker_xdg_toplevel_flush_properties(wxt_ptr);
+        _neowmaker_xdg_toplevel_flush_properties(wxt_ptr);
     } else if (wlr_xdg_surface_ptr->initial_commit) {
         wlr_xdg_surface_schedule_configure(wlr_xdg_surface_ptr);
     }
 
     wxt_ptr->committed_serial =
         wxt_ptr->wlr_xdg_toplevel_ptr->base->current.configure_serial;
-    _wlmaker_xdg_toplevel_try_map(wxt_ptr);
+    _neowmaker_xdg_toplevel_try_map(wxt_ptr);
 
     if (wxt_ptr->wlr_xdg_toplevel_ptr->current.fullscreen !=
         wlmtk_window_is_fullscreen(wxt_ptr->window_ptr)) {
@@ -810,50 +810,50 @@ void _wlmaker_xdg_toplevel_handle_surface_commit(
 
 /* ------------------------------------------------------------------------- */
 /** Handles the window's request_close event: Forwards to the toplevel. */
-void _wlmaker_xdg_toplevel_handle_window_request_close(
+void _neowmaker_xdg_toplevel_handle_window_request_close(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
         listener_ptr,
-        struct wlmaker_xdg_toplevel,
+        struct neowmaker_xdg_toplevel,
         window_request_close_listener);
 
     wlr_xdg_toplevel_send_close(
-        wlmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr);
+        neowmaker_xdg_toplevel_ptr->wlr_xdg_toplevel_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles the window's activation event: Forwards to the toplevel. */
-void _wlmaker_xdg_toplevel_handle_window_set_activated(
+void _neowmaker_xdg_toplevel_handle_window_set_activated(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr = BS_CONTAINER_OF(
         listener_ptr,
-        struct wlmaker_xdg_toplevel,
+        struct neowmaker_xdg_toplevel,
         window_set_activated_listener);
 
-    wlmaker_xdg_toplevel_ptr->pending.properties |= WXT_PROP_ACTIVATED;
-    wlmaker_xdg_toplevel_ptr->pending.activated =
-        wlmtk_window_is_activated(wlmaker_xdg_toplevel_ptr->window_ptr);
-    _wlmaker_xdg_toplevel_flush_properties(wlmaker_xdg_toplevel_ptr);
-    if (NULL != wlmaker_xdg_toplevel_ptr->surface_ptr) {
+    neowmaker_xdg_toplevel_ptr->pending.properties |= WXT_PROP_ACTIVATED;
+    neowmaker_xdg_toplevel_ptr->pending.activated =
+        wlmtk_window_is_activated(neowmaker_xdg_toplevel_ptr->window_ptr);
+    _neowmaker_xdg_toplevel_flush_properties(neowmaker_xdg_toplevel_ptr);
+    if (NULL != neowmaker_xdg_toplevel_ptr->surface_ptr) {
         wlmtk_surface_set_activated(
-            wlmaker_xdg_toplevel_ptr->surface_ptr,
-            wlmtk_window_is_activated(wlmaker_xdg_toplevel_ptr->window_ptr));
+            neowmaker_xdg_toplevel_ptr->surface_ptr,
+            wlmtk_window_is_activated(neowmaker_xdg_toplevel_ptr->window_ptr));
     }
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles the window's request for size. */
-void _wlmaker_xdg_toplevel_handle_window_request_size(
+void _neowmaker_xdg_toplevel_handle_window_request_size(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
+    struct neowmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
         listener_ptr,
-        struct wlmaker_xdg_toplevel,
+        struct neowmaker_xdg_toplevel,
         window_request_size_listener);
     const struct wlr_box *box_ptr = data_ptr;
 
@@ -863,48 +863,48 @@ void _wlmaker_xdg_toplevel_handle_window_request_size(
     wxt_ptr->pending.width = box_ptr->width;
     wxt_ptr->pending.height = box_ptr->height;
     wxt_ptr->pending.properties |= WXT_PROP_SIZE;
-    _wlmaker_xdg_toplevel_flush_properties(wxt_ptr);
+    _neowmaker_xdg_toplevel_flush_properties(wxt_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles the window's request for going to fullscreen. */
-void _wlmaker_xdg_toplevel_handle_window_request_fullscreen(
+void _neowmaker_xdg_toplevel_handle_window_request_fullscreen(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
+    struct neowmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
         listener_ptr,
-        struct wlmaker_xdg_toplevel,
+        struct neowmaker_xdg_toplevel,
         window_request_fullscreen_listener);
     bool *fullscreen_ptr = data_ptr;
 
     wxt_ptr->pending.properties |= WXT_PROP_FULLSCREEN;
     wxt_ptr->pending.fullscreen = *fullscreen_ptr;
     if (wxt_ptr->pending.fullscreen) wxt_ptr->pending.maximized = false;
-    _wlmaker_xdg_toplevel_flush_properties(wxt_ptr);
+    _neowmaker_xdg_toplevel_flush_properties(wxt_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles the window's request for going to maximized. */
-void _wlmaker_xdg_toplevel_handle_window_request_maximized(
+void _neowmaker_xdg_toplevel_handle_window_request_maximized(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    struct wlmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
+    struct neowmaker_xdg_toplevel *wxt_ptr = BS_CONTAINER_OF(
         listener_ptr,
-        struct wlmaker_xdg_toplevel,
+        struct neowmaker_xdg_toplevel,
         window_request_maximized_listener);
     bool *maximized_ptr = data_ptr;
 
     wxt_ptr->pending.properties |= WXT_PROP_MAXIMIZED;
     wxt_ptr->pending.maximized = *maximized_ptr;
-    _wlmaker_xdg_toplevel_flush_properties(wxt_ptr);
+    _neowmaker_xdg_toplevel_flush_properties(wxt_ptr);
 }
 
 /** == Unit test helpers =================================================== */
 
 /** Data needed for using an output layout for tests. */
-struct _wlmaker_test_layout {
+struct _neowmaker_test_layout {
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
     struct wl_display         *wl_display_ptr;
     struct wlr_output_layout  *wlr_output_layout_ptr;
@@ -912,13 +912,13 @@ struct _wlmaker_test_layout {
 #endif
 };
 
-static bool _wlmaker_test_layout_init(struct _wlmaker_test_layout *tl_ptr);
-static void _wlmaker_test_layout_fini(struct _wlmaker_test_layout *tl_ptr);
+static bool _neowmaker_test_layout_init(struct _neowmaker_test_layout *tl_ptr);
+static void _neowmaker_test_layout_fini(struct _neowmaker_test_layout *tl_ptr);
 
-/** Initializes @ref _wlmaker_test_layout */
-bool _wlmaker_test_layout_init(struct _wlmaker_test_layout *tl_ptr)
+/** Initializes @ref _neowmaker_test_layout */
+bool _neowmaker_test_layout_init(struct _neowmaker_test_layout *tl_ptr)
 {
-    *tl_ptr = (struct _wlmaker_test_layout){};
+    *tl_ptr = (struct _neowmaker_test_layout){};
 
     tl_ptr->wl_display_ptr = wl_display_create();
     if (NULL == tl_ptr->wl_display_ptr) return false;
@@ -926,7 +926,7 @@ bool _wlmaker_test_layout_init(struct _wlmaker_test_layout *tl_ptr)
     tl_ptr->wlr_output_layout_ptr = wlr_output_layout_create(
         tl_ptr->wl_display_ptr);
     if (NULL == tl_ptr->wl_display_ptr) {
-        _wlmaker_test_layout_fini(tl_ptr);
+        _neowmaker_test_layout_fini(tl_ptr);
         return false;
     }
 
@@ -938,8 +938,8 @@ bool _wlmaker_test_layout_init(struct _wlmaker_test_layout *tl_ptr)
     return true;
 }
 
-/** Un-initializes @ref _wlmaker_test_layout */
-void _wlmaker_test_layout_fini(struct _wlmaker_test_layout *tl_ptr)
+/** Un-initializes @ref _neowmaker_test_layout */
+void _neowmaker_test_layout_fini(struct _neowmaker_test_layout *tl_ptr)
 {
     if (NULL != tl_ptr->wl_display_ptr) {
         wl_display_destroy(tl_ptr->wl_display_ptr);
@@ -954,9 +954,9 @@ struct _xdg_toplevel_test_data {
     struct wlr_xdg_surface    wlr_xdg_surface;
     struct wlr_xdg_toplevel   wlr_xdg_toplevel;
 
-    struct _wlmaker_test_layout test_layout;
-    wlmaker_config_style_t    style;
-    wlmaker_server_t          server;
+    struct _neowmaker_test_layout test_layout;
+    neowmaker_config_style_t    style;
+    neowmaker_server_t          server;
 
     int32_t                   set_size_width;
     int32_t                   set_size_height;
@@ -971,7 +971,7 @@ struct _xdg_toplevel_test_data {
 };
 
 /** A fake for wlr_xdg_toplevel_set_maximized(). Records the call. */
-uint32_t _wlmaker_xdg_toplevel_fake_set_maximized(
+uint32_t _neowmaker_xdg_toplevel_fake_set_maximized(
     struct wlr_xdg_toplevel *wlr_xdg_toplevel_ptr,
     __UNUSED__ bool maximized)
 {
@@ -983,7 +983,7 @@ uint32_t _wlmaker_xdg_toplevel_fake_set_maximized(
 }
 
 /** A fake for wlr_xdg_toplevel_set_fullscreen(). Records the call. */
-uint32_t _wlmaker_xdg_toplevel_fake_set_fullscreen(
+uint32_t _neowmaker_xdg_toplevel_fake_set_fullscreen(
     struct wlr_xdg_toplevel *wlr_xdg_toplevel_ptr,
     __UNUSED__ bool fullscreen)
 {
@@ -995,7 +995,7 @@ uint32_t _wlmaker_xdg_toplevel_fake_set_fullscreen(
 }
 
 /** A fake for wlr_xdg_toplevel_set_size(). Records the call. */
-uint32_t _wlmaker_xdg_toplevel_fake_set_size(
+uint32_t _neowmaker_xdg_toplevel_fake_set_size(
     struct wlr_xdg_toplevel *wlr_xdg_toplevel_ptr,
     int32_t width,
     int32_t height)
@@ -1010,7 +1010,7 @@ uint32_t _wlmaker_xdg_toplevel_fake_set_size(
 }
 
 /** A fake for wlr_xdg_toplevel_set_activated(). Records the call. */
-uint32_t _wlmaker_xdg_toplevel_fake_set_activated(
+uint32_t _neowmaker_xdg_toplevel_fake_set_activated(
     struct wlr_xdg_toplevel *wlr_xdg_toplevel_ptr,
     __UNUSED__ bool activated)
 {
@@ -1022,7 +1022,7 @@ uint32_t _wlmaker_xdg_toplevel_fake_set_activated(
 }
 
 /** A fake for wlr_surface_get_extents(). Sets box to empty. */
-void _wlmaker_xdg_toplevel_fake_get_extents_empty(
+void _neowmaker_xdg_toplevel_fake_get_extents_empty(
     __UNUSED__ struct wlr_surface *wlr_surface_ptr,
     struct wlr_box *box_ptr)
 {
@@ -1030,7 +1030,7 @@ void _wlmaker_xdg_toplevel_fake_get_extents_empty(
 }
 
 /** A fake for wlr_surface_get_extents(). Sets box to fixed size. */
-void _wlmaker_xdg_toplevel_fake_get_extents_64x32(
+void _neowmaker_xdg_toplevel_fake_get_extents_64x32(
     __UNUSED__ struct wlr_surface *wlr_surface_ptr,
     struct wlr_box *box_ptr)
 {
@@ -1039,37 +1039,37 @@ void _wlmaker_xdg_toplevel_fake_get_extents_64x32(
 
 /* == Unit tests =========================================================== */
 
-static void *_wlmaker_xdg_toplevel_test_setup(void);
-static void _wlmaker_xdg_toplevel_test_teardown(void *test_context_ptr);
+static void *_neowmaker_xdg_toplevel_test_setup(void);
+static void _neowmaker_xdg_toplevel_test_teardown(void *test_context_ptr);
 
-static void _wlmaker_xdg_toplevel_test_maximize(bs_test_t *test_ptr);
-static void _wlmaker_xdg_toplevel_test_fullscreen(bs_test_t *test_ptr);
-static void _wlmaker_xdg_toplevel_test_size(bs_test_t *test_ptr);
-static void _wlmaker_xdg_toplevel_test_activated(bs_test_t *test_ptr);
-static void _wlmaker_xdg_toplevel_test_map(bs_test_t *test_ptr);
-static void _wlmaker_xdg_toplevel_test_map_nogeo(bs_test_t *test_ptr);
+static void _neowmaker_xdg_toplevel_test_maximize(bs_test_t *test_ptr);
+static void _neowmaker_xdg_toplevel_test_fullscreen(bs_test_t *test_ptr);
+static void _neowmaker_xdg_toplevel_test_size(bs_test_t *test_ptr);
+static void _neowmaker_xdg_toplevel_test_activated(bs_test_t *test_ptr);
+static void _neowmaker_xdg_toplevel_test_map(bs_test_t *test_ptr);
+static void _neowmaker_xdg_toplevel_test_map_nogeo(bs_test_t *test_ptr);
 
 /** Unit test cases. */
 const bs_test_case_t _test_cases[] = {
-    { true, "maximize", _wlmaker_xdg_toplevel_test_maximize },
-    { true, "fullscreen", _wlmaker_xdg_toplevel_test_fullscreen },
-    { true, "size", _wlmaker_xdg_toplevel_test_size },
-    { true, "activated", _wlmaker_xdg_toplevel_test_activated },
-    { true, "map", _wlmaker_xdg_toplevel_test_map },
-    { true, "map_nogeo", _wlmaker_xdg_toplevel_test_map_nogeo },
+    { true, "maximize", _neowmaker_xdg_toplevel_test_maximize },
+    { true, "fullscreen", _neowmaker_xdg_toplevel_test_fullscreen },
+    { true, "size", _neowmaker_xdg_toplevel_test_size },
+    { true, "activated", _neowmaker_xdg_toplevel_test_activated },
+    { true, "map", _neowmaker_xdg_toplevel_test_map },
+    { true, "map_nogeo", _neowmaker_xdg_toplevel_test_map_nogeo },
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_xdg_toplevel_test_set = BS_TEST_SET_CONTEXT(
+const bs_test_set_t neowmaker_xdg_toplevel_test_set = BS_TEST_SET_CONTEXT(
     true,
     "xdg_toplevel",
     _test_cases,
-    _wlmaker_xdg_toplevel_test_setup,
-    _wlmaker_xdg_toplevel_test_teardown);
+    _neowmaker_xdg_toplevel_test_setup,
+    _neowmaker_xdg_toplevel_test_teardown);
 
 /* ------------------------------------------------------------------------- */
 /** Creates a @ref _xdg_toplevel_test_data in the test context. */
-void *_wlmaker_xdg_toplevel_test_setup(void)
+void *_neowmaker_xdg_toplevel_test_setup(void)
 {
     struct _xdg_toplevel_test_data *td_ptr = logged_calloc(
         1, sizeof(struct _xdg_toplevel_test_data));
@@ -1077,14 +1077,14 @@ void *_wlmaker_xdg_toplevel_test_setup(void)
     td_ptr->wlr_surface.data = td_ptr;
     td_ptr->wlr_xdg_surface.surface = &td_ptr->wlr_surface;
     td_ptr->wlr_xdg_toplevel.base = &td_ptr->wlr_xdg_surface;
-    td_ptr->style = (wlmaker_config_style_t){
+    td_ptr->style = (neowmaker_config_style_t){
         .window_style_ptr = wlmtk_window_style_create(),
         .menu_style_ptr = wlmtk_menu_style_create(),
     };
     if (NULL == td_ptr->style.window_style_ptr ||
         NULL == td_ptr->style.menu_style_ptr) goto error;
 
-    if (!_wlmaker_test_layout_init(&td_ptr->test_layout)) goto error;
+    if (!_neowmaker_test_layout_init(&td_ptr->test_layout)) goto error;
     wlr_output_layout_add_auto(
         td_ptr->test_layout.wlr_output_layout_ptr,
         &td_ptr->test_layout.wlr_output);
@@ -1133,13 +1133,13 @@ void *_wlmaker_xdg_toplevel_test_setup(void)
     return td_ptr;
 
 error:
-    _wlmaker_xdg_toplevel_test_teardown(td_ptr);
+    _neowmaker_xdg_toplevel_test_teardown(td_ptr);
     return NULL;
 }
 
 /* ------------------------------------------------------------------------- */
 /** Tear down XDG toplevel data. */
-void _wlmaker_xdg_toplevel_test_teardown(void *test_context_ptr)
+void _neowmaker_xdg_toplevel_test_teardown(void *test_context_ptr)
 {
     struct _xdg_toplevel_test_data *td_ptr = test_context_ptr;
 
@@ -1150,7 +1150,7 @@ void _wlmaker_xdg_toplevel_test_teardown(void *test_context_ptr)
 
     wlr_scene_node_destroy(&td_ptr->server.wlr_scene_ptr->tree.node);
 
-    _wlmaker_test_layout_fini(&td_ptr->test_layout);
+    _neowmaker_test_layout_fini(&td_ptr->test_layout);
 
     if (NULL != td_ptr->style.window_style_ptr) {
         wlmtk_window_style_ref_release(
@@ -1166,7 +1166,7 @@ void _wlmaker_xdg_toplevel_test_teardown(void *test_context_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Tests maximize requests, from client & window. */
-void _wlmaker_xdg_toplevel_test_maximize(bs_test_t *test_ptr)
+void _neowmaker_xdg_toplevel_test_maximize(bs_test_t *test_ptr)
 {
     struct _xdg_toplevel_test_data *td_ptr =
         BS_ASSERT_NOTNULL(bs_test_context(test_ptr));
@@ -1177,15 +1177,15 @@ void _wlmaker_xdg_toplevel_test_maximize(bs_test_t *test_ptr)
     wlmtk_util_connect_test_listener(
         &td_ptr->server.window_destroyed_event, &destroyed);
 
-    struct wlmaker_xdg_toplevel *wxt_ptr =
-        _wlmaker_xdg_toplevel_create_injected(
+    struct neowmaker_xdg_toplevel *wxt_ptr =
+        _neowmaker_xdg_toplevel_create_injected(
             &td_ptr->wlr_xdg_toplevel,
             &td_ptr->server,
-            _wlmaker_xdg_toplevel_fake_set_maximized,
-            _wlmaker_xdg_toplevel_fake_set_fullscreen,
-            _wlmaker_xdg_toplevel_fake_set_size,
-            _wlmaker_xdg_toplevel_fake_set_activated,
-            _wlmaker_xdg_toplevel_fake_get_extents_empty);
+            _neowmaker_xdg_toplevel_fake_set_maximized,
+            _neowmaker_xdg_toplevel_fake_set_fullscreen,
+            _neowmaker_xdg_toplevel_fake_set_size,
+            _neowmaker_xdg_toplevel_fake_set_activated,
+            _neowmaker_xdg_toplevel_fake_get_extents_empty);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, wxt_ptr);
     BS_TEST_VERIFY_EQ(test_ptr, 1, created.calls);
 
@@ -1223,26 +1223,26 @@ void _wlmaker_xdg_toplevel_test_maximize(bs_test_t *test_ptr)
         &wlmtk_window_events(wxt_ptr->window_ptr)->request_maximized, &m);
     BS_TEST_VERIFY_EQ(test_ptr, 1, td_ptr->set_maximized_calls);
 
-    wlmaker_xdg_toplevel_destroy(wxt_ptr);
+    neowmaker_xdg_toplevel_destroy(wxt_ptr);
     BS_TEST_VERIFY_EQ(test_ptr, 1, destroyed.calls);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Tests fullscreen requests, from client & window. */
-void _wlmaker_xdg_toplevel_test_fullscreen(bs_test_t *test_ptr)
+void _neowmaker_xdg_toplevel_test_fullscreen(bs_test_t *test_ptr)
 {
     struct _xdg_toplevel_test_data *td_ptr =
         BS_ASSERT_NOTNULL(bs_test_context(test_ptr));
 
-    struct wlmaker_xdg_toplevel *wxt_ptr =
-        _wlmaker_xdg_toplevel_create_injected(
+    struct neowmaker_xdg_toplevel *wxt_ptr =
+        _neowmaker_xdg_toplevel_create_injected(
             &td_ptr->wlr_xdg_toplevel,
             &td_ptr->server,
-            _wlmaker_xdg_toplevel_fake_set_maximized,
-            _wlmaker_xdg_toplevel_fake_set_fullscreen,
-            _wlmaker_xdg_toplevel_fake_set_size,
-            _wlmaker_xdg_toplevel_fake_set_activated,
-            _wlmaker_xdg_toplevel_fake_get_extents_empty);
+            _neowmaker_xdg_toplevel_fake_set_maximized,
+            _neowmaker_xdg_toplevel_fake_set_fullscreen,
+            _neowmaker_xdg_toplevel_fake_set_size,
+            _neowmaker_xdg_toplevel_fake_set_activated,
+            _neowmaker_xdg_toplevel_fake_get_extents_empty);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, wxt_ptr);
 
     // Issued from the window, ie. from the compositor.
@@ -1269,25 +1269,25 @@ void _wlmaker_xdg_toplevel_test_fullscreen(bs_test_t *test_ptr)
     wl_signal_emit(&td_ptr->wlr_surface.events.commit, NULL);
     BS_TEST_VERIFY_EQ(test_ptr, 1, td_ptr->set_fullscreen_calls);
 
-    wlmaker_xdg_toplevel_destroy(wxt_ptr);
+    neowmaker_xdg_toplevel_destroy(wxt_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Tests set_size requests. */
-void _wlmaker_xdg_toplevel_test_size(bs_test_t *test_ptr)
+void _neowmaker_xdg_toplevel_test_size(bs_test_t *test_ptr)
 {
     struct _xdg_toplevel_test_data *td_ptr =
         BS_ASSERT_NOTNULL(bs_test_context(test_ptr));
 
-    struct wlmaker_xdg_toplevel *wxt_ptr =
-        _wlmaker_xdg_toplevel_create_injected(
+    struct neowmaker_xdg_toplevel *wxt_ptr =
+        _neowmaker_xdg_toplevel_create_injected(
             &td_ptr->wlr_xdg_toplevel,
             &td_ptr->server,
-            _wlmaker_xdg_toplevel_fake_set_maximized,
-            _wlmaker_xdg_toplevel_fake_set_fullscreen,
-            _wlmaker_xdg_toplevel_fake_set_size,
-            _wlmaker_xdg_toplevel_fake_set_activated,
-            _wlmaker_xdg_toplevel_fake_get_extents_empty);
+            _neowmaker_xdg_toplevel_fake_set_maximized,
+            _neowmaker_xdg_toplevel_fake_set_fullscreen,
+            _neowmaker_xdg_toplevel_fake_set_size,
+            _neowmaker_xdg_toplevel_fake_set_activated,
+            _neowmaker_xdg_toplevel_fake_get_extents_empty);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, wxt_ptr);
 
     // Issued from the window, ie. from the compositor.
@@ -1305,25 +1305,25 @@ void _wlmaker_xdg_toplevel_test_size(bs_test_t *test_ptr)
     BS_TEST_VERIFY_EQ(test_ptr, 10, td_ptr->set_size_width);
     BS_TEST_VERIFY_EQ(test_ptr, 20, td_ptr->set_size_height);
 
-    wlmaker_xdg_toplevel_destroy(wxt_ptr);
+    neowmaker_xdg_toplevel_destroy(wxt_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Tests set_activated requests. */
-void _wlmaker_xdg_toplevel_test_activated(bs_test_t *test_ptr)
+void _neowmaker_xdg_toplevel_test_activated(bs_test_t *test_ptr)
 {
     struct _xdg_toplevel_test_data *td_ptr =
         BS_ASSERT_NOTNULL(bs_test_context(test_ptr));
 
-    struct wlmaker_xdg_toplevel *wxt_ptr =
-        _wlmaker_xdg_toplevel_create_injected(
+    struct neowmaker_xdg_toplevel *wxt_ptr =
+        _neowmaker_xdg_toplevel_create_injected(
             &td_ptr->wlr_xdg_toplevel,
             &td_ptr->server,
-            _wlmaker_xdg_toplevel_fake_set_maximized,
-            _wlmaker_xdg_toplevel_fake_set_fullscreen,
-            _wlmaker_xdg_toplevel_fake_set_size,
-            _wlmaker_xdg_toplevel_fake_set_activated,
-            _wlmaker_xdg_toplevel_fake_get_extents_empty);
+            _neowmaker_xdg_toplevel_fake_set_maximized,
+            _neowmaker_xdg_toplevel_fake_set_fullscreen,
+            _neowmaker_xdg_toplevel_fake_set_size,
+            _neowmaker_xdg_toplevel_fake_set_activated,
+            _neowmaker_xdg_toplevel_fake_get_extents_empty);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, wxt_ptr);
 
     // Issued from the window, ie. from the compositor.
@@ -1339,25 +1339,25 @@ void _wlmaker_xdg_toplevel_test_activated(bs_test_t *test_ptr)
     wl_signal_emit(&td_ptr->wlr_surface.events.commit, NULL);
     BS_TEST_VERIFY_EQ(test_ptr, 1, td_ptr->set_activated_calls);
 
-    wlmaker_xdg_toplevel_destroy(wxt_ptr);
+    neowmaker_xdg_toplevel_destroy(wxt_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Tests surface map calls. */
-void _wlmaker_xdg_toplevel_test_map(bs_test_t *test_ptr)
+void _neowmaker_xdg_toplevel_test_map(bs_test_t *test_ptr)
 {
     struct _xdg_toplevel_test_data *td_ptr =
         BS_ASSERT_NOTNULL(bs_test_context(test_ptr));
 
-    struct wlmaker_xdg_toplevel *wxt_ptr =
-        _wlmaker_xdg_toplevel_create_injected(
+    struct neowmaker_xdg_toplevel *wxt_ptr =
+        _neowmaker_xdg_toplevel_create_injected(
             &td_ptr->wlr_xdg_toplevel,
             &td_ptr->server,
-            _wlmaker_xdg_toplevel_fake_set_maximized,
-            _wlmaker_xdg_toplevel_fake_set_fullscreen,
-            _wlmaker_xdg_toplevel_fake_set_size,
-            _wlmaker_xdg_toplevel_fake_set_activated,
-            _wlmaker_xdg_toplevel_fake_get_extents_empty);
+            _neowmaker_xdg_toplevel_fake_set_maximized,
+            _neowmaker_xdg_toplevel_fake_set_fullscreen,
+            _neowmaker_xdg_toplevel_fake_set_size,
+            _neowmaker_xdg_toplevel_fake_set_activated,
+            _neowmaker_xdg_toplevel_fake_get_extents_empty);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, wxt_ptr);
     wlmtk_window_t *w = wxt_ptr->window_ptr;  // for convenience.
 
@@ -1393,25 +1393,25 @@ void _wlmaker_xdg_toplevel_test_map(bs_test_t *test_ptr)
     wl_signal_emit(&td_ptr->wlr_surface.events.unmap, NULL);
     BS_TEST_VERIFY_EQ(test_ptr, NULL, wlmtk_window_get_workspace(w));
 
-    wlmaker_xdg_toplevel_destroy(wxt_ptr);
+    neowmaker_xdg_toplevel_destroy(wxt_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Tests surface map calls if no geometry is given. */
-void _wlmaker_xdg_toplevel_test_map_nogeo(bs_test_t *test_ptr)
+void _neowmaker_xdg_toplevel_test_map_nogeo(bs_test_t *test_ptr)
 {
     struct _xdg_toplevel_test_data *td_ptr =
         BS_ASSERT_NOTNULL(bs_test_context(test_ptr));
 
-    struct wlmaker_xdg_toplevel *wxt_ptr =
-        _wlmaker_xdg_toplevel_create_injected(
+    struct neowmaker_xdg_toplevel *wxt_ptr =
+        _neowmaker_xdg_toplevel_create_injected(
             &td_ptr->wlr_xdg_toplevel,
             &td_ptr->server,
-            _wlmaker_xdg_toplevel_fake_set_maximized,
-            _wlmaker_xdg_toplevel_fake_set_fullscreen,
-            _wlmaker_xdg_toplevel_fake_set_size,
-            _wlmaker_xdg_toplevel_fake_set_activated,
-            _wlmaker_xdg_toplevel_fake_get_extents_64x32);
+            _neowmaker_xdg_toplevel_fake_set_maximized,
+            _neowmaker_xdg_toplevel_fake_set_fullscreen,
+            _neowmaker_xdg_toplevel_fake_set_size,
+            _neowmaker_xdg_toplevel_fake_set_activated,
+            _neowmaker_xdg_toplevel_fake_get_extents_64x32);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, wxt_ptr);
     wlmtk_window_t *w = wxt_ptr->window_ptr;  // for convenience.
 
@@ -1442,7 +1442,7 @@ void _wlmaker_xdg_toplevel_test_map_nogeo(bs_test_t *test_ptr)
     wl_signal_emit(&td_ptr->wlr_surface.events.unmap, NULL);
     BS_TEST_VERIFY_EQ(test_ptr, NULL, wlmtk_window_get_workspace(w));
 
-    wlmaker_xdg_toplevel_destroy(wxt_ptr);
+    neowmaker_xdg_toplevel_destroy(wxt_ptr);
 }
 
 /* == End of xdg_toplevel.c ================================================ */

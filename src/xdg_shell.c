@@ -46,17 +46,17 @@ static void handle_new_popup(
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_xdg_shell_t *wlmaker_xdg_shell_create(wlmaker_server_t *server_ptr)
+neowmaker_xdg_shell_t *neowmaker_xdg_shell_create(neowmaker_server_t *server_ptr)
 {
-    wlmaker_xdg_shell_t *xdg_shell_ptr = logged_calloc(
-        1, sizeof(wlmaker_xdg_shell_t));
+    neowmaker_xdg_shell_t *xdg_shell_ptr = logged_calloc(
+        1, sizeof(neowmaker_xdg_shell_t));
     if (NULL == xdg_shell_ptr) return NULL;
     xdg_shell_ptr->server_ptr = server_ptr;
 
     xdg_shell_ptr->wlr_xdg_shell_ptr = wlr_xdg_shell_create(
         server_ptr->wl_display_ptr, 2);
     if (NULL == xdg_shell_ptr->wlr_xdg_shell_ptr) {
-        wlmaker_xdg_shell_destroy(xdg_shell_ptr);
+        neowmaker_xdg_shell_destroy(xdg_shell_ptr);
         return NULL;
     }
 
@@ -77,7 +77,7 @@ wlmaker_xdg_shell_t *wlmaker_xdg_shell_create(wlmaker_server_t *server_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_xdg_shell_destroy(wlmaker_xdg_shell_t *xdg_shell_ptr)
+void neowmaker_xdg_shell_destroy(neowmaker_xdg_shell_t *xdg_shell_ptr)
 {
     wlmtk_util_disconnect_listener(&xdg_shell_ptr->destroy_listener);
     wlmtk_util_disconnect_listener(&xdg_shell_ptr->new_popup_listener);
@@ -99,10 +99,10 @@ void wlmaker_xdg_shell_destroy(wlmaker_xdg_shell_t *xdg_shell_ptr)
 void handle_destroy(struct wl_listener *listener_ptr,
                     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xdg_shell_t *xdg_shell_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xdg_shell_t, destroy_listener);
+    neowmaker_xdg_shell_t *xdg_shell_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xdg_shell_t, destroy_listener);
 
-    wlmaker_xdg_shell_destroy(xdg_shell_ptr);
+    neowmaker_xdg_shell_destroy(xdg_shell_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -115,18 +115,18 @@ void handle_destroy(struct wl_listener *listener_ptr,
 void handle_new_toplevel(struct wl_listener *listener_ptr,
                          void *data_ptr)
 {
-    wlmaker_xdg_shell_t *xdg_shell_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xdg_shell_t, new_toplevel_listener);
+    neowmaker_xdg_shell_t *xdg_shell_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xdg_shell_t, new_toplevel_listener);
     struct wlr_xdg_toplevel *wlr_xdg_toplevel_ptr = data_ptr;
 
-    struct wlmaker_xdg_toplevel *wxt_ptr = wlmaker_xdg_toplevel_create(
+    struct neowmaker_xdg_toplevel *wxt_ptr = neowmaker_xdg_toplevel_create(
         wlr_xdg_toplevel_ptr,
         xdg_shell_ptr->server_ptr);
     if (NULL == wxt_ptr) {
         wl_resource_post_error(
             wlr_xdg_toplevel_ptr->resource,
             WL_DISPLAY_ERROR_NO_MEMORY,
-            "Failed wlmaker_xdg_toplevel_create");
+            "Failed neowmaker_xdg_toplevel_create");
     }
 }
 
@@ -140,8 +140,8 @@ void handle_new_toplevel(struct wl_listener *listener_ptr,
 void handle_new_popup(struct wl_listener *listener_ptr,
                       void *data_ptr)
 {
-    wlmaker_xdg_shell_t *xdg_shell_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xdg_shell_t, new_popup_listener);
+    neowmaker_xdg_shell_t *xdg_shell_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xdg_shell_t, new_popup_listener);
     struct wlr_xdg_popup *wlr_xdg_popup_ptr = data_ptr;
 
     if (NULL == wlr_xdg_popup_ptr->parent) {

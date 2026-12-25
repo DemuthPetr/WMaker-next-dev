@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<protocol name="wlmaker_icon_unstable_v1">
+<protocol name="neowmaker_icon_unstable_v1">
   <copyright>
     Copyright 2023 Google LLC
 
@@ -16,7 +16,7 @@
     limitations under the License.
   </copyright>
 
-  <interface name="zwlmaker_icon_manager_v1" version="1">
+  <interface name="zneowmaker_icon_manager_v1" version="1">
     <description summary="Icon Manager">
       This interface permits clients to register an icon surface for a
       toplevel. Compositors can use this to present the toplevel in
@@ -33,14 +33,14 @@
       <description summary="Creates a new Toplevel Icon object.">
         Creates a new icon object associated with the given XDG toplevel.
       </description>
-      <arg name="id" type="new_id" interface="zwlmaker_toplevel_icon_v1"/>
+      <arg name="id" type="new_id" interface="zneowmaker_toplevel_icon_v1"/>
       <arg name="toplevel" type="object" interface="xdg_toplevel" allow-null="true"/>
       <arg name="surface" type="object" interface="wl_surface"/>
     </request>
 
   </interface>
 
-  <interface name="zwlmaker_toplevel_icon_v1" version="1">
+  <interface name="zneowmaker_toplevel_icon_v1" version="1">
     <description summary="Toplevel Icon">
       This interface permits clients to configure a surface representing
       the toplevel in iconified state.

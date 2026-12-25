@@ -57,7 +57,7 @@ jobs:
         with:
           submodules: true
 
-      - name: Configure wlmaker through CMake, with doxygen.
+      - name: Configure neowmaker through CMake, with doxygen.
         run: |
           cmake -Dconfig_DOXYGEN_CRITICAL=ON -B build/
 

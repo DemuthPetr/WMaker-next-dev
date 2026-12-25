@@ -22,9 +22,9 @@
 #define __INPUT_OBSERVATION_H__
 
 /** Forward declaration: Input observation manager handle. */
-typedef struct _wlmaker_input_observation_manager_t wlmaker_input_observation_manager_t;
+typedef struct _neowmaker_input_observation_manager_t neowmaker_input_observation_manager_t;
 /** Forward declaration: Observer handle. */
-typedef struct _wlmaker_input_position_observer_t wlmaker_input_position_observer_t;
+typedef struct _neowmaker_input_position_observer_t neowmaker_input_position_observer_t;
 
 struct wl_display;
 struct wlr_cursor;
@@ -42,9 +42,9 @@ extern "C" {
  * @param wlr_cursor_ptr
  *
  * @return The handle of the input observation or NULL on error. Must be
- *     destroyed by calling @ref wlmaker_input_observation_manager_destroy.
+ *     destroyed by calling @ref neowmaker_input_observation_manager_destroy.
  */
-wlmaker_input_observation_manager_t *wlmaker_input_observation_manager_create(
+neowmaker_input_observation_manager_t *neowmaker_input_observation_manager_create(
     struct wl_display *wl_display_ptr,
     struct wlr_seat *wlr_seat_ptr,
     struct wlr_cursor *wlr_cursor_ptr);
@@ -54,8 +54,8 @@ wlmaker_input_observation_manager_t *wlmaker_input_observation_manager_create(
  *
  * @param manager_ptr
  */
-void wlmaker_input_observation_manager_destroy(
-    wlmaker_input_observation_manager_t *manager_ptr);
+void neowmaker_input_observation_manager_destroy(
+    neowmaker_input_observation_manager_t *manager_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

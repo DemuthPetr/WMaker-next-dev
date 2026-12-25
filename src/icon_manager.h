@@ -24,10 +24,10 @@
 struct wl_display;
 
 /** Forward declaration: Icon Manager handle. */
-typedef struct _wlmaker_icon_manager_t wlmaker_icon_manager_t;
+typedef struct _neowmaker_icon_manager_t neowmaker_icon_manager_t;
 
 /** Forward declaration: Toplevel icon handle. */
-typedef struct _wlmaker_toplevel_icon_t wlmaker_toplevel_icon_t;
+typedef struct _neowmaker_toplevel_icon_t neowmaker_toplevel_icon_t;
 
 #include "task_list.h"
 
@@ -42,19 +42,19 @@ extern "C" {
  * @param server_ptr
  *
  * @return The handle of the icon manager or NULL on error. Must be destroyed
- *     by calling @ref wlmaker_icon_manager_destroy.
+ *     by calling @ref neowmaker_icon_manager_destroy.
  */
-wlmaker_icon_manager_t *wlmaker_icon_manager_create(
+neowmaker_icon_manager_t *neowmaker_icon_manager_create(
     struct wl_display *wl_display_ptr,
-    wlmaker_server_t *server_ptr);
+    neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the Icon Manager.
  *
  * @param icon_manager_ptr
  */
-void wlmaker_icon_manager_destroy(
-    wlmaker_icon_manager_t *icon_manager_ptr);
+void neowmaker_icon_manager_destroy(
+    neowmaker_icon_manager_t *icon_manager_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

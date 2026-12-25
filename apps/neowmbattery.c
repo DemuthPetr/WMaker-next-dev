@@ -1,6 +1,6 @@
 /* ========================================================================= */
 /**
- * @file wlmbattery.c
+ * @file neowmbattery.c
  *
  * Displays battery capacity from /sys/class/power_supply in a DockApp.
  *
@@ -660,7 +660,7 @@ int main(void)
         return EXIT_FAILURE;
     }
 
-    wlclient_t *wlclient_ptr = wlclient_create("neowmaker.wlmbattery");
+    wlclient_t *wlclient_ptr = wlclient_create("neowmaker.neowmbattery");
     if (NULL == wlclient_ptr) {
         wlm_power_supply_destroy(ps);
         return EXIT_FAILURE;
@@ -689,4 +689,4 @@ int main(void)
     wlm_power_supply_destroy(ps);
     return EXIT_SUCCESS;
 }
-/* == End of wlmbattery.c ================================================== */
+/* == End of neowmbattery.c ================================================== */

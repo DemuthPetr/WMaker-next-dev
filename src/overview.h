@@ -23,9 +23,9 @@
 #include <stdbool.h>
 
 /** Forward definition: Overview handle. */
-typedef struct _wlmaker_overview_t wlmaker_overview_t;
-/** A handle for a wlmaker server. */
-typedef struct _wlmaker_server_t wlmaker_server_t;
+typedef struct _neowmaker_overview_t neowmaker_overview_t;
+/** A handle for a neowmaker server. */
+typedef struct _neowmaker_server_t neowmaker_server_t;
 
 #include "task_list.h"
 
@@ -41,24 +41,24 @@ extern "C" {
  * @param style_ptr           Font and text color of the titles.
  *
  * @return The overview handle or NULL on error. Must be released by calling
- *     @ref wlmaker_overview_destroy.
+ *     @ref neowmaker_overview_destroy.
  */
-wlmaker_overview_t *wlmaker_overview_create(
-    wlmaker_server_t *server_ptr,
-    const struct wlmaker_task_list_style *style_ptr);
+neowmaker_overview_t *neowmaker_overview_create(
+    neowmaker_server_t *server_ptr,
+    const struct neowmaker_task_list_style *style_ptr);
 
 /**
- * Destroys the overview, as created by @ref wlmaker_overview_create.
+ * Destroys the overview, as created by @ref neowmaker_overview_create.
  *
  * @param overview_ptr
  */
-void wlmaker_overview_destroy(wlmaker_overview_t *overview_ptr);
+void neowmaker_overview_destroy(neowmaker_overview_t *overview_ptr);
 
 /** Shows the overview, or closes it if already shown. */
-void wlmaker_overview_toggle(wlmaker_overview_t *overview_ptr);
+void neowmaker_overview_toggle(neowmaker_overview_t *overview_ptr);
 
 /** Whether the overview is shown. */
-bool wlmaker_overview_is_open(wlmaker_overview_t *overview_ptr);
+bool neowmaker_overview_is_open(neowmaker_overview_t *overview_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

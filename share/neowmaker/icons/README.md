@@ -1,4 +1,4 @@
-Icons that are re-distributable with wlmaker, respecting the various
+Icons that are re-distributable with neowmaker, respecting the various
 licenses below:
 
 * chrome-56x56.png : MIT License [SuperTinyIcons](https://github.com/edent/SuperTinyIcons/blob/master/LICENSE))

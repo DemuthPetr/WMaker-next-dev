@@ -24,7 +24,7 @@
 #include <libbase/libbase.h>
 
 /** Handler for a layer panel. */
-typedef struct _wlmaker_layer_panel_t wlmaker_layer_panel_t;
+typedef struct _neowmaker_layer_panel_t neowmaker_layer_panel_t;
 
 #include "task_list.h"
 
@@ -47,12 +47,12 @@ struct wlr_layer_surface_v1;
  *     resources will be destroyed once `wlr_layer_surface_v1_ptr` is
  *     destroyed.
  */
-wlmaker_layer_panel_t *wlmaker_layer_panel_create(
+neowmaker_layer_panel_t *neowmaker_layer_panel_create(
     struct wlr_layer_surface_v1 *wlr_layer_surface_v1_ptr,
-    wlmaker_server_t *server_ptr);
+    neowmaker_server_t *server_ptr);
 
 /** Unit test set of layer panel. */
-extern const bs_test_set_t wlmaker_layer_panel_test_set;
+extern const bs_test_set_t neowmaker_layer_panel_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"

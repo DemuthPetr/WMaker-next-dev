@@ -35,12 +35,12 @@
 /* == Declarations ========================================================= */
 
 /** State of Layer Shell handler. */
-struct _wlmaker_layer_shell_t {
+struct _neowmaker_layer_shell_t {
     /** wlroots Layer Shell v1 handler. */
     struct wlr_layer_shell_v1 *wlr_layer_shell_v1_ptr;
 
     /** Back-link to the server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
 
     /** Listener for the `new_surface` signal raised by `wlr_layer_shell_v1`. */
     struct wl_listener        new_surface_listener;
@@ -58,10 +58,10 @@ static void handle_new_surface(
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_layer_shell_t *wlmaker_layer_shell_create(wlmaker_server_t *server_ptr)
+neowmaker_layer_shell_t *neowmaker_layer_shell_create(neowmaker_server_t *server_ptr)
 {
-    wlmaker_layer_shell_t *layer_shell_ptr = logged_calloc(
-        1, sizeof(wlmaker_layer_shell_t));
+    neowmaker_layer_shell_t *layer_shell_ptr = logged_calloc(
+        1, sizeof(neowmaker_layer_shell_t));
     if (NULL == layer_shell_ptr) return NULL;
     layer_shell_ptr->server_ptr = server_ptr;
 
@@ -85,7 +85,7 @@ wlmaker_layer_shell_t *wlmaker_layer_shell_create(wlmaker_server_t *server_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_layer_shell_destroy(wlmaker_layer_shell_t *layer_shell_ptr)
+void neowmaker_layer_shell_destroy(neowmaker_layer_shell_t *layer_shell_ptr)
 {
     wlmtk_util_disconnect_listener(&layer_shell_ptr->destroy_listener);
     wlmtk_util_disconnect_listener(&layer_shell_ptr->new_surface_listener);
@@ -105,10 +105,10 @@ void handle_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_layer_shell_t *layer_shell_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_layer_shell_t, destroy_listener);
+    neowmaker_layer_shell_t *layer_shell_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_layer_shell_t, destroy_listener);
 
-    wlmaker_layer_shell_destroy(layer_shell_ptr);
+    neowmaker_layer_shell_destroy(layer_shell_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -122,17 +122,17 @@ void handle_new_surface(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_layer_shell_t *layer_shell_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_layer_shell_t, new_surface_listener);
+    neowmaker_layer_shell_t *layer_shell_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_layer_shell_t, new_surface_listener);
     struct wlr_layer_surface_v1 *wlr_layer_surface_v1_ptr = data_ptr;
 
     if (NULL == wlr_layer_surface_v1_ptr->output) {
-        wlr_layer_surface_v1_ptr->output = wlmaker_server_get_output_at_cursor(
+        wlr_layer_surface_v1_ptr->output = neowmaker_server_get_output_at_cursor(
             layer_shell_ptr->server_ptr);
     }
 
-    wlmaker_layer_panel_t *layer_panel_ptr =
-        wlmaker_layer_panel_create(
+    neowmaker_layer_panel_t *layer_panel_ptr =
+        neowmaker_layer_panel_create(
             wlr_layer_surface_v1_ptr,
             layer_shell_ptr->server_ptr);
 

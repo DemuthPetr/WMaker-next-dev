@@ -29,7 +29,8 @@ neowmaker_migrate() {   # $1: parent folder, $2: rewrite the configuration files
     done
     [ "$2" = yes ] || return 0
     for f in "$1/neowmaker"/*.plist "$1/neowmaker"/*.ini "$1/neowmaker"/*.order; do
-        [ -f "$f" ] && sed -i 's/wmaker-next-/neowmaker-/g; s/WMaker-Next/NeoWMaker/g' "$f"
+        [ -f "$f" ] && sed -E -i 's/wmaker-next-/neowmaker-/g; s/WMaker-Next/NeoWMaker/g;
+            s/\bwlm(battery|clock|cpugraph|eyes|memgraph|netgraph|tool)\b/neowm\1/g' "$f"
     done
 }
 neowmaker_migrate "${XDG_CONFIG_HOME:-$HOME/.config}" yes

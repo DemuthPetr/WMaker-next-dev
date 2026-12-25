@@ -21,7 +21,7 @@
 #define __WINDOW_LIST_H__
 
 /** Forward declaration: Window list menu handle. */
-typedef struct _wlmaker_window_list_t wlmaker_window_list_t;
+typedef struct _neowmaker_window_list_t neowmaker_window_list_t;
 
 #include "server.h"
 
@@ -37,16 +37,16 @@ extern "C" {
  * @param server_ptr
  *
  * @return The window list, or NULL on error. Must be destroyed by calling
- *     @ref wlmaker_window_list_destroy.
+ *     @ref neowmaker_window_list_destroy.
  */
-wlmaker_window_list_t *wlmaker_window_list_create(wlmaker_server_t *server_ptr);
+neowmaker_window_list_t *neowmaker_window_list_create(neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the window list.
  *
  * @param window_list_ptr
  */
-void wlmaker_window_list_destroy(wlmaker_window_list_t *window_list_ptr);
+void neowmaker_window_list_destroy(neowmaker_window_list_t *window_list_ptr);
 
 /**
  * Opens the window list at the pointer position, with current contents.
@@ -54,7 +54,7 @@ void wlmaker_window_list_destroy(wlmaker_window_list_t *window_list_ptr);
  *
  * @param window_list_ptr
  */
-void wlmaker_window_list_open(wlmaker_window_list_t *window_list_ptr);
+void neowmaker_window_list_open(neowmaker_window_list_t *window_list_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

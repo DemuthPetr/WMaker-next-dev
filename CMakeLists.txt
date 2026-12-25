@@ -20,7 +20,7 @@
 # Useor "/etc".
 cmake_minimum_required(VERSION 3.14)
 project(
-  wlmaker
+  neowmaker
   VERSION "0.8.1"
   DESCRIPTION "NeoWMaker - A Window Maker-style compositor, native to Wayland"
   HOMEPAGE_URL "https://github.com/DemuthPetr/NeoWMaker"
@@ -36,9 +36,9 @@ if(EXISTS "${location_path}")
     "cmake -B build\n"
     "(cd build && make)")
 endif()
-set(WLMAKER_VERSION_MAJOR "${PROJECT_VERSION_MAJOR}")
-set(WLMAKER_VERSION_MINOR "${PROJECT_VERSION_MINOR}")
-set(WLMAKER_VERSION_FULL "${PROJECT_VERSION}")
+set(NEOWMAKER_VERSION_MAJOR "${PROJECT_VERSION_MAJOR}")
+set(NEOWMAKER_VERSION_MINOR "${PROJECT_VERSION_MINOR}")
+set(NEOWMAKER_VERSION_FULL "${PROJECT_VERSION}")
 # PROJECT version check: When on a git repository, we verify that the PROJECT
 # version is equal-or-larger than the git version.
 if(EXISTS "${CMAKE_SOURCE_DIR}/.git")
@@ -58,9 +58,9 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/.git")
       message(FATAL_ERROR "Git ${CMAKE_MATCH_1}.${CMAKE_MATCH_2} >= "
         "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
     endif()
-    set(WLMAKER_VERSION_MAJOR "${CMAKE_MATCH_1}")
-    set(WLMAKER_VERSION_MINOR "${CMAKE_MATCH_2}")
-    set(WLMAKER_VERSION_FULL "${git_version}")
+    set(NEOWMAKER_VERSION_MAJOR "${CMAKE_MATCH_1}")
+    set(NEOWMAKER_VERSION_MINOR "${CMAKE_MATCH_2}")
+    set(NEOWMAKER_VERSION_FULL "${git_version}")
   endif()
 endif()
 
@@ -68,9 +68,9 @@ endif()
 include(GNUInstallDirs)
 if(CMAKE_INSTALL_PREFIX STREQUAL "/usr")
   # For targets /usr, forces configurations into XDG config default path.
-  set(WLMAKER_INSTALL_CONFIG_DIR "/etc/xdg/neowmaker")
+  set(NEOWMAKER_INSTALL_CONFIG_DIR "/etc/xdg/neowmaker")
 else()
-  set(WLMAKER_INSTALL_CONFIG_DIR "${CMAKE_INSTALL_SYSCONFDIR}/xdg/neowmaker")
+  set(NEOWMAKER_INSTALL_CONFIG_DIR "${CMAKE_INSTALL_SYSCONFDIR}/xdg/neowmaker")
 endif()
 include(CTest)
 find_package(PkgConfig REQUIRED)

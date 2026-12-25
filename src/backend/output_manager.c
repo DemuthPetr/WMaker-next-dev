@@ -74,21 +74,21 @@ struct _wlmbe_output_manager_t {
     struct wlr_backend        *wlr_backend_ptr;
 };
 
-/** Argument to @ref _wlmaker_output_manager_config_head_apply. */
+/** Argument to @ref _neowmaker_output_manager_config_head_apply. */
 typedef struct {
     /** Points to struct wlr_output_layout. */
     struct wlr_output_layout *wlr_output_layout_ptr;
     /** Whether to test only, or to apply "really". */
     bool really;
-} _wlmaker_output_manager_config_head_apply_arg_t;
+} _neowmaker_output_manager_config_head_apply_arg_t;
 
 static bool _wlmbe_output_manager_update_output_configuration(
     struct wl_list *link_ptr,
     void *ud_ptr);
-static bool _wlmaker_output_manager_config_head_scale(
+static bool _neowmaker_output_manager_config_head_scale(
     struct wl_list *link_ptr,
     void *ud_ptr);
-static bool _wlmaker_output_manager_config_head_apply(
+static bool _neowmaker_output_manager_config_head_apply(
     struct wl_list *link_ptr,
     void *ud_ptr);
 static bool _wlmbe_output_manager_apply(
@@ -213,7 +213,7 @@ void wlmbe_output_manager_scale(
             wlr_output_configuration_v1_ptr)) {
         wlmtk_util_wl_list_for_each(
             &wlr_output_configuration_v1_ptr->heads,
-            _wlmaker_output_manager_config_head_scale,
+            _neowmaker_output_manager_config_head_scale,
             &scale);
         _wlmbe_output_manager_apply(
             output_manager_ptr,
@@ -349,7 +349,7 @@ bool _wlmbe_output_manager_update_output_configuration(
  *
  * @return true.
  */
-bool _wlmaker_output_manager_config_head_scale(
+bool _neowmaker_output_manager_config_head_scale(
     struct wl_list *link_ptr,
     void *ud_ptr)
 {
@@ -371,14 +371,14 @@ bool _wlmaker_output_manager_config_head_scale(
  *
  * @return true if the tests & apply methods succeeded.
  */
-static bool _wlmaker_output_manager_config_head_apply(
+static bool _neowmaker_output_manager_config_head_apply(
     struct wl_list *link_ptr,
     void *ud_ptr)
 {
     struct wlr_output_configuration_head_v1 *head_v1_ptr  = BS_CONTAINER_OF(
         link_ptr, struct wlr_output_configuration_head_v1, link);
     struct wlr_output_state state = {};
-    _wlmaker_output_manager_config_head_apply_arg_t *arg_ptr = ud_ptr;
+    _neowmaker_output_manager_config_head_apply_arg_t *arg_ptr = ud_ptr;
 
     // Convenience pointers. Guard against accidental misses.
     struct wlr_output *wlr_output_ptr = head_v1_ptr->state.output;
@@ -445,13 +445,13 @@ bool _wlmbe_output_manager_apply(
     struct wlr_output_configuration_v1 *wlr_output_configuration_v1_ptr,
     bool really)
 {
-    _wlmaker_output_manager_config_head_apply_arg_t arg = {
+    _neowmaker_output_manager_config_head_apply_arg_t arg = {
         .wlr_output_layout_ptr = output_manager_ptr->wlr_output_layout_ptr,
         .really = really
     };
     if (!wlmtk_util_wl_list_for_each(
             &wlr_output_configuration_v1_ptr->heads,
-            _wlmaker_output_manager_config_head_apply,
+            _neowmaker_output_manager_config_head_apply,
             &arg)) {
         return false;
     }

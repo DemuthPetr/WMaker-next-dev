@@ -48,24 +48,24 @@
 /* == Declarations ========================================================= */
 
 /** Most windows shown. */
-#define _WLMAKER_OVERVIEW_MAX     64
+#define _NEOWMAKER_OVERVIEW_MAX     64
 
 /** State of the overview. */
-struct _wlmaker_overview_t {
+struct _neowmaker_overview_t {
     /** Derived from a toolkit panel: Covers the output, in the overlay. */
     wlmtk_panel_t             super_panel;
     /** Back-link to the server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
     /** Font and text color of the titles. */
-    struct wlmaker_task_list_style style;
+    struct neowmaker_task_list_style style;
 
     /** Dimmed background, below the thumbnails. */
     wlmtk_buffer_t            background;
     /** Thumbnails of the windows. */
-    wlmtk_buffer_t            thumbs[_WLMAKER_OVERVIEW_MAX];
+    wlmtk_buffer_t            thumbs[_NEOWMAKER_OVERVIEW_MAX];
     /** Highlight and titles, atop the thumbnails. Takes the pointer input. */
     wlmtk_buffer_t            overlay;
-    /** Element methods of @ref wlmaker_overview_t::overlay, before extending. */
+    /** Element methods of @ref neowmaker_overview_t::overlay, before extending. */
     wlmtk_element_vmt_t       orig_overlay_vmt;
 
     /** Whether shown. */
@@ -73,9 +73,9 @@ struct _wlmaker_overview_t {
     /** Size of the panel, as last requested. */
     int                       width, height;
     /** Windows shown, and the positions of their thumbnails (panel coords). */
-    wlmtk_window_t            *windows[_WLMAKER_OVERVIEW_MAX];
+    wlmtk_window_t            *windows[_NEOWMAKER_OVERVIEW_MAX];
     /** Boxes of the thumbnails. */
-    struct wlr_box            boxes[_WLMAKER_OVERVIEW_MAX];
+    struct wlr_box            boxes[_NEOWMAKER_OVERVIEW_MAX];
     /** Number of windows shown. */
     int                       num_windows;
     /** Highlighted window (pointer or keys), or -1. */
@@ -98,122 +98,122 @@ struct _wlmaker_overview_t {
     struct wl_listener        window_mapped_listener;
     /** Listener for @ref wlmtk_root_events_t::window_unmapped. */
     struct wl_listener        window_unmapped_listener;
-    /** Listener for @ref wlmaker_server_t::theme_changed_event. */
+    /** Listener for @ref neowmaker_server_t::theme_changed_event. */
     struct wl_listener        theme_changed_listener;
 };
 
-static void _wlmaker_overview_open(wlmaker_overview_t *overview_ptr);
-static void _wlmaker_overview_close(wlmaker_overview_t *overview_ptr);
-static void _wlmaker_overview_close_later(
-    wlmaker_overview_t *overview_ptr,
+static void _neowmaker_overview_open(neowmaker_overview_t *overview_ptr);
+static void _neowmaker_overview_close(neowmaker_overview_t *overview_ptr);
+static void _neowmaker_overview_close_later(
+    neowmaker_overview_t *overview_ptr,
     wlmtk_window_t *selected_ptr);
-static void _wlmaker_overview_handle_idle_close(void *data_ptr);
-static void _wlmaker_overview_build(wlmaker_overview_t *overview_ptr);
-static void _wlmaker_overview_draw_overlay(wlmaker_overview_t *overview_ptr);
-static int _wlmaker_overview_collect(
+static void _neowmaker_overview_handle_idle_close(void *data_ptr);
+static void _neowmaker_overview_build(neowmaker_overview_t *overview_ptr);
+static void _neowmaker_overview_draw_overlay(neowmaker_overview_t *overview_ptr);
+static int _neowmaker_overview_collect(
     wlmtk_workspace_t *workspace_ptr,
     const char *search_ptr,
     wlmtk_window_t **windows_ptr);
-static void _wlmaker_overview_set_search(
-    wlmaker_overview_t *overview_ptr,
+static void _neowmaker_overview_set_search(
+    neowmaker_overview_t *overview_ptr,
     const char *search_ptr);
-static void _wlmaker_overview_set_highlight(
-    wlmaker_overview_t *overview_ptr,
+static void _neowmaker_overview_set_highlight(
+    neowmaker_overview_t *overview_ptr,
     int highlight);
-static bool _wlmaker_overview_close_at(
-    wlmaker_overview_t *overview_ptr,
+static bool _neowmaker_overview_close_at(
+    neowmaker_overview_t *overview_ptr,
     double x,
     double y);
-static int _wlmaker_overview_window_at(
-    wlmaker_overview_t *overview_ptr,
+static int _neowmaker_overview_window_at(
+    neowmaker_overview_t *overview_ptr,
     double x,
     double y);
-static uint32_t _wlmaker_overview_request_size(
+static uint32_t _neowmaker_overview_request_size(
     wlmtk_panel_t *panel_ptr,
     int width,
     int height);
-static bool _wlmaker_overview_overlay_pointer_accepts_motion(
+static bool _neowmaker_overview_overlay_pointer_accepts_motion(
     wlmtk_element_t *element_ptr,
     wlmtk_pointer_motion_event_t *motion_event_ptr);
-static bool _wlmaker_overview_overlay_pointer_button(
+static bool _neowmaker_overview_overlay_pointer_button(
     wlmtk_element_t *element_ptr,
     const wlmtk_button_event_t *button_event_ptr);
-static void _wlmaker_overview_key(
+static void _neowmaker_overview_key(
     xkb_keysym_t keysym,
     uint32_t modifiers,
     const char *utf8_ptr,
     void *ud_ptr);
-static void _wlmaker_overview_handle_window_mapped(
+static void _neowmaker_overview_handle_window_mapped(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_overview_handle_window_unmapped(
+static void _neowmaker_overview_handle_window_unmapped(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_overview_handle_theme_changed(
+static void _neowmaker_overview_handle_theme_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
 /* == Data ================================================================= */
 
 /** Covers the whole output, ignoring other panels' exclusive zones. */
-static wlmtk_panel_positioning_t _wlmaker_overview_positioning = {
+static wlmtk_panel_positioning_t _neowmaker_overview_positioning = {
     .anchor = WLR_EDGE_BOTTOM | WLR_EDGE_TOP | WLR_EDGE_LEFT | WLR_EDGE_RIGHT,
     .exclusive_zone = -1,
 };
 
 /** Virtual method table for the panel. */
-static const wlmtk_panel_vmt_t _wlmaker_overview_panel_vmt = {
-    .request_size = _wlmaker_overview_request_size
+static const wlmtk_panel_vmt_t _neowmaker_overview_panel_vmt = {
+    .request_size = _neowmaker_overview_request_size
 };
 
 /** Element methods of the overlay: Takes the pointer. */
-static const wlmtk_element_vmt_t _wlmaker_overview_overlay_vmt = {
-    .pointer_accepts_motion = _wlmaker_overview_overlay_pointer_accepts_motion,
-    .pointer_button = _wlmaker_overview_overlay_pointer_button,
+static const wlmtk_element_vmt_t _neowmaker_overview_overlay_vmt = {
+    .pointer_accepts_motion = _neowmaker_overview_overlay_pointer_accepts_motion,
+    .pointer_button = _neowmaker_overview_overlay_pointer_button,
 };
 
 
 /** Margin around the thumbnails. */
-static const int _wlmaker_overview_margin = 48;
+static const int _neowmaker_overview_margin = 48;
 /** Gap between the thumbnails. */
-static const int _wlmaker_overview_gap = 32;
+static const int _neowmaker_overview_gap = 32;
 /** Height of the title below each thumbnail. */
-static const int _wlmaker_overview_title_height = 26;
+static const int _neowmaker_overview_title_height = 26;
 /** The search bar: At the top, centered. */
-static const int _wlmaker_overview_search_y = 24;
+static const int _neowmaker_overview_search_y = 24;
 /** Width of the search bar. */
-static const int _wlmaker_overview_search_width = 480;
+static const int _neowmaker_overview_search_width = 480;
 /** Height of the search bar. */
-static const int _wlmaker_overview_search_height = 40;
+static const int _neowmaker_overview_search_height = 40;
 /** Radius of the close button, at the highlighted thumbnail's top right. */
-static const int _wlmaker_overview_close_radius = 13;
+static const int _neowmaker_overview_close_radius = 13;
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_overview_t *wlmaker_overview_create(
-    wlmaker_server_t *server_ptr,
-    const struct wlmaker_task_list_style *style_ptr)
+neowmaker_overview_t *neowmaker_overview_create(
+    neowmaker_server_t *server_ptr,
+    const struct neowmaker_task_list_style *style_ptr)
 {
-    wlmaker_overview_t *overview_ptr = logged_calloc(
-        1, sizeof(wlmaker_overview_t));
+    neowmaker_overview_t *overview_ptr = logged_calloc(
+        1, sizeof(neowmaker_overview_t));
     if (NULL == overview_ptr) return NULL;
     overview_ptr->server_ptr = server_ptr;
     overview_ptr->style = *style_ptr;
     overview_ptr->highlight = -1;
 
     if (!wlmtk_panel_init(&overview_ptr->super_panel,
-                          &_wlmaker_overview_positioning)) {
+                          &_neowmaker_overview_positioning)) {
         free(overview_ptr);
         return NULL;
     }
     wlmtk_panel_extend(&overview_ptr->super_panel,
-                       &_wlmaker_overview_panel_vmt);
+                       &_neowmaker_overview_panel_vmt);
     wlmtk_element_set_visible(
         wlmtk_panel_element(&overview_ptr->super_panel), true);
 
     if (!wlmtk_buffer_init(&overview_ptr->background)) {
-        wlmaker_overview_destroy(overview_ptr);
+        neowmaker_overview_destroy(overview_ptr);
         return NULL;
     }
     wlmtk_element_set_visible(
@@ -221,9 +221,9 @@ wlmaker_overview_t *wlmaker_overview_create(
     wlmtk_container_add_element(
         &overview_ptr->super_panel.super_container,
         wlmtk_buffer_element(&overview_ptr->background));
-    for (int i = 0; i < _WLMAKER_OVERVIEW_MAX; ++i) {
+    for (int i = 0; i < _NEOWMAKER_OVERVIEW_MAX; ++i) {
         if (!wlmtk_buffer_init(&overview_ptr->thumbs[i])) {
-            wlmaker_overview_destroy(overview_ptr);
+            neowmaker_overview_destroy(overview_ptr);
             return NULL;
         }
         wlmtk_container_add_element(
@@ -231,12 +231,12 @@ wlmaker_overview_t *wlmaker_overview_create(
             wlmtk_buffer_element(&overview_ptr->thumbs[i]));
     }
     if (!wlmtk_buffer_init(&overview_ptr->overlay)) {
-        wlmaker_overview_destroy(overview_ptr);
+        neowmaker_overview_destroy(overview_ptr);
         return NULL;
     }
     overview_ptr->orig_overlay_vmt = wlmtk_element_extend(
         wlmtk_buffer_element(&overview_ptr->overlay),
-        &_wlmaker_overview_overlay_vmt);
+        &_neowmaker_overview_overlay_vmt);
     wlmtk_element_set_visible(
         wlmtk_buffer_element(&overview_ptr->overlay), true);
     wlmtk_container_add_element(
@@ -246,23 +246,23 @@ wlmaker_overview_t *wlmaker_overview_create(
     wlmtk_util_connect_listener_signal(
         &wlmtk_root_events(server_ptr->root_ptr)->window_mapped,
         &overview_ptr->window_mapped_listener,
-        _wlmaker_overview_handle_window_mapped);
+        _neowmaker_overview_handle_window_mapped);
     wlmtk_util_connect_listener_signal(
         &wlmtk_root_events(server_ptr->root_ptr)->window_unmapped,
         &overview_ptr->window_unmapped_listener,
-        _wlmaker_overview_handle_window_unmapped);
+        _neowmaker_overview_handle_window_unmapped);
     wlmtk_util_connect_listener_signal(
         &server_ptr->theme_changed_event,
         &overview_ptr->theme_changed_listener,
-        _wlmaker_overview_handle_theme_changed);
+        _neowmaker_overview_handle_theme_changed);
 
     return overview_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_overview_destroy(wlmaker_overview_t *overview_ptr)
+void neowmaker_overview_destroy(neowmaker_overview_t *overview_ptr)
 {
-    if (overview_ptr->open) _wlmaker_overview_close(overview_ptr);
+    if (overview_ptr->open) _neowmaker_overview_close(overview_ptr);
     if (NULL != overview_ptr->idle_close_ptr) {
         wl_event_source_remove(overview_ptr->idle_close_ptr);
         overview_ptr->idle_close_ptr = NULL;
@@ -272,10 +272,10 @@ void wlmaker_overview_destroy(wlmaker_overview_t *overview_ptr)
     wlmtk_util_disconnect_listener(&overview_ptr->window_unmapped_listener);
     wlmtk_util_disconnect_listener(&overview_ptr->window_mapped_listener);
 
-    wlmtk_buffer_t *buffers[_WLMAKER_OVERVIEW_MAX + 2];
+    wlmtk_buffer_t *buffers[_NEOWMAKER_OVERVIEW_MAX + 2];
     int n = 0;
     buffers[n++] = &overview_ptr->overlay;
-    for (int i = 0; i < _WLMAKER_OVERVIEW_MAX; ++i) {
+    for (int i = 0; i < _NEOWMAKER_OVERVIEW_MAX; ++i) {
         buffers[n++] = &overview_ptr->thumbs[i];
     }
     buffers[n++] = &overview_ptr->background;
@@ -292,17 +292,17 @@ void wlmaker_overview_destroy(wlmaker_overview_t *overview_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_overview_toggle(wlmaker_overview_t *overview_ptr)
+void neowmaker_overview_toggle(neowmaker_overview_t *overview_ptr)
 {
     if (overview_ptr->open) {
-        _wlmaker_overview_close_later(overview_ptr, NULL);
+        _neowmaker_overview_close_later(overview_ptr, NULL);
     } else {
-        _wlmaker_overview_open(overview_ptr);
+        _neowmaker_overview_open(overview_ptr);
     }
 }
 
 /* ------------------------------------------------------------------------- */
-bool wlmaker_overview_is_open(wlmaker_overview_t *overview_ptr)
+bool neowmaker_overview_is_open(neowmaker_overview_t *overview_ptr)
 {
     return overview_ptr->open;
 }
@@ -311,13 +311,13 @@ bool wlmaker_overview_is_open(wlmaker_overview_t *overview_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Shows the overview on the output at the cursor; binds the keys. */
-void _wlmaker_overview_open(wlmaker_overview_t *overview_ptr)
+void _neowmaker_overview_open(neowmaker_overview_t *overview_ptr)
 {
-    wlmaker_server_t *server_ptr = overview_ptr->server_ptr;
+    neowmaker_server_t *server_ptr = overview_ptr->server_ptr;
     wlmtk_workspace_t *workspace_ptr =
         wlmtk_root_get_current_workspace(server_ptr->root_ptr);
     struct wlr_output *wlr_output_ptr =
-        wlmaker_server_get_output_at_cursor(server_ptr);
+        neowmaker_server_get_output_at_cursor(server_ptr);
     if (NULL == workspace_ptr || NULL == wlr_output_ptr) return;
 
     overview_ptr->open = true;
@@ -338,12 +338,12 @@ void _wlmaker_overview_open(wlmaker_overview_t *overview_ptr)
 
     // Typing searches: The overview takes the keys (bindings still apply).
     wlmim_set_key_grab(server_ptr->input_manager_ptr,
-                       _wlmaker_overview_key, overview_ptr);
+                       _neowmaker_overview_key, overview_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Hides the overview, releases the keys. */
-void _wlmaker_overview_close(wlmaker_overview_t *overview_ptr)
+void _neowmaker_overview_close(neowmaker_overview_t *overview_ptr)
 {
     if (!overview_ptr->open) return;
     overview_ptr->open = false;
@@ -355,7 +355,7 @@ void _wlmaker_overview_close(wlmaker_overview_t *overview_ptr)
             &overview_ptr->super_panel);
     }
     // Let go of the windows' pictures.
-    for (int i = 0; i < _WLMAKER_OVERVIEW_MAX; ++i) {
+    for (int i = 0; i < _NEOWMAKER_OVERVIEW_MAX; ++i) {
         wlmtk_buffer_set(&overview_ptr->thumbs[i], NULL);
         wlmtk_element_set_visible(
             wlmtk_buffer_element(&overview_ptr->thumbs[i]), false);
@@ -371,15 +371,15 @@ void _wlmaker_overview_close(wlmaker_overview_t *overview_ptr)
  * @param overview_ptr
  * @param selected_ptr        Window to activate and raise then, or NULL.
  */
-void _wlmaker_overview_close_later(
-    wlmaker_overview_t *overview_ptr,
+void _neowmaker_overview_close_later(
+    neowmaker_overview_t *overview_ptr,
     wlmtk_window_t *selected_ptr)
 {
     overview_ptr->selected_ptr = selected_ptr;
     if (NULL != overview_ptr->idle_close_ptr) return;
     overview_ptr->idle_close_ptr = wl_event_loop_add_idle(
         wl_display_get_event_loop(overview_ptr->server_ptr->wl_display_ptr),
-        _wlmaker_overview_handle_idle_close,
+        _neowmaker_overview_handle_idle_close,
         overview_ptr);
     if (NULL == overview_ptr->idle_close_ptr) {
         bs_log(BS_ERROR, "Failed wl_event_loop_add_idle()");
@@ -388,13 +388,13 @@ void _wlmaker_overview_close_later(
 
 /* ------------------------------------------------------------------------- */
 /** Idle callback: Closes; activates the selected window. */
-void _wlmaker_overview_handle_idle_close(void *data_ptr)
+void _neowmaker_overview_handle_idle_close(void *data_ptr)
 {
-    wlmaker_overview_t *overview_ptr = data_ptr;
+    neowmaker_overview_t *overview_ptr = data_ptr;
     overview_ptr->idle_close_ptr = NULL;
     wlmtk_window_t *window_ptr = overview_ptr->selected_ptr;
     overview_ptr->selected_ptr = NULL;
-    _wlmaker_overview_close(overview_ptr);
+    _neowmaker_overview_close(overview_ptr);
 
     if (NULL == window_ptr) return;
     wlmtk_workspace_t *workspace_ptr = wlmtk_window_get_workspace(window_ptr);
@@ -412,7 +412,7 @@ void _wlmaker_overview_handle_idle_close(void *data_ptr)
  *
  * @return The number of windows stored in `windows_ptr`.
  */
-int _wlmaker_overview_collect(
+int _neowmaker_overview_collect(
     wlmtk_workspace_t *workspace_ptr,
     const char *search_ptr,
     wlmtk_window_t **windows_ptr)
@@ -420,7 +420,7 @@ int _wlmaker_overview_collect(
     int n = 0;
     for (bs_dllist_node_t *dlnode_ptr =
              wlmtk_workspace_get_windows_dllist(workspace_ptr)->head_ptr;
-         NULL != dlnode_ptr && n < _WLMAKER_OVERVIEW_MAX;
+         NULL != dlnode_ptr && n < _NEOWMAKER_OVERVIEW_MAX;
          dlnode_ptr = dlnode_ptr->next_ptr) {
         wlmtk_window_t *window_ptr = wlmtk_window_from_dlnode(dlnode_ptr);
         if (wlmtk_window_is_minimized(window_ptr) ||
@@ -453,9 +453,9 @@ int _wlmaker_overview_collect(
  * Lays out and renders the windows of the current workspace: A grid, with
  * the number of columns that shows the windows largest. Not scaled up.
  */
-void _wlmaker_overview_build(wlmaker_overview_t *overview_ptr)
+void _neowmaker_overview_build(neowmaker_overview_t *overview_ptr)
 {
-    wlmaker_server_t *server_ptr = overview_ptr->server_ptr;
+    neowmaker_server_t *server_ptr = overview_ptr->server_ptr;
     int w = overview_ptr->width, h = overview_ptr->height;
     if (0 >= w || 0 >= h) return;
 
@@ -476,25 +476,25 @@ void _wlmaker_overview_build(wlmaker_overview_t *overview_ptr)
     wlmtk_workspace_t *workspace_ptr =
         wlmtk_root_get_current_workspace(server_ptr->root_ptr);
     int n = NULL != workspace_ptr ?
-        _wlmaker_overview_collect(workspace_ptr, overview_ptr->search,
+        _neowmaker_overview_collect(workspace_ptr, overview_ptr->search,
                                   overview_ptr->windows) : 0;
     overview_ptr->num_windows = n;
     if (overview_ptr->highlight >= n) overview_ptr->highlight = n - 1;
 
     // Choose the columns: Largest total area of the thumbnails.
     // Below the search bar.
-    int area_top = _wlmaker_overview_search_y + _wlmaker_overview_search_height +
-        _wlmaker_overview_gap;
-    int area_w = w - 2 * _wlmaker_overview_margin;
-    int area_h = h - area_top - _wlmaker_overview_margin;
+    int area_top = _neowmaker_overview_search_y + _neowmaker_overview_search_height +
+        _neowmaker_overview_gap;
+    int area_w = w - 2 * _neowmaker_overview_margin;
+    int area_h = h - area_top - _neowmaker_overview_margin;
     int best_cols = 1;
     double best_area = -1;
     for (int cols = 1; cols <= BS_MAX(1, n); ++cols) {
         int rows = (n + cols - 1) / cols;
         if (0 == rows) rows = 1;
-        double cell_w = (double)(area_w - (cols - 1) * _wlmaker_overview_gap) / cols;
-        double cell_h = (double)(area_h - (rows - 1) * _wlmaker_overview_gap) / rows -
-            _wlmaker_overview_title_height;
+        double cell_w = (double)(area_w - (cols - 1) * _neowmaker_overview_gap) / cols;
+        double cell_h = (double)(area_h - (rows - 1) * _neowmaker_overview_gap) / rows -
+            _neowmaker_overview_title_height;
         if (cell_w <= 0 || cell_h <= 0) break;
         double area = 0;
         for (int i = 0; i < n; ++i) {
@@ -511,11 +511,11 @@ void _wlmaker_overview_build(wlmaker_overview_t *overview_ptr)
     }
     int cols = best_cols;
     int rows = BS_MAX(1, (n + cols - 1) / cols);
-    int cell_w = (area_w - (cols - 1) * _wlmaker_overview_gap) / cols;
-    int cell_h = (area_h - (rows - 1) * _wlmaker_overview_gap) / rows;
-    int thumb_h = BS_MAX(1, cell_h - _wlmaker_overview_title_height);
+    int cell_w = (area_w - (cols - 1) * _neowmaker_overview_gap) / cols;
+    int cell_h = (area_h - (rows - 1) * _neowmaker_overview_gap) / rows;
+    int thumb_h = BS_MAX(1, cell_h - _neowmaker_overview_title_height);
 
-    for (int i = 0; i < _WLMAKER_OVERVIEW_MAX; ++i) {
+    for (int i = 0; i < _NEOWMAKER_OVERVIEW_MAX; ++i) {
         wlmtk_buffer_t *thumb_ptr = &overview_ptr->thumbs[i];
         if (i >= n) {
             wlmtk_buffer_set(thumb_ptr, NULL);
@@ -525,13 +525,13 @@ void _wlmaker_overview_build(wlmaker_overview_t *overview_ptr)
         // Rows are centered; the last one may hold fewer windows.
         int row = i / cols, col = i % cols;
         int in_row = BS_MIN(cols, n - row * cols);
-        int row_w = in_row * cell_w + (in_row - 1) * _wlmaker_overview_gap;
-        int grid_h = rows * cell_h + (rows - 1) * _wlmaker_overview_gap;
-        int cx = (w - row_w) / 2 + col * (cell_w + _wlmaker_overview_gap);
+        int row_w = in_row * cell_w + (in_row - 1) * _neowmaker_overview_gap;
+        int grid_h = rows * cell_h + (rows - 1) * _neowmaker_overview_gap;
+        int cx = (w - row_w) / 2 + col * (cell_w + _neowmaker_overview_gap);
         int cy = area_top + (area_h - grid_h) / 2 +
-            row * (cell_h + _wlmaker_overview_gap);
+            row * (cell_h + _neowmaker_overview_gap);
 
-        struct wlr_buffer *tb_ptr = wlmaker_task_list_render_thumbnail(
+        struct wlr_buffer *tb_ptr = neowmaker_task_list_render_thumbnail(
             server_ptr, overview_ptr->windows[i], cell_w, thumb_h);
         int tw = NULL != tb_ptr ? tb_ptr->width : BS_MIN(cell_w, 160);
         int th = NULL != tb_ptr ? tb_ptr->height : BS_MIN(thumb_h, 100);
@@ -549,14 +549,14 @@ void _wlmaker_overview_build(wlmaker_overview_t *overview_ptr)
         if (NULL != tb_ptr) wlr_buffer_drop(tb_ptr);
     }
     // The thumbnails moved: Is the pointer still on the close button?
-    overview_ptr->close_hover = _wlmaker_overview_close_at(
+    overview_ptr->close_hover = _neowmaker_overview_close_at(
         overview_ptr, overview_ptr->pointer_x, overview_ptr->pointer_y);
-    _wlmaker_overview_draw_overlay(overview_ptr);
+    _neowmaker_overview_draw_overlay(overview_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Draws the titles below the thumbnails, and frames the highlighted one. */
-void _wlmaker_overview_draw_overlay(wlmaker_overview_t *overview_ptr)
+void _neowmaker_overview_draw_overlay(neowmaker_overview_t *overview_ptr)
 {
     int w = overview_ptr->width, h = overview_ptr->height;
     if (0 >= w || 0 >= h) return;
@@ -578,9 +578,9 @@ void _wlmaker_overview_draw_overlay(wlmaker_overview_t *overview_ptr)
 
     // The search bar: Rounded, with the text typed (or a hint), and a caret.
     {
-        double bw = BS_MIN(_wlmaker_overview_search_width, w - 32);
-        double bx = (w - bw) / 2, by = _wlmaker_overview_search_y;
-        double bh = _wlmaker_overview_search_height, r = bh / 2;
+        double bw = BS_MIN(_neowmaker_overview_search_width, w - 32);
+        double bx = (w - bw) / 2, by = _neowmaker_overview_search_y;
+        double bh = _neowmaker_overview_search_height, r = bh / 2;
         cairo_new_sub_path(cairo_ptr);
         cairo_arc(cairo_ptr, bx + bw - r, by + r, r, -M_PI / 2, M_PI / 2);
         cairo_arc(cairo_ptr, bx + r, by + r, r, M_PI / 2, 3 * M_PI / 2);
@@ -668,7 +668,7 @@ void _wlmaker_overview_draw_overlay(wlmaker_overview_t *overview_ptr)
 
         if (hl) {
             // Close button: An x in a circle, at the top right corner.
-            double r = _wlmaker_overview_close_radius;
+            double r = _neowmaker_overview_close_radius;
             double cx = b_ptr->x + b_ptr->width, cy = b_ptr->y;
             cairo_new_path(cairo_ptr);  // Not joined to the title's end.
             cairo_arc(cairo_ptr, cx, cy, r, 0, 2 * M_PI);
@@ -698,54 +698,54 @@ void _wlmaker_overview_draw_overlay(wlmaker_overview_t *overview_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Sets the search text: Shows the matching windows, the first highlighted. */
-void _wlmaker_overview_set_search(
-    wlmaker_overview_t *overview_ptr,
+void _neowmaker_overview_set_search(
+    neowmaker_overview_t *overview_ptr,
     const char *search_ptr)
 {
     snprintf(overview_ptr->search, sizeof(overview_ptr->search), "%s",
              search_ptr);
-    _wlmaker_overview_build(overview_ptr);
+    _neowmaker_overview_build(overview_ptr);
     overview_ptr->highlight = 0 < overview_ptr->num_windows ? 0 : -1;
-    _wlmaker_overview_draw_overlay(overview_ptr);
+    _neowmaker_overview_draw_overlay(overview_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Highlights window `highlight` (-1: none), redrawing if it changed. */
-void _wlmaker_overview_set_highlight(
-    wlmaker_overview_t *overview_ptr,
+void _neowmaker_overview_set_highlight(
+    neowmaker_overview_t *overview_ptr,
     int highlight)
 {
     if (highlight == overview_ptr->highlight) return;
     overview_ptr->highlight = highlight;
     // The close button moved along: Is the pointer still on it?
-    overview_ptr->close_hover = _wlmaker_overview_close_at(
+    overview_ptr->close_hover = _neowmaker_overview_close_at(
         overview_ptr, overview_ptr->pointer_x, overview_ptr->pointer_y);
-    _wlmaker_overview_draw_overlay(overview_ptr);
+    _neowmaker_overview_draw_overlay(overview_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Implements @ref wlmtk_panel_vmt_t::request_size: Builds at that size. */
-uint32_t _wlmaker_overview_request_size(
+uint32_t _neowmaker_overview_request_size(
     wlmtk_panel_t *panel_ptr,
     int width,
     int height)
 {
-    wlmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
-        panel_ptr, wlmaker_overview_t, super_panel);
+    neowmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
+        panel_ptr, neowmaker_overview_t, super_panel);
     if (overview_ptr->open &&
         (width != overview_ptr->width || height != overview_ptr->height)) {
         overview_ptr->width = width;
         overview_ptr->height = height;
-        _wlmaker_overview_build(overview_ptr);
+        _neowmaker_overview_build(overview_ptr);
     }
-    wlmtk_panel_commit(panel_ptr, 0, &_wlmaker_overview_positioning);
+    wlmtk_panel_commit(panel_ptr, 0, &_neowmaker_overview_positioning);
     return 0;
 }
 
 /* ------------------------------------------------------------------------- */
 /** Whether (x, y), panel coordinates, is on the highlighted window's close button. */
-bool _wlmaker_overview_close_at(
-    wlmaker_overview_t *overview_ptr,
+bool _neowmaker_overview_close_at(
+    neowmaker_overview_t *overview_ptr,
     double x,
     double y)
 {
@@ -753,14 +753,14 @@ bool _wlmaker_overview_close_at(
     if (0 > i || i >= overview_ptr->num_windows) return false;
     struct wlr_box *b_ptr = &overview_ptr->boxes[i];
     double dx = x - (b_ptr->x + b_ptr->width), dy = y - b_ptr->y;
-    double r = _wlmaker_overview_close_radius + 2;
+    double r = _neowmaker_overview_close_radius + 2;
     return dx * dx + dy * dy <= r * r;
 }
 
 /* ------------------------------------------------------------------------- */
 /** The window at (x, y), panel coordinates, with its title; or -1. */
-int _wlmaker_overview_window_at(
-    wlmaker_overview_t *overview_ptr,
+int _neowmaker_overview_window_at(
+    neowmaker_overview_t *overview_ptr,
     double x,
     double y)
 {
@@ -769,7 +769,7 @@ int _wlmaker_overview_window_at(
         struct wlr_box hit = {
             .x = b_ptr->x - 8, .y = b_ptr->y - 8,
             .width = b_ptr->width + 16,
-            .height = b_ptr->height + 16 + _wlmaker_overview_title_height };
+            .height = b_ptr->height + 16 + _neowmaker_overview_title_height };
         if (wlr_box_contains_point(&hit, x, y)) return i;
     }
     return -1;
@@ -780,12 +780,12 @@ int _wlmaker_overview_window_at(
  * Pointer motion: Highlights the window under the pointer. Off the windows,
  * the highlight stays (it may have been set by keys, or be the first).
  */
-bool _wlmaker_overview_overlay_pointer_accepts_motion(
+bool _neowmaker_overview_overlay_pointer_accepts_motion(
     wlmtk_element_t *element_ptr,
     wlmtk_pointer_motion_event_t *motion_event_ptr)
 {
-    wlmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
-        element_ptr, wlmaker_overview_t, overlay.super_element);
+    neowmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
+        element_ptr, neowmaker_overview_t, overlay.super_element);
     overview_ptr->orig_overlay_vmt.pointer_accepts_motion(
         element_ptr, motion_event_ptr);
     // Motion is re-sent when the overlay changes: Only an actual move of the
@@ -796,19 +796,19 @@ bool _wlmaker_overview_overlay_pointer_accepts_motion(
     overview_ptr->pointer_y = motion_event_ptr->y;
 
     // The close button pokes out of the thumbnail: It keeps its window.
-    if (!_wlmaker_overview_close_at(
+    if (!_neowmaker_overview_close_at(
             overview_ptr, motion_event_ptr->x, motion_event_ptr->y)) {
-        int highlight = _wlmaker_overview_window_at(
+        int highlight = _neowmaker_overview_window_at(
             overview_ptr, motion_event_ptr->x, motion_event_ptr->y);
         if (0 <= highlight) {
-            _wlmaker_overview_set_highlight(overview_ptr, highlight);
+            _neowmaker_overview_set_highlight(overview_ptr, highlight);
         }
     }
-    bool close_hover = _wlmaker_overview_close_at(
+    bool close_hover = _neowmaker_overview_close_at(
         overview_ptr, motion_event_ptr->x, motion_event_ptr->y);
     if (close_hover != overview_ptr->close_hover) {
         overview_ptr->close_hover = close_hover;
-        _wlmaker_overview_draw_overlay(overview_ptr);
+        _neowmaker_overview_draw_overlay(overview_ptr);
     }
     return true;
 }
@@ -819,12 +819,12 @@ bool _wlmaker_overview_overlay_pointer_accepts_motion(
  * one to the front; on its close button, closes that window and stays open;
  * elsewhere, closes. Other buttons close.
  */
-bool _wlmaker_overview_overlay_pointer_button(
+bool _neowmaker_overview_overlay_pointer_button(
     wlmtk_element_t *element_ptr,
     const wlmtk_button_event_t *button_event_ptr)
 {
-    wlmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
-        element_ptr, wlmaker_overview_t, overlay.super_element);
+    neowmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
+        element_ptr, neowmaker_overview_t, overlay.super_element);
     if (WLMTK_BUTTON_DOWN == button_event_ptr->type) {
         overview_ptr->pressed = true;
         return true;
@@ -836,7 +836,7 @@ bool _wlmaker_overview_overlay_pointer_button(
 
     wlmtk_window_t *window_ptr = NULL;
     if (BTN_LEFT == button_event_ptr->button &&
-        _wlmaker_overview_close_at(
+        _neowmaker_overview_close_at(
             overview_ptr,
             element_ptr->last_pointer_motion_event.x,
             element_ptr->last_pointer_motion_event.y)) {
@@ -846,13 +846,13 @@ bool _wlmaker_overview_overlay_pointer_button(
         return true;
     }
     if (BTN_LEFT == button_event_ptr->button) {
-        int i = _wlmaker_overview_window_at(
+        int i = _neowmaker_overview_window_at(
             overview_ptr,
             element_ptr->last_pointer_motion_event.x,
             element_ptr->last_pointer_motion_event.y);
         if (0 <= i) window_ptr = overview_ptr->windows[i];
     }
-    _wlmaker_overview_close_later(overview_ptr, window_ptr);
+    _neowmaker_overview_close_later(overview_ptr, window_ptr);
     return true;
 }
 
@@ -861,13 +861,13 @@ bool _wlmaker_overview_overlay_pointer_button(
  * Keys while open (the key grab): Typing searches, Backspace deletes. Escape
  * clears the search, or closes. Return picks, arrows & Tab move.
  */
-void _wlmaker_overview_key(
+void _neowmaker_overview_key(
     xkb_keysym_t keysym,
     uint32_t modifiers,
     const char *utf8_ptr,
     void *ud_ptr)
 {
-    wlmaker_overview_t *overview_ptr = ud_ptr;
+    neowmaker_overview_t *overview_ptr = ud_ptr;
     if (!overview_ptr->open) return;
     int n = overview_ptr->num_windows;
     int hl = overview_ptr->highlight;
@@ -876,14 +876,14 @@ void _wlmaker_overview_key(
     switch (keysym) {
     case XKB_KEY_Escape:
         if (0 < len) {
-            _wlmaker_overview_set_search(overview_ptr, "");
+            _neowmaker_overview_set_search(overview_ptr, "");
         } else {
-            _wlmaker_overview_close_later(overview_ptr, NULL);
+            _neowmaker_overview_close_later(overview_ptr, NULL);
         }
         return;
     case XKB_KEY_Return:
     case XKB_KEY_KP_Enter:
-        _wlmaker_overview_close_later(
+        _neowmaker_overview_close_later(
             overview_ptr,
             (0 <= hl && hl < n) ? overview_ptr->windows[hl] : NULL);
         return;
@@ -895,7 +895,7 @@ void _wlmaker_overview_key(
             do { --len; } while (0 < len && (search[len] & 0xc0) == 0x80);
             if (modifiers & WLR_MODIFIER_CTRL) len = 0;
             search[len] = '\0';
-            _wlmaker_overview_set_search(overview_ptr, search);
+            _neowmaker_overview_set_search(overview_ptr, search);
         }
         return;
     case XKB_KEY_Left:
@@ -914,13 +914,13 @@ void _wlmaker_overview_key(
             char search[sizeof(overview_ptr->search)];
             memcpy(search, overview_ptr->search, len);
             memcpy(search + len, utf8_ptr, strlen(utf8_ptr) + 1);
-            _wlmaker_overview_set_search(overview_ptr, search);
+            _neowmaker_overview_set_search(overview_ptr, search);
         }
         return;
     }
     if (0 == n) return;
     if (0 > hl) {
-        _wlmaker_overview_set_highlight(overview_ptr, 0);
+        _neowmaker_overview_set_highlight(overview_ptr, 0);
         return;
     }
 
@@ -962,47 +962,47 @@ void _wlmaker_overview_key(
     default:
         break;
     }
-    _wlmaker_overview_set_highlight(overview_ptr, hl);
+    _neowmaker_overview_set_highlight(overview_ptr, hl);
     return;
 }
 
 /* ------------------------------------------------------------------------- */
 /** A window was mapped: Rebuild, if open. */
-void _wlmaker_overview_handle_window_mapped(
+void _neowmaker_overview_handle_window_mapped(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_overview_t, window_mapped_listener);
-    if (overview_ptr->open) _wlmaker_overview_build(overview_ptr);
+    neowmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_overview_t, window_mapped_listener);
+    if (overview_ptr->open) _neowmaker_overview_build(overview_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** A window was unmapped: Forget it, and rebuild, if open. */
-void _wlmaker_overview_handle_window_unmapped(
+void _neowmaker_overview_handle_window_unmapped(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_overview_t, window_unmapped_listener);
+    neowmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_overview_t, window_unmapped_listener);
     if (overview_ptr->selected_ptr == data_ptr) {
         overview_ptr->selected_ptr = NULL;
     }
     // It's no longer in the workspace: Rebuilding leaves it out.
-    if (overview_ptr->open) _wlmaker_overview_build(overview_ptr);
+    if (overview_ptr->open) _neowmaker_overview_build(overview_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** The theme changed: Take its fonts. */
-void _wlmaker_overview_handle_theme_changed(
+void _neowmaker_overview_handle_theme_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_overview_t, theme_changed_listener);
-    wlmaker_config_style_t *style_ptr = data_ptr;
+    neowmaker_overview_t *overview_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_overview_t, theme_changed_listener);
+    neowmaker_config_style_t *style_ptr = data_ptr;
     overview_ptr->style = style_ptr->task_list;
-    if (overview_ptr->open) _wlmaker_overview_draw_overlay(overview_ptr);
+    if (overview_ptr->open) _neowmaker_overview_draw_overlay(overview_ptr);
 }
 
 /* == End of overview.c ==================================================== */

@@ -77,7 +77,7 @@ static size_t _app_icon_cache_next;
 static char *_app_icon_find_uncached(const char *app_id_ptr);
 
 /* ------------------------------------------------------------------------- */
-char *wlmaker_app_icon_find(const char *app_id_ptr)
+char *neowmaker_app_icon_find(const char *app_id_ptr)
 {
     if (NULL == app_id_ptr || 0 == *app_id_ptr) return NULL;
 
@@ -99,7 +99,7 @@ char *wlmaker_app_icon_find(const char *app_id_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-/** Looks up the icon of `app_id_ptr`. See @ref wlmaker_app_icon_find. */
+/** Looks up the icon of `app_id_ptr`. See @ref neowmaker_app_icon_find. */
 char *_app_icon_find_uncached(const char *app_id_ptr)
 {
     _app_icon_dirs_t dirs;
@@ -124,7 +124,7 @@ char *_app_icon_find_uncached(const char *app_id_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-cairo_surface_t *wlmaker_app_icon_load(const char *path_ptr, int size)
+cairo_surface_t *neowmaker_app_icon_load(const char *path_ptr, int size)
 {
     cairo_surface_t *surface_ptr = cairo_image_surface_create(
         CAIRO_FORMAT_ARGB32, size, size);

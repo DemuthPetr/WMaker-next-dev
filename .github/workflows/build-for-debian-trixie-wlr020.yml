@@ -7,9 +7,9 @@ on:
     branches: [ "main" ]
 
 env:
-  INSTALL_PATH: "${HOME}/wlmaker"
-  INSTALL_LIBRARY_PATH: "${HOME}/wlmaker/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
-  INSTALL_PKGCONFIG_PATH: "${HOME}/wlmaker/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)/pkgconfig/:${HOME}/wlmaker/share/pkgconfig/"
+  INSTALL_PATH: "${HOME}/neowmaker"
+  INSTALL_LIBRARY_PATH: "${HOME}/neowmaker/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
+  INSTALL_PKGCONFIG_PATH: "${HOME}/neowmaker/lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)/pkgconfig/:${HOME}/neowmaker/share/pkgconfig/"
 
 jobs:
   build_matrix:
@@ -77,7 +77,7 @@ jobs:
         cmake -DCMAKE_INSTALL_PREFIX:PATH=${{ env.INSTALL_PATH }} dependencies/ -B dependencies/build/
         cmake --build dependencies/build
 
-    - name: Configure wlmaker through CMake.
+    - name: Configure neowmaker through CMake.
       run: |
         export CC="${{ matrix.compiler }}"
         export PKG_CONFIG_PATH="${{ env.INSTALL_PKGCONFIG_PATH }}"
@@ -85,7 +85,7 @@ jobs:
         export PATH="${PATH}:${{ env.INSTALL_PATH }}/bin"
         cmake -DCMAKE_INSTALL_PREFIX:PATH=${{ env.INSTALL_PATH }} -Dconfig_WERROR=ON -B build/
 
-    - name: Build wlmaker.
+    - name: Build neowmaker.
       run: |
         export CC="${{ matrix.compiler }}"
         export LD_LIBRARY_PATH="${{ env.INSTALL_LIBRARY_PATH }}"

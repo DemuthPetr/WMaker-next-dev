@@ -44,7 +44,7 @@ struct wl_resource;
 /* == Declarations ========================================================= */
 
 /** State of the input observation manager. */
-struct _wlmaker_input_observation_manager_t {
+struct _neowmaker_input_observation_manager_t {
     /** The global holding the input observation's interface. */
     struct wl_global          *wl_global_ptr;
     /** Link to the wlroots' implementation of wl_seat. */
@@ -54,7 +54,7 @@ struct _wlmaker_input_observation_manager_t {
 };
 
 /** State of a position observer. */
-struct _wlmaker_input_position_observer_t {
+struct _neowmaker_input_position_observer_t {
     /** The corresponding resource. */
     struct wl_resource        *wl_resource_ptr;
     /** The pointer it was set up for. */
@@ -70,7 +70,7 @@ struct _wlmaker_input_position_observer_t {
     struct wl_listener        cursor_frame_listener;
 };
 
-static wlmaker_input_observation_manager_t *input_observation_manager_from_resource(
+static neowmaker_input_observation_manager_t *input_observation_manager_from_resource(
     struct wl_resource *wl_resource_ptr);
 
 static void bind_input_observation(
@@ -89,24 +89,24 @@ static void input_observation_manager_handle_create_pointer_observer(
     struct wl_resource *pointer_wl_resource_ptr,
     struct wl_resource *surface);
 
-static wlmaker_input_position_observer_t *wlmaker_input_position_observer_from_resource(
+static neowmaker_input_position_observer_t *neowmaker_input_position_observer_from_resource(
     struct wl_resource *wl_resource_ptr);
-static wlmaker_input_position_observer_t *wlmaker_input_position_observer_create(
+static neowmaker_input_position_observer_t *neowmaker_input_position_observer_create(
     struct wl_client *wl_client_ptr,
-    wlmaker_input_observation_manager_t *manager_ptr,
+    neowmaker_input_observation_manager_t *manager_ptr,
     uint32_t id,
     int version,
     struct wl_resource *pointer_wl_resource_ptr,
     struct wlr_surface *wlr_surface_ptr);
-static void wlmaker_input_position_observer_resource_destroy(
+static void neowmaker_input_position_observer_resource_destroy(
     struct wl_resource *wl_resource_ptr);
-static void wlmaker_input_position_observer_destroy(
-    wlmaker_input_position_observer_t *position_observer_ptr);
+static void neowmaker_input_position_observer_destroy(
+    neowmaker_input_position_observer_t *position_observer_ptr);
 
-static void _wlmaker_input_position_observer_handle_surface_destroy(
+static void _neowmaker_input_position_observer_handle_surface_destroy(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_input_position_observer_handle_cursor_frame(
+static void _neowmaker_input_position_observer_handle_cursor_frame(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
@@ -128,13 +128,13 @@ input_position_observer_v1_implementation = {
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_input_observation_manager_t *wlmaker_input_observation_manager_create(
+neowmaker_input_observation_manager_t *neowmaker_input_observation_manager_create(
     struct wl_display *wl_display_ptr,
     struct wlr_seat *wlr_seat_ptr,
     struct wlr_cursor *wlr_cursor_ptr)
 {
-    wlmaker_input_observation_manager_t *manager_ptr = logged_calloc(
-        1, sizeof(wlmaker_input_observation_manager_t));
+    neowmaker_input_observation_manager_t *manager_ptr = logged_calloc(
+        1, sizeof(neowmaker_input_observation_manager_t));
     if (NULL == manager_ptr) return NULL;
     manager_ptr->wlr_seat_ptr = wlr_seat_ptr;
     manager_ptr->wlr_cursor_ptr = wlr_cursor_ptr;
@@ -147,7 +147,7 @@ wlmaker_input_observation_manager_t *wlmaker_input_observation_manager_create(
         bind_input_observation);
     if (NULL == manager_ptr->wl_global_ptr) {
         bs_log(BS_ERROR, "Failed wl_global_create");
-        wlmaker_input_observation_manager_destroy(manager_ptr);
+        neowmaker_input_observation_manager_destroy(manager_ptr);
         return NULL;
     }
 
@@ -155,8 +155,8 @@ wlmaker_input_observation_manager_t *wlmaker_input_observation_manager_create(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_input_observation_manager_destroy(
-    wlmaker_input_observation_manager_t *manager_ptr)
+void neowmaker_input_observation_manager_destroy(
+    neowmaker_input_observation_manager_t *manager_ptr)
 {
     if (NULL != manager_ptr->wl_global_ptr) {
         wl_global_destroy(manager_ptr->wl_global_ptr);
@@ -174,9 +174,9 @@ void wlmaker_input_observation_manager_destroy(
  *
  * @param wl_resource_ptr
  *
- * @return Position to the @ref wlmaker_input_observation_manager_t.
+ * @return Position to the @ref neowmaker_input_observation_manager_t.
  */
-wlmaker_input_observation_manager_t *input_observation_manager_from_resource(
+neowmaker_input_observation_manager_t *input_observation_manager_from_resource(
     struct wl_resource *wl_resource_ptr)
 {
     BS_ASSERT(wl_resource_instance_of(
@@ -210,7 +210,7 @@ void bind_input_observation(
         wl_client_post_no_memory(wl_client_ptr);
         return;
     }
-   wlmaker_input_observation_manager_t *manager_ptr = data_ptr;
+   neowmaker_input_observation_manager_t *manager_ptr = data_ptr;
 
     wl_resource_set_implementation(
         wl_resource_ptr,
@@ -238,7 +238,7 @@ void handle_resource_destroy(
 /**
  * Creates an observer, associated with the surface.
  *
- * Requires that @ref wlmaker_input_observation_manager_t::wlr_seat_ptr is set
+ * Requires that @ref neowmaker_input_observation_manager_t::wlr_seat_ptr is set
  * and has the `WL_SEAT_CAPABILITY_POINTER` capability.
  *
  * @param wl_client_ptr
@@ -254,7 +254,7 @@ void input_observation_manager_handle_create_pointer_observer(
     struct wl_resource *pointer_wl_resource_ptr,
     struct wl_resource *surface_wl_resource_ptr)
 {
-    wlmaker_input_observation_manager_t *manager_ptr =
+    neowmaker_input_observation_manager_t *manager_ptr =
         input_observation_manager_from_resource(wl_resource_ptr);
 
     // Guard clause: We require the position capability to be (or have been)
@@ -270,8 +270,8 @@ void input_observation_manager_handle_create_pointer_observer(
 
     struct wlr_surface *wlr_surface_ptr =
         wlr_surface_from_resource(surface_wl_resource_ptr);
-    wlmaker_input_position_observer_t *position_observer_ptr =
-        wlmaker_input_position_observer_create(
+    neowmaker_input_position_observer_t *position_observer_ptr =
+        neowmaker_input_position_observer_create(
             wl_client_ptr,
             manager_ptr,
             id,
@@ -286,16 +286,16 @@ void input_observation_manager_handle_create_pointer_observer(
 
 /* ------------------------------------------------------------------------- */
 /** Ctor for the position observer. */
-wlmaker_input_position_observer_t *wlmaker_input_position_observer_create(
+neowmaker_input_position_observer_t *neowmaker_input_position_observer_create(
     struct wl_client *wl_client_ptr,
-    wlmaker_input_observation_manager_t *manager_ptr,
+    neowmaker_input_observation_manager_t *manager_ptr,
     uint32_t id,
     int version,
     struct wl_resource *pointer_wl_resource_ptr,
     struct wlr_surface *wlr_surface_ptr)
 {
-    wlmaker_input_position_observer_t *position_observer_ptr = logged_calloc(
-        1, sizeof(wlmaker_input_position_observer_t));
+    neowmaker_input_position_observer_t *position_observer_ptr = logged_calloc(
+        1, sizeof(neowmaker_input_position_observer_t));
     if (NULL == position_observer_ptr) return NULL;
     position_observer_ptr->pointer_wl_resource_ptr = pointer_wl_resource_ptr;
     position_observer_ptr->wlr_surface_ptr = wlr_surface_ptr;
@@ -311,41 +311,41 @@ wlmaker_input_position_observer_t *wlmaker_input_position_observer_create(
                wl_client_ptr,
                &ext_input_position_observer_v1_interface,
                version, id);
-        wlmaker_input_position_observer_destroy(position_observer_ptr);
+        neowmaker_input_position_observer_destroy(position_observer_ptr);
         return NULL;
     }
     wl_resource_set_implementation(
         position_observer_ptr->wl_resource_ptr,
         &input_position_observer_v1_implementation,
         position_observer_ptr,
-        wlmaker_input_position_observer_resource_destroy);
+        neowmaker_input_position_observer_resource_destroy);
 
     wlmtk_util_connect_listener_signal(
         &position_observer_ptr->wlr_surface_ptr->events.destroy,
         &position_observer_ptr->surface_destroy_listener,
-        _wlmaker_input_position_observer_handle_surface_destroy);
+        _neowmaker_input_position_observer_handle_surface_destroy);
     wlmtk_util_connect_listener_signal(
         &position_observer_ptr->wlr_cursor_ptr->events.frame,
         &position_observer_ptr->cursor_frame_listener,
-        _wlmaker_input_position_observer_handle_cursor_frame);
+        _neowmaker_input_position_observer_handle_cursor_frame);
 
     return position_observer_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
 /** Dtor, from the resource. */
-void wlmaker_input_position_observer_resource_destroy(
+void neowmaker_input_position_observer_resource_destroy(
     struct wl_resource *wl_resource_ptr)
 {
-    wlmaker_input_position_observer_t *position_observer_ptr =
-        wlmaker_input_position_observer_from_resource(wl_resource_ptr);
-    wlmaker_input_position_observer_destroy(position_observer_ptr);
+    neowmaker_input_position_observer_t *position_observer_ptr =
+        neowmaker_input_position_observer_from_resource(wl_resource_ptr);
+    neowmaker_input_position_observer_destroy(position_observer_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Dtor. */
-void wlmaker_input_position_observer_destroy(
-    wlmaker_input_position_observer_t *position_observer_ptr)
+void neowmaker_input_position_observer_destroy(
+    neowmaker_input_position_observer_t *position_observer_ptr)
 {
     wlmtk_util_disconnect_listener(&position_observer_ptr->cursor_frame_listener);
     wlmtk_util_disconnect_listener(&position_observer_ptr->surface_destroy_listener);
@@ -354,7 +354,7 @@ void wlmaker_input_position_observer_destroy(
 
 /* ------------------------------------------------------------------------- */
 /** Type-safe conversion from resource to position observer. */
-wlmaker_input_position_observer_t *wlmaker_input_position_observer_from_resource(
+neowmaker_input_position_observer_t *neowmaker_input_position_observer_from_resource(
     struct wl_resource *wl_resource_ptr)
 {
     BS_ASSERT(wl_resource_instance_of(
@@ -366,23 +366,23 @@ wlmaker_input_position_observer_t *wlmaker_input_position_observer_from_resource
 
 /* ------------------------------------------------------------------------- */
 /** Handles surface destruction: Destroy the position observer. */
-static void _wlmaker_input_position_observer_handle_surface_destroy(
+static void _neowmaker_input_position_observer_handle_surface_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_input_position_observer_t *position_observer_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_input_position_observer_t, surface_destroy_listener);
+    neowmaker_input_position_observer_t *position_observer_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_input_position_observer_t, surface_destroy_listener);
     wl_resource_destroy(position_observer_ptr->wl_resource_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles cursor frame events: Sends the current pointer position. */
-void _wlmaker_input_position_observer_handle_cursor_frame(
+void _neowmaker_input_position_observer_handle_cursor_frame(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_input_position_observer_t *position_observer_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_input_position_observer_t, cursor_frame_listener);
+    neowmaker_input_position_observer_t *position_observer_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_input_position_observer_t, cursor_frame_listener);
 
     // Guard clause: No wlmtk surface or no scene means it's not fully mapped.
     wlmtk_surface_t *surface_ptr = position_observer_ptr->wlr_surface_ptr->data;

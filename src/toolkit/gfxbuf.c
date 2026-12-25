@@ -41,27 +41,27 @@ typedef struct {
 
     /** The actual graphics buffer. */
     bs_gfxbuf_t               *gfxbuf_ptr;
-} wlmaker_gfxbuf_t;
+} neowmaker_gfxbuf_t;
 
-static wlmaker_gfxbuf_t *wlmaker_gfxbuf_from_wlr_buffer(
+static neowmaker_gfxbuf_t *neowmaker_gfxbuf_from_wlr_buffer(
     struct wlr_buffer *wlr_buffer_ptr);
 
-static void wlmaker_gfxbuf_impl_destroy(
+static void neowmaker_gfxbuf_impl_destroy(
     struct wlr_buffer *wlr_buffer_ptr);
-static bool wlmaker_gfxbuf_impl_begin_data_ptr_access(
+static bool neowmaker_gfxbuf_impl_begin_data_ptr_access(
     struct wlr_buffer *wlr_buffer_ptr,
     uint32_t flags,
     void **data_ptr_ptr,
     uint32_t *format_ptr,
     size_t *stride_ptr);
-static void wlmaker_gfxbuf_impl_end_data_ptr_access(
+static void neowmaker_gfxbuf_impl_end_data_ptr_access(
     struct wlr_buffer *wlr_buffer_ptr);
 
 /** Implementation callbacks for wlroots' `struct wlr_buffer`. */
-static const struct wlr_buffer_impl wlmaker_gfxbuf_impl = {
-    .destroy = wlmaker_gfxbuf_impl_destroy,
-    .begin_data_ptr_access = wlmaker_gfxbuf_impl_begin_data_ptr_access,
-    .end_data_ptr_access = wlmaker_gfxbuf_impl_end_data_ptr_access
+static const struct wlr_buffer_impl neowmaker_gfxbuf_impl = {
+    .destroy = neowmaker_gfxbuf_impl_destroy,
+    .begin_data_ptr_access = neowmaker_gfxbuf_impl_begin_data_ptr_access,
+    .end_data_ptr_access = neowmaker_gfxbuf_impl_end_data_ptr_access
 };
 
 /* == Exported methods ===================================================== */
@@ -71,18 +71,18 @@ struct wlr_buffer *bs_gfxbuf_create_wlr_buffer(
     unsigned width,
     unsigned height)
 {
-    wlmaker_gfxbuf_t *gfxbuf_ptr = logged_calloc(1, sizeof(wlmaker_gfxbuf_t));
+    neowmaker_gfxbuf_t *gfxbuf_ptr = logged_calloc(1, sizeof(neowmaker_gfxbuf_t));
     if (NULL == gfxbuf_ptr) return NULL;
 
     wlr_buffer_init(
         &gfxbuf_ptr->wlr_buffer,
-        &wlmaker_gfxbuf_impl,
+        &neowmaker_gfxbuf_impl,
         width,
         height);
 
     gfxbuf_ptr->gfxbuf_ptr = bs_gfxbuf_create(width, height);
     if (NULL == gfxbuf_ptr->gfxbuf_ptr) {
-        wlmaker_gfxbuf_impl_destroy(&gfxbuf_ptr->wlr_buffer);
+        neowmaker_gfxbuf_impl_destroy(&gfxbuf_ptr->wlr_buffer);
         return NULL;
     }
 
@@ -101,7 +101,7 @@ void wlr_buffer_drop_nullify(struct wlr_buffer **wlr_buffer_ptr_ptr)
 bs_gfxbuf_t *bs_gfxbuf_from_wlr_buffer(
     struct wlr_buffer *wlr_buffer_ptr)
 {
-    wlmaker_gfxbuf_t *gfxbuf_ptr = wlmaker_gfxbuf_from_wlr_buffer(
+    neowmaker_gfxbuf_t *gfxbuf_ptr = neowmaker_gfxbuf_from_wlr_buffer(
         wlr_buffer_ptr);
     return gfxbuf_ptr->gfxbuf_ptr;
 }
@@ -117,24 +117,24 @@ cairo_t *cairo_create_from_wlr_buffer(struct wlr_buffer *wlr_buffer_ptr)
 
 /* ------------------------------------------------------------------------- */
 /**
- * Returns the @ref wlmaker_gfxbuf_t for `wlr_buffer_ptr`.
+ * Returns the @ref neowmaker_gfxbuf_t for `wlr_buffer_ptr`.
  *
  * @param wlr_buffer_ptr      Pointer to a `struct wlr_buffer`. Must be a
  *                            `wlr_buffer` that was previously created by
  *                            @ref bs_gfxbuf_create_wlr_buffer.
  *
- * @return A pointer to the @ref wlmaker_gfxbuf_t.
+ * @return A pointer to the @ref neowmaker_gfxbuf_t.
  */
-wlmaker_gfxbuf_t *wlmaker_gfxbuf_from_wlr_buffer(
+neowmaker_gfxbuf_t *neowmaker_gfxbuf_from_wlr_buffer(
     struct wlr_buffer *wlr_buffer_ptr)
 {
     // Verifies this is indeed a graphics-buffer-backed WLR buffer. */
     BS_ASSERT(0 == memcmp(
                   wlr_buffer_ptr->impl,
-                  &wlmaker_gfxbuf_impl,
+                  &neowmaker_gfxbuf_impl,
                   sizeof(struct wlr_buffer_impl)));
 
-    return BS_CONTAINER_OF(wlr_buffer_ptr, wlmaker_gfxbuf_t, wlr_buffer);
+    return BS_CONTAINER_OF(wlr_buffer_ptr, neowmaker_gfxbuf_t, wlr_buffer);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -146,10 +146,10 @@ wlmaker_gfxbuf_t *wlmaker_gfxbuf_from_wlr_buffer(
  *
  * @param wlr_buffer_ptr
  */
-void wlmaker_gfxbuf_impl_destroy(
+void neowmaker_gfxbuf_impl_destroy(
     struct wlr_buffer *wlr_buffer_ptr)
 {
-    wlmaker_gfxbuf_t *gfxbuf_ptr = wlmaker_gfxbuf_from_wlr_buffer(
+    neowmaker_gfxbuf_t *gfxbuf_ptr = neowmaker_gfxbuf_from_wlr_buffer(
         wlr_buffer_ptr);
 
     if (NULL != gfxbuf_ptr->gfxbuf_ptr) {
@@ -170,14 +170,14 @@ void wlmaker_gfxbuf_impl_destroy(
  * @param format_ptr          Output argument, set to the surface's format.
  * @param stride_ptr          Output argument, set to the surface's stride.
  */
-bool wlmaker_gfxbuf_impl_begin_data_ptr_access(
+bool neowmaker_gfxbuf_impl_begin_data_ptr_access(
     struct wlr_buffer *wlr_buffer_ptr,
     __UNUSED__ uint32_t flags,
     void **data_ptr_ptr,
     uint32_t *format_ptr,
     size_t *stride_ptr)
 {
-    wlmaker_gfxbuf_t *gfxbuf_ptr = wlmaker_gfxbuf_from_wlr_buffer(
+    neowmaker_gfxbuf_t *gfxbuf_ptr = neowmaker_gfxbuf_from_wlr_buffer(
         wlr_buffer_ptr);
     *data_ptr_ptr = gfxbuf_ptr->gfxbuf_ptr->data_ptr;
     *format_ptr = DRM_FORMAT_ARGB8888;  // Equivalent to CAIRO ARGB32.
@@ -187,7 +187,7 @@ bool wlmaker_gfxbuf_impl_begin_data_ptr_access(
 
 /* ------------------------------------------------------------------------- */
 /** `struct wlr_buffer_impl` callback: End data access. Here, a no-op. */
-void wlmaker_gfxbuf_impl_end_data_ptr_access(
+void neowmaker_gfxbuf_impl_end_data_ptr_access(
     __UNUSED__ struct wlr_buffer *wlr_buffer_ptr)
 {
     // Nothing to do.

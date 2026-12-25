@@ -28,23 +28,23 @@ target_link_libraries(
   desktop-parser
   PkgConfig::LIBXDGBASEDIR)
 add_executable(
-  wlmtool
-  wlmtool.c)
+  neowmtool
+  neowmtool.c)
 target_link_libraries(
-  wlmtool
+  neowmtool
   libwlmtool
   libbase)
 target_compile_definitions(
-  wlmtool PRIVATE
-  "WLMAKER_VERSION_MAJOR=\"${WLMAKER_VERSION_MAJOR}\""
-  "WLMAKER_VERSION_MINOR=\"${WLMAKER_VERSION_MINOR}\""
-  "WLMAKER_VERSION_FULL=\"${WLMAKER_VERSION_FULL}\"")
+  neowmtool PRIVATE
+  "NEOWMAKER_VERSION_MAJOR=\"${NEOWMAKER_VERSION_MAJOR}\""
+  "NEOWMAKER_VERSION_MINOR=\"${NEOWMAKER_VERSION_MINOR}\""
+  "NEOWMAKER_VERSION_FULL=\"${NEOWMAKER_VERSION_FULL}\"")
 install(
-  TARGETS wlmtool
+  TARGETS neowmtool
   DESTINATION "${CMAKE_INSTALL_BINDIR}")
 if(iwyu_path_and_options)
   set_target_properties(
-    wlmtool PROPERTIES
+    neowmtool PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
   set_target_properties(
     libwlmtool PROPERTIES

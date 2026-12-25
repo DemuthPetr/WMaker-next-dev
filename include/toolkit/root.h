@@ -49,7 +49,7 @@ extern "C" {
 typedef struct {
     /**
      * Signal: Raised when the current workspace is changed.
-     * Data: Pointer to the new `wlmaker_workspace_t`, or NULL.
+     * Data: Pointer to the new `neowmaker_workspace_t`, or NULL.
      */
     struct wl_signal          workspace_changed;
 

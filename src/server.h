@@ -18,8 +18,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef __WLMAKER_SERVER_H__
-#define __WLMAKER_SERVER_H__
+#ifndef __NEOWMAKER_SERVER_H__
+#define __NEOWMAKER_SERVER_H__
 
 #include <libbase/libbase.h>
 #include <libbase/plist.h>
@@ -36,10 +36,10 @@
 
 #include "input/manager.h"
 
-/** A handle for a wlmaker server. */
-typedef struct _wlmaker_server_t wlmaker_server_t;
+/** A handle for a neowmaker server. */
+typedef struct _neowmaker_server_t neowmaker_server_t;
 /** Forward declaration: The overview. */
-typedef struct _wlmaker_overview_t wlmaker_overview_t;
+typedef struct _neowmaker_overview_t neowmaker_overview_t;
 
 #include "backend/backend.h"
 #include "config.h"
@@ -73,16 +73,16 @@ typedef struct {
     uint32_t                  height;
     /** Whether to include 'Logo' to modifiers. */
     bool                      bind_with_logo;
-} wlmaker_server_options_t;
+} neowmaker_server_options_t;
 
 /** State of the Wayland server. */
-struct _wlmaker_server_t {
+struct _neowmaker_server_t {
     /** Files module handle. */
-    wlmaker_files_t           *files_ptr;
+    neowmaker_files_t           *files_ptr;
     /** Configuration dictionnary. */
     bspl_dict_t               *config_dict_ptr;
     /** Copy of the options. */
-    const wlmaker_server_options_t *options_ptr;
+    const neowmaker_server_options_t *options_ptr;
 
     /** Wayland display. */
     struct wl_display         *wl_display_ptr;
@@ -90,9 +90,9 @@ struct _wlmaker_server_t {
     const char                *wl_socket_name_ptr;
 
     /** Session lock manager. */
-    wlmaker_lock_mgr_t        *lock_mgr_ptr;
+    neowmaker_lock_mgr_t        *lock_mgr_ptr;
     /** Idle monitor. */
-    wlmaker_idle_monitor_t    *idle_monitor_ptr;
+    neowmaker_idle_monitor_t    *idle_monitor_ptr;
 
     /** WLR viewporter. */
     struct wlr_viewporter     *wlr_viewporter_ptr;
@@ -141,11 +141,11 @@ struct _wlmaker_server_t {
     struct wlr_data_control_manager_v1 *wlr_data_control_manager_v1_ptr;
 
     /** The XDG Shell handler. */
-    wlmaker_xdg_shell_t       *xdg_shell_ptr;
+    neowmaker_xdg_shell_t       *xdg_shell_ptr;
     /** The XDG decoration manager. */
-    wlmaker_xdg_decoration_manager_t *xdg_decoration_manager_ptr;
+    neowmaker_xdg_decoration_manager_t *xdg_decoration_manager_ptr;
     /** Layer shell handler. */
-    wlmaker_layer_shell_t     *layer_shell_ptr;
+    neowmaker_layer_shell_t     *layer_shell_ptr;
     /** Backend handler. */
     wlmbe_backend_t           *backend_ptr;
     /** Input device manager. */
@@ -155,15 +155,15 @@ struct _wlmaker_server_t {
     /** Hack: Deactivate task list, when losing 'ALT' modifier. */
     struct wl_listener        deactivate_task_list_listener;
     /** Icon manager. */
-    wlmaker_icon_manager_t    *icon_manager_ptr;
+    neowmaker_icon_manager_t    *icon_manager_ptr;
     /** Input observation. */
-    wlmaker_input_observation_manager_t *input_observation_manager_ptr;
+    neowmaker_input_observation_manager_t *input_observation_manager_ptr;
     /**
      * XWayland interface. Will be set only if compiled with XWayland, through
-     * WLMAKER_HAVE_XWAYLAND defined.
-     * And through setting @ref wlmaker_server_options_t::start_xwayland.
+     * NEOWMAKER_HAVE_XWAYLAND defined.
+     * And through setting @ref neowmaker_server_options_t::start_xwayland.
      */
-    wlmaker_xwl_t             *xwl_ptr;
+    neowmaker_xwl_t             *xwl_ptr;
 
     /** The root element. */
     wlmtk_root_t              *root_ptr;
@@ -187,10 +187,10 @@ struct _wlmaker_server_t {
     bs_dllist_t               clients;
 
     /** Subprocess monitoring. */
-    wlmaker_subprocess_monitor_t *monitor_ptr;
+    neowmaker_subprocess_monitor_t *monitor_ptr;
 
     /** Montor & handler of 'hot corners'. */
-    wlmaker_corner_t          *corner_ptr;
+    neowmaker_corner_t          *corner_ptr;
 
     // TODO(kaeser@gubbe.ch): Move these events into a 'registry' struct, so
     // it can be more easily shared throughout the code.
@@ -203,19 +203,19 @@ struct _wlmaker_server_t {
     wlmtk_dock_t              *clip_dock_ptr;
 
     /** Root menu, when active. NULL when not invoked. */
-    wlmaker_root_menu_t       *root_menu_ptr;
+    neowmaker_root_menu_t       *root_menu_ptr;
     /** Window list menu (middle-click on the desktop). */
-    wlmaker_window_list_t     *window_list_ptr;
+    neowmaker_window_list_t     *window_list_ptr;
     /** Command to run once quit (eg. "systemctl reboot"), or NULL. */
     const char                *after_quit_command_ptr;
     /** The overview ("Exposé"): All windows, side by side. */
-    wlmaker_overview_t        *overview_ptr;
+    neowmaker_overview_t        *overview_ptr;
     /** Context menu at the pointer: Dock launchers, clip. */
-    struct _wlmaker_popup_menu_t *popup_menu_ptr;
+    struct _neowmaker_popup_menu_t *popup_menu_ptr;
     /** Session saving & restoring. */
-    struct _wlmaker_session_t *session_ptr;
-    /** Where applications' windows were, see @ref wlmaker_positions_t. */
-    struct _wlmaker_positions_t *positions_ptr;
+    struct _neowmaker_session_t *session_ptr;
+    /** Where applications' windows were, see @ref neowmaker_positions_t. */
+    struct _neowmaker_positions_t *positions_ptr;
     /** While quitting: Polls for the applications to have closed. */
     struct wl_event_source    *quit_timer_ptr;
     /** While quitting: When it began, monotonic msec. */
@@ -225,11 +225,11 @@ struct _wlmaker_server_t {
     /** Listener for `unclaimed_button_event` signal raised by `wlmtk_root`. */
     struct wl_listener        unclaimed_button_event_listener;
 
-    /** From @ref wlmaker_background::dlnode. */
+    /** From @ref neowmaker_background::dlnode. */
     bs_dllist_t               backgrounds;
 
     /** The current configuration style. */
-    wlmaker_config_style_t    *style_ptr;
+    neowmaker_config_style_t    *style_ptr;
 };
 
 /**
@@ -243,27 +243,27 @@ struct _wlmaker_server_t {
  *                            pointed area to outlive the server.
  *
  * @return The server handle or NULL on failure. The handle must be freed by
- * calling wlmaker_server_destroy().
+ * calling neowmaker_server_destroy().
  */
-wlmaker_server_t *wlmaker_server_create(
+neowmaker_server_t *neowmaker_server_create(
     bspl_dict_t *config_dict_ptr,
-    wlmaker_files_t *files_ptr,
-    wlmaker_config_style_t *style_ptr,
-    const wlmaker_server_options_t *options_ptr);
+    neowmaker_files_t *files_ptr,
+    neowmaker_config_style_t *style_ptr,
+    const neowmaker_server_options_t *options_ptr);
 
 /**
- * Destroys the server handle, as created by wlmaker_server_create().
+ * Destroys the server handle, as created by neowmaker_server_create().
  *
  * @param server_ptr
  */
-void wlmaker_server_destroy(wlmaker_server_t *server_ptr);
+void neowmaker_server_destroy(neowmaker_server_t *server_ptr);
 
 /**
  * Activates the task list.
  *
  * @param server_ptr
  */
-void wlmaker_server_activate_task_list(wlmaker_server_t *server_ptr);
+void neowmaker_server_activate_task_list(neowmaker_server_t *server_ptr);
 
 /**
  * The window selected in the task list: A minimized one stepped onto, else
@@ -273,8 +273,8 @@ void wlmaker_server_activate_task_list(wlmaker_server_t *server_ptr);
  *
  * @return The window, or NULL.
  */
-wlmtk_window_t *wlmaker_server_task_list_selection(
-    wlmaker_server_t *server_ptr);
+wlmtk_window_t *neowmaker_server_task_list_selection(
+    neowmaker_server_t *server_ptr);
 
 /**
  * Steps the task list's selection to the next (previous) window in the stable
@@ -285,8 +285,8 @@ wlmtk_window_t *wlmaker_server_task_list_selection(
  * @param server_ptr
  * @param forward
  */
-void wlmaker_server_task_list_step(
-    wlmaker_server_t *server_ptr,
+void neowmaker_server_task_list_step(
+    neowmaker_server_t *server_ptr,
     bool forward);
 
 /**
@@ -298,7 +298,7 @@ void wlmaker_server_task_list_step(
  *
  * @param server_ptr
  */
-void wlmaker_server_quit(wlmaker_server_t *server_ptr);
+void neowmaker_server_quit(neowmaker_server_t *server_ptr);
 
 /**
  * Looks up which output serves the current cursor coordinates and returns that.
@@ -307,12 +307,12 @@ void wlmaker_server_quit(wlmaker_server_t *server_ptr);
  *
  * @return Pointer to the output at the seat's cursor position.
  */
-struct wlr_output *wlmaker_server_get_output_at_cursor(
-    wlmaker_server_t *server_ptr);
+struct wlr_output *neowmaker_server_get_output_at_cursor(
+    neowmaker_server_t *server_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus
 
-#endif /* __WLMAKER_SERVER_H__ */
+#endif /* __NEOWMAKER_SERVER_H__ */
 /* == End of server.h ================================================== */

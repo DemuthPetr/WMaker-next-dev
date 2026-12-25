@@ -17,8 +17,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef __WLMAKER_`(upcase (file-name-nondirectory (file-name-sans-extension (buffer-file-name))))`_H__
-#define __WLMAKER_`(upcase (file-name-nondirectory (file-name-sans-extension (buffer-file-name))))`_H__
+#ifndef __NEOWMAKER_`(upcase (file-name-nondirectory (file-name-sans-extension (buffer-file-name))))`_H__
+#define __NEOWMAKER_`(upcase (file-name-nondirectory (file-name-sans-extension (buffer-file-name))))`_H__
 
 #ifdef __cplusplus
 extern "C" {
@@ -30,5 +30,5 @@ $0
 }  // extern "C"
 #endif  // __cplusplus
 
-#endif  // __WLMAKER_`(upcase (file-name-nondirectory (file-name-sans-extension (buffer-file-name))))`_H__
+#endif  // __NEOWMAKER_`(upcase (file-name-nondirectory (file-name-sans-extension (buffer-file-name))))`_H__
 /* == End of `(file-name-nondirectory (buffer-file-name))` ================= */

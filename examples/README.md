@@ -1,7 +1,7 @@
-# Examples or tools suitable for wlmaker
+# Examples or tools suitable for neowmaker
 
 Through git submodules, this directory points to various tools for using with,
-or for experimenting with wlmaker.
+or for experimenting with neowmaker.
 
 These tools are not built by default. See `CMakeLists.txt` for potential
 further package dependencies.

@@ -1,5 +1,5 @@
 name: Create source package for release
-# Needing this, because wlmaker uses submodules, and github source package
+# Needing this, because neowmaker uses submodules, and github source package
 # creation will not include submodules -- and cannot be tuned for that.
 # See: https://github.com/phkaeser/wlmaker/issues/133
 
@@ -31,12 +31,12 @@ jobs:
         run: |
             export WLM_VERSION="$(echo "${{ github.ref }}" | sed "s/^refs\/tags\/v//")"
             # Setup folder with package name, for apprropriate unpacking.
-            rm -rf "/tmp/wlmaker-${WLM_VERSION}"
-            cp -a "${PWD}" "/tmp/wlmaker-${WLM_VERSION}"
-            mv "/tmp/wlmaker-${WLM_VERSION}" .
-            tar -zcvf "wlmaker-${WLM_VERSION}.tar.gz" "wlmaker-${WLM_VERSION}"
-            echo "WLM_ARCHIVE=wlmaker-${WLM_VERSION}.tar.gz" >> "${GITHUB_ENV}"
-            echo "Created source archive wlmaker-${WLM_VERSION}.tar.gz."
+            rm -rf "/tmp/neowmaker-${WLM_VERSION}"
+            cp -a "${PWD}" "/tmp/neowmaker-${WLM_VERSION}"
+            mv "/tmp/neowmaker-${WLM_VERSION}" .
+            tar -zcvf "neowmaker-${WLM_VERSION}.tar.gz" "neowmaker-${WLM_VERSION}"
+            echo "WLM_ARCHIVE=neowmaker-${WLM_VERSION}.tar.gz" >> "${GITHUB_ENV}"
+            echo "Created source archive neowmaker-${WLM_VERSION}.tar.gz."
 
       - name: Upload source package.
         uses: softprops/action-gh-release@v1

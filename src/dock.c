@@ -50,14 +50,14 @@
 /* == Declarations ========================================================= */
 
 /** Dock handle. */
-struct _wlmaker_dock_t {
+struct _neowmaker_dock_t {
     /** Toolkit dock. */
     wlmtk_dock_t              *wlmtk_dock_ptr;
     /** Workspace layer: Above the windows (top) or below them (bottom). */
     wlmtk_workspace_layer_t   layer;
 
     /** Back-link to server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
 
     /** Description of the desired output, if any. */
     wlmbe_output_description_t output_description;
@@ -66,23 +66,23 @@ struct _wlmaker_dock_t {
     struct wl_listener        workspace_changed_listener;
     /** Listener for wlr_output_layout::events.change. */
     struct wl_listener        output_layout_change_listener;
-    /** Listener for @ref wlmaker_server_t::theme_changed_event. */
+    /** Listener for @ref neowmaker_server_t::theme_changed_event. */
     struct wl_listener        theme_changed_listener;
 
     /** The state, to save the dock's launcher order into. */
     bspl_dict_t               *state_dict_ptr;
     /** Launchers, in dock order. */
-    wlmaker_launcher_t        **launchers_ptr;
+    neowmaker_launcher_t        **launchers_ptr;
     /** Number of launchers. */
     size_t                    launchers;
     /** Tile size from the state's `TileSize`, or 0 for the theme's. */
     uint64_t                  tile_size;
     /** The launcher whose menu is open. */
-    wlmaker_launcher_t        *menu_launcher_ptr;
+    neowmaker_launcher_t        *menu_launcher_ptr;
 };
 
 /** Auto-launching happens once per session: Not on re-creating the dock. */
-static bool _wlmaker_dock_auto_launched = false;
+static bool _neowmaker_dock_auto_launched = false;
 
 /** Items of a launcher's menu. */
 enum {
@@ -92,33 +92,33 @@ enum {
     _DOCK_MENU_REMOVE,
 };
 
-static bool _wlmaker_dock_decode_launchers(
+static bool _neowmaker_dock_decode_launchers(
     bspl_object_t *object_ptr,
     const union bspl_desc_value *desc_value_ptr,
     void *value_ptr);
 
-static void _wlmaker_dock_handle_workspace_changed(
+static void _neowmaker_dock_handle_workspace_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_dock_handle_output_layout_change(
+static void _neowmaker_dock_handle_output_layout_change(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_dock_handle_theme_changed(
+static void _neowmaker_dock_handle_theme_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static struct wlmtk_tile_style _wlmaker_dock_tile_style(
-    wlmaker_dock_t *dock_ptr,
+static struct wlmtk_tile_style _neowmaker_dock_tile_style(
+    neowmaker_dock_t *dock_ptr,
     const struct wlmtk_tile_style *theme_tile_style_ptr);
-static void _wlmaker_dock_handle_drop(
+static void _neowmaker_dock_handle_drop(
     void *ud_ptr,
-    wlmaker_launcher_t *launcher_ptr,
+    neowmaker_launcher_t *launcher_ptr,
     double x,
     double y);
-static bool _wlmaker_dock_save(wlmaker_dock_t *dock_ptr);
-static void _wlmaker_dock_handle_launcher_menu(
+static bool _neowmaker_dock_save(neowmaker_dock_t *dock_ptr);
+static void _neowmaker_dock_handle_launcher_menu(
     void *ud_ptr,
-    wlmaker_launcher_t *launcher_ptr);
-static void _wlmaker_dock_handle_menu_item(void *ud_ptr, int id);
+    neowmaker_launcher_t *launcher_ptr);
+static void _neowmaker_dock_handle_menu_item(void *ud_ptr, int id);
 
 /* == Data ================================================================= */
 
@@ -141,21 +141,21 @@ typedef struct {
 } parse_args;
 
 /** Enum descriptor for the order of lines. */
-static const bspl_enum_desc_t _wlmaker_dock_orders[] = {
+static const bspl_enum_desc_t _neowmaker_dock_orders[] = {
     BSPL_ENUM("Straight", 0),
     BSPL_ENUM("Snake", 1),
     BSPL_ENUM_SENTINEL(),
 };
 
 /** Enum descriptor for sorting the launchers. */
-static const bspl_enum_desc_t _wlmaker_dock_sorts[] = {
+static const bspl_enum_desc_t _neowmaker_dock_sorts[] = {
     BSPL_ENUM("Manual", 0),
     BSPL_ENUM("Added", 1),
     BSPL_ENUM_SENTINEL(),
 };
 
 /** Enum descriptor for `enum wlr_edges`. */
-static const bspl_enum_desc_t _wlmaker_dock_edges[] = {
+static const bspl_enum_desc_t _neowmaker_dock_edges[] = {
     BSPL_ENUM("TOP", WLR_EDGE_TOP),
     BSPL_ENUM("BOTTOM", WLR_EDGE_BOTTOM),
     BSPL_ENUM("LEFT", WLR_EDGE_LEFT),
@@ -164,7 +164,7 @@ static const bspl_enum_desc_t _wlmaker_dock_edges[] = {
 };
 
 /** Enum descriptor for the anchor along the edge: A corner, or the middle. */
-static const bspl_enum_desc_t _wlmaker_dock_anchors[] = {
+static const bspl_enum_desc_t _neowmaker_dock_anchors[] = {
     BSPL_ENUM("TOP", WLR_EDGE_TOP),
     BSPL_ENUM("BOTTOM", WLR_EDGE_BOTTOM),
     BSPL_ENUM("LEFT", WLR_EDGE_LEFT),
@@ -174,58 +174,58 @@ static const bspl_enum_desc_t _wlmaker_dock_anchors[] = {
 };
 
 /** Enum descriptor for a pane's `Layer`: Above or below the windows. */
-static const bspl_enum_desc_t _wlmaker_pane_layers[] = {
+static const bspl_enum_desc_t _neowmaker_pane_layers[] = {
     BSPL_ENUM("Top", 0),
     BSPL_ENUM("Bottom", 1),
     BSPL_ENUM_SENTINEL(),
 };
 
 /** Descriptor for the dock's plist. */
-const bspl_desc_t _wlmaker_dock_desc[] = {
+const bspl_desc_t _neowmaker_dock_desc[] = {
     BSPL_DESC_ENUM("Edge", true, parse_args,
                    positioning.edge, positioning.edge,
-                   WLR_EDGE_NONE, _wlmaker_dock_edges),
+                   WLR_EDGE_NONE, _neowmaker_dock_edges),
     BSPL_DESC_ENUM("Anchor", true, parse_args,
                    positioning.anchor, positioning.anchor,
-                   WLR_EDGE_NONE, _wlmaker_dock_anchors),
+                   WLR_EDGE_NONE, _neowmaker_dock_anchors),
     BSPL_DESC_CUSTOM("Launchers", true, parse_args, launchers_array_ptr,
                      launchers_array_ptr,
-                     _wlmaker_dock_decode_launchers,
+                     _neowmaker_dock_decode_launchers,
                      NULL,
                      NULL,
                      NULL),
     BSPL_DESC_INT64("Lines", false, parse_args, lines, lines, 1),
     BSPL_DESC_ENUM("Order", false, parse_args, order, order, 1,
-                   _wlmaker_dock_orders),
+                   _neowmaker_dock_orders),
     BSPL_DESC_ENUM("Sort", false, parse_args, sort, sort, 0,
-                   _wlmaker_dock_sorts),
+                   _neowmaker_dock_sorts),
     BSPL_DESC_UINT64("TileSize", false, parse_args, tile_size, tile_size, 0),
     BSPL_DESC_ENUM("Layer", false, parse_args, layer, layer, 0,
-                   _wlmaker_pane_layers),
+                   _neowmaker_pane_layers),
     BSPL_DESC_SENTINEL(),
 };
 
-/** Descriptor for a pane's layout, see @ref wlmaker_pane_layout_decode. */
-static const bspl_desc_t _wlmaker_pane_layout_desc[] = {
+/** Descriptor for a pane's layout, see @ref neowmaker_pane_layout_decode. */
+static const bspl_desc_t _neowmaker_pane_layout_desc[] = {
     BSPL_DESC_INT64("Lines", false, parse_args, lines, lines, 1),
     BSPL_DESC_ENUM("Order", false, parse_args, order, order, 1,
-                   _wlmaker_dock_orders),
+                   _neowmaker_dock_orders),
     BSPL_DESC_UINT64("TileSize", false, parse_args, tile_size, tile_size, 0),
     BSPL_DESC_ENUM("Layer", false, parse_args, layer, layer, 0,
-                   _wlmaker_pane_layers),
+                   _neowmaker_pane_layers),
     BSPL_DESC_SENTINEL(),
 };
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_pane_layout_decode(
+void neowmaker_pane_layout_decode(
     bspl_dict_t *dict_ptr,
-    wlmaker_pane_layout_t *layout_ptr)
+    neowmaker_pane_layout_t *layout_ptr)
 {
     parse_args args = { .lines = 1, .order = 1 };
     if (NULL != dict_ptr &&
-        !bspl_decode_dict(dict_ptr, _wlmaker_pane_layout_desc, &args)) {
+        !bspl_decode_dict(dict_ptr, _neowmaker_pane_layout_desc, &args)) {
         bs_log(BS_WARNING, "Invalid Lines, Order or TileSize, using defaults.");
         args = (parse_args){ .lines = 1, .order = 1 };
     }
@@ -237,7 +237,7 @@ void wlmaker_pane_layout_decode(
 }
 
 /* ------------------------------------------------------------------------- */
-struct wlmtk_tile_style wlmaker_pane_tile_style(
+struct wlmtk_tile_style neowmaker_pane_tile_style(
     uint64_t tile_size,
     const struct wlmtk_tile_style *theme_tile_style_ptr)
 {
@@ -251,12 +251,12 @@ struct wlmtk_tile_style wlmaker_pane_tile_style(
 }
 
 /* ------------------------------------------------------------------------- */
-wlmaker_dock_t *wlmaker_dock_create(
-    wlmaker_server_t *server_ptr,
+neowmaker_dock_t *neowmaker_dock_create(
+    neowmaker_server_t *server_ptr,
     bspl_dict_t *state_dict_ptr,
-    const wlmaker_config_style_t *style_ptr)
+    const neowmaker_config_style_t *style_ptr)
 {
-    wlmaker_dock_t *dock_ptr = logged_calloc(1, sizeof(wlmaker_dock_t));
+    neowmaker_dock_t *dock_ptr = logged_calloc(1, sizeof(neowmaker_dock_t));
     if (NULL == dock_ptr) return NULL;
     dock_ptr->server_ptr = server_ptr;
     dock_ptr->state_dict_ptr = bspl_dict_ref(state_dict_ptr);
@@ -265,15 +265,15 @@ wlmaker_dock_t *wlmaker_dock_create(
     bspl_dict_t *dict_ptr = bspl_dict_get_dict(state_dict_ptr, "Dock");
     if (NULL == dict_ptr) {
         bs_log(BS_ERROR, "No 'Dock' dict found in configuration.");
-        wlmaker_dock_destroy(dock_ptr);
+        neowmaker_dock_destroy(dock_ptr);
         return NULL;
     }
-    bspl_decode_dict(dict_ptr, _wlmaker_dock_desc, &args);
+    bspl_decode_dict(dict_ptr, _neowmaker_dock_desc, &args);
     bspl_dict_t *output_dict_ptr = bspl_dict_get_dict(dict_ptr, "Output");
     if (NULL != output_dict_ptr) {
         if (!wlmbe_output_description_init_from_plist(
                 &dock_ptr->output_description, output_dict_ptr)) {
-            wlmaker_dock_destroy(dock_ptr);
+            neowmaker_dock_destroy(dock_ptr);
             return NULL;
         }
     }
@@ -281,7 +281,7 @@ wlmaker_dock_t *wlmaker_dock_create(
     dock_ptr->wlmtk_dock_ptr = wlmtk_dock_create(
         &args.positioning, &style_ptr->dock);
     if (NULL == dock_ptr->wlmtk_dock_ptr) {
-        wlmaker_dock_destroy(dock_ptr);
+        neowmaker_dock_destroy(dock_ptr);
         return NULL;
     }
     wlmtk_element_set_visible(
@@ -305,22 +305,22 @@ wlmaker_dock_t *wlmaker_dock_create(
             layer_ptr,
             wlmtk_dock_panel(dock_ptr->wlmtk_dock_ptr),
             wlr_output_ptr)) {
-        wlmaker_dock_destroy(dock_ptr);
+        neowmaker_dock_destroy(dock_ptr);
         return NULL;
     }
 
     dock_ptr->tile_size = args.tile_size;
-    struct wlmtk_tile_style tile_style = _wlmaker_dock_tile_style(
+    struct wlmtk_tile_style tile_style = _neowmaker_dock_tile_style(
         dock_ptr, &style_ptr->tile);
 
     // Launcher definitions in dock order: As listed, or by date added.
     size_t n = bspl_array_size(args.launchers_array_ptr);
     bspl_dict_t **dicts_ptr = logged_calloc(n > 0 ? n : 1, sizeof(bspl_dict_t*));
     dock_ptr->launchers_ptr = logged_calloc(
-        n > 0 ? n : 1, sizeof(wlmaker_launcher_t*));
+        n > 0 ? n : 1, sizeof(neowmaker_launcher_t*));
     if (NULL == dicts_ptr || NULL == dock_ptr->launchers_ptr) {
         free(dicts_ptr);
-        wlmaker_dock_destroy(dock_ptr);
+        neowmaker_dock_destroy(dock_ptr);
         return NULL;
     }
     for (size_t i = 0; i < n; ++i) {
@@ -329,7 +329,7 @@ wlmaker_dock_t *wlmaker_dock_create(
         if (NULL == dicts_ptr[i]) {
             bs_log(BS_ERROR, "Elements of 'Launchers' must be dicts.");
             free(dicts_ptr);
-            wlmaker_dock_destroy(dock_ptr);
+            neowmaker_dock_destroy(dock_ptr);
             return NULL;
         }
     }
@@ -351,34 +351,34 @@ wlmaker_dock_t *wlmaker_dock_create(
     }
 
     for (size_t i = 0; i < n; ++i) {
-        wlmaker_launcher_t *launcher_ptr = wlmaker_launcher_create_from_plist(
+        neowmaker_launcher_t *launcher_ptr = neowmaker_launcher_create_from_plist(
             &tile_style, dicts_ptr[i],
             server_ptr->monitor_ptr,
             server_ptr->files_ptr);
         if (NULL == launcher_ptr) {
             free(dicts_ptr);
-            wlmaker_dock_destroy(dock_ptr);
+            neowmaker_dock_destroy(dock_ptr);
             return NULL;
         }
-        wlmaker_launcher_set_server(launcher_ptr, server_ptr);
-        wlmaker_launcher_set_drop_handler(
-            launcher_ptr, _wlmaker_dock_handle_drop, dock_ptr);
-        wlmaker_launcher_set_menu_handler(
-            launcher_ptr, _wlmaker_dock_handle_launcher_menu, dock_ptr);
+        neowmaker_launcher_set_server(launcher_ptr, server_ptr);
+        neowmaker_launcher_set_drop_handler(
+            launcher_ptr, _neowmaker_dock_handle_drop, dock_ptr);
+        neowmaker_launcher_set_menu_handler(
+            launcher_ptr, _neowmaker_dock_handle_launcher_menu, dock_ptr);
         dock_ptr->launchers_ptr[dock_ptr->launchers++] = launcher_ptr;
         wlmtk_dock_add_tile(
             dock_ptr->wlmtk_dock_ptr,
-            wlmaker_launcher_tile(launcher_ptr));
+            neowmaker_launcher_tile(launcher_ptr));
     }
     free(dicts_ptr);
     wlmtk_dock_set_lines(dock_ptr->wlmtk_dock_ptr, args.lines, 1 == args.order);
 
     // Window Maker's "Start when Window Maker is started": Once a session.
-    if (!_wlmaker_dock_auto_launched) {
-        _wlmaker_dock_auto_launched = true;
+    if (!_neowmaker_dock_auto_launched) {
+        _neowmaker_dock_auto_launched = true;
         for (size_t i = 0; i < dock_ptr->launchers; ++i) {
-            if (wlmaker_launcher_auto_launches(dock_ptr->launchers_ptr[i])) {
-                wlmaker_launcher_launch(dock_ptr->launchers_ptr[i]);
+            if (neowmaker_launcher_auto_launches(dock_ptr->launchers_ptr[i])) {
+                neowmaker_launcher_launch(dock_ptr->launchers_ptr[i]);
             }
         }
     }
@@ -392,17 +392,17 @@ wlmaker_dock_t *wlmaker_dock_create(
     wlmtk_util_connect_listener_signal(
         &wlmtk_root_events(server_ptr->root_ptr)->workspace_changed,
         &dock_ptr->workspace_changed_listener,
-        _wlmaker_dock_handle_workspace_changed);
+        _neowmaker_dock_handle_workspace_changed);
     wlmtk_util_connect_listener_signal(
         &server_ptr->theme_changed_event,
         &dock_ptr->theme_changed_listener,
-        _wlmaker_dock_handle_theme_changed);
+        _neowmaker_dock_handle_theme_changed);
 
     // TODO(kaeser@gubbe.ch): This is a very hacky way of updating the output
     // before the layer's handler removes all associated panels. Should be
     // a native method of wlmtk_dock_t or wlmtk_panel_t.
     dock_ptr->output_layout_change_listener.notify =
-        _wlmaker_dock_handle_output_layout_change;
+        _neowmaker_dock_handle_output_layout_change;
     wl_list_insert(
         server_ptr->wlr_output_layout_ptr->events.change.listener_list.next,
         &dock_ptr->output_layout_change_listener.link);
@@ -412,10 +412,10 @@ wlmaker_dock_t *wlmaker_dock_create(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_dock_destroy(wlmaker_dock_t *dock_ptr)
+void neowmaker_dock_destroy(neowmaker_dock_t *dock_ptr)
 {
     if (NULL != dock_ptr->server_ptr) {
-        wlmaker_popup_menu_cancel(dock_ptr->server_ptr->popup_menu_ptr, dock_ptr);
+        neowmaker_popup_menu_cancel(dock_ptr->server_ptr->popup_menu_ptr, dock_ptr);
     }
     wlmtk_util_disconnect_listener(&dock_ptr->output_layout_change_listener);
     wlmtk_util_disconnect_listener(&dock_ptr->workspace_changed_listener);
@@ -443,7 +443,7 @@ void wlmaker_dock_destroy(wlmaker_dock_t *dock_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Decoder for the "Launchers" array. Currently just stores a reference. */
-bool _wlmaker_dock_decode_launchers(
+bool _neowmaker_dock_decode_launchers(
     bspl_object_t *object_ptr,
     __UNUSED__ const union bspl_desc_value *desc_value_ptr,
     void *value_ptr)
@@ -459,12 +459,12 @@ bool _wlmaker_dock_decode_launchers(
 
 /* ------------------------------------------------------------------------- */
 /** Re-attaches the dock to the new "current" workspace. */
-void _wlmaker_dock_handle_workspace_changed(
+void _neowmaker_dock_handle_workspace_changed(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_dock_t *dock_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_dock_t, workspace_changed_listener);
+    neowmaker_dock_t *dock_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_dock_t, workspace_changed_listener);
     wlmtk_panel_t *panel_ptr = wlmtk_dock_panel(dock_ptr->wlmtk_dock_ptr);
 
     wlmtk_layer_t *current_layer_ptr = wlmtk_panel_get_layer(panel_ptr);
@@ -487,12 +487,12 @@ void _wlmaker_dock_handle_workspace_changed(
 
 /* ------------------------------------------------------------------------- */
 /** Handles when output layout changes; Re-computes the output to attach. */
-void _wlmaker_dock_handle_output_layout_change(
+void _neowmaker_dock_handle_output_layout_change(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_dock_t *dock_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_dock_t, output_layout_change_listener);
+    neowmaker_dock_t *dock_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_dock_t, output_layout_change_listener);
 
     struct wlr_output *wlr_output_ptr = wlmbe_output_description_first_fnmatch(
         &dock_ptr->output_description, dock_ptr->server_ptr->wlr_output_layout_ptr);
@@ -518,15 +518,15 @@ void _wlmaker_dock_handle_output_layout_change(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_dock_handle_theme_changed(
+void _neowmaker_dock_handle_theme_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-   wlmaker_dock_t *dock_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_dock_t, theme_changed_listener);
-   wlmaker_config_style_t *style_ptr = data_ptr;
+   neowmaker_dock_t *dock_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_dock_t, theme_changed_listener);
+   neowmaker_config_style_t *style_ptr = data_ptr;
 
-   struct wlmtk_tile_style tile_style = _wlmaker_dock_tile_style(
+   struct wlmtk_tile_style tile_style = _neowmaker_dock_tile_style(
        dock_ptr, &style_ptr->tile);
    wlmtk_dock_set_style(
        dock_ptr->wlmtk_dock_ptr,
@@ -536,43 +536,43 @@ void _wlmaker_dock_handle_theme_changed(
 
 /* ------------------------------------------------------------------------- */
 /** @return The theme's tile style, scaled to the dock's `TileSize`. */
-struct wlmtk_tile_style _wlmaker_dock_tile_style(
-    wlmaker_dock_t *dock_ptr,
+struct wlmtk_tile_style _neowmaker_dock_tile_style(
+    neowmaker_dock_t *dock_ptr,
     const struct wlmtk_tile_style *theme_tile_style_ptr)
 {
-    return wlmaker_pane_tile_style(dock_ptr->tile_size, theme_tile_style_ptr);
+    return neowmaker_pane_tile_style(dock_ptr->tile_size, theme_tile_style_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Right click on a launcher: Its menu, as Window Maker's dock icons have. */
-void _wlmaker_dock_handle_launcher_menu(
+void _neowmaker_dock_handle_launcher_menu(
     void *ud_ptr,
-    wlmaker_launcher_t *launcher_ptr)
+    neowmaker_launcher_t *launcher_ptr)
 {
-    wlmaker_dock_t *dock_ptr = ud_ptr;
+    neowmaker_dock_t *dock_ptr = ud_ptr;
     if (NULL == dock_ptr->server_ptr->popup_menu_ptr) return;
     dock_ptr->menu_launcher_ptr = launcher_ptr;
-    bool running = wlmaker_launcher_is_running(launcher_ptr);
-    const wlmaker_popup_menu_item_t items[] = {
+    bool running = neowmaker_launcher_is_running(launcher_ptr);
+    const neowmaker_popup_menu_item_t items[] = {
         { "Launch", _DOCK_MENU_LAUNCH, true },
-        { running && !wlmaker_launcher_any_shown(launcher_ptr) ?
+        { running && !neowmaker_launcher_any_shown(launcher_ptr) ?
           "Unhide" : "Hide", _DOCK_MENU_HIDE, running },
         { "Settings...", _DOCK_MENU_SETTINGS, true },
         { "Remove from dock", _DOCK_MENU_REMOVE,
-          !wlmaker_launcher_is_locked(launcher_ptr) },
+          !neowmaker_launcher_is_locked(launcher_ptr) },
     };
-    wlmaker_popup_menu_open(
+    neowmaker_popup_menu_open(
         dock_ptr->server_ptr->popup_menu_ptr, "Dock",
         items, sizeof(items) / sizeof(items[0]),
-        _wlmaker_dock_handle_menu_item, dock_ptr);
+        _neowmaker_dock_handle_menu_item, dock_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** An item of a launcher's menu was chosen. */
-void _wlmaker_dock_handle_menu_item(void *ud_ptr, int id)
+void _neowmaker_dock_handle_menu_item(void *ud_ptr, int id)
 {
-    wlmaker_dock_t *dock_ptr = ud_ptr;
-    wlmaker_launcher_t *launcher_ptr = dock_ptr->menu_launcher_ptr;
+    neowmaker_dock_t *dock_ptr = ud_ptr;
+    neowmaker_launcher_t *launcher_ptr = dock_ptr->menu_launcher_ptr;
     dock_ptr->menu_launcher_ptr = NULL;
     size_t index = SIZE_MAX;
     for (size_t i = 0; i < dock_ptr->launchers; ++i) {
@@ -582,11 +582,11 @@ void _wlmaker_dock_handle_menu_item(void *ud_ptr, int id)
 
     switch (id) {
     case _DOCK_MENU_LAUNCH:
-        wlmaker_launcher_launch(launcher_ptr);
+        neowmaker_launcher_launch(launcher_ptr);
         break;
 
     case _DOCK_MENU_HIDE:
-        wlmaker_launcher_toggle_hidden(launcher_ptr);
+        neowmaker_launcher_toggle_hidden(launcher_ptr);
         break;
 
     case _DOCK_MENU_SETTINGS: {
@@ -596,7 +596,7 @@ void _wlmaker_dock_handle_menu_item(void *ud_ptr, int id)
         size_t n = bspl_array_size(array_ptr), state_index = SIZE_MAX;
         for (size_t i = 0; i < n; ++i) {
             if (bspl_dict_from_object(bspl_array_at(array_ptr, i)) ==
-                wlmaker_launcher_dict(launcher_ptr)) state_index = i;
+                neowmaker_launcher_dict(launcher_ptr)) state_index = i;
         }
         if (SIZE_MAX == state_index) state_index = index;
         char index_str[24];
@@ -606,24 +606,24 @@ void _wlmaker_dock_handle_menu_item(void *ud_ptr, int id)
         const char *argv[] = {
             "/bin/sh", "-c", "exec \"$0\" --launcher \"$1\"",
             NULL != cmd_ptr ? cmd_ptr : "neowmaker-settings", index_str, NULL };
-        wlmaker_subprocess_monitor_run(
+        neowmaker_subprocess_monitor_run(
             dock_ptr->server_ptr->monitor_ptr,
             bs_subprocess_create(argv[0], argv, NULL));
         break;
     }
 
     case _DOCK_MENU_REMOVE:
-        if (wlmaker_launcher_is_locked(launcher_ptr)) break;
+        if (neowmaker_launcher_is_locked(launcher_ptr)) break;
         wlmtk_dock_remove_tile(dock_ptr->wlmtk_dock_ptr,
-                               wlmaker_launcher_tile(launcher_ptr));
+                               neowmaker_launcher_tile(launcher_ptr));
         for (size_t i = index; i + 1 < dock_ptr->launchers; ++i) {
             dock_ptr->launchers_ptr[i] = dock_ptr->launchers_ptr[i + 1];
         }
         --dock_ptr->launchers;
-        if (!_wlmaker_dock_save(dock_ptr)) {
+        if (!_neowmaker_dock_save(dock_ptr)) {
             bs_log(BS_WARNING, "Failed to save the dock after a removal.");
         }
-        wlmaker_launcher_destroy(launcher_ptr);
+        neowmaker_launcher_destroy(launcher_ptr);
         break;
 
     default:
@@ -633,15 +633,15 @@ void _wlmaker_dock_handle_menu_item(void *ud_ptr, int id)
 
 /* ------------------------------------------------------------------------- */
 /** A launcher was dragged and dropped: Move it to the tile it's over. */
-void _wlmaker_dock_handle_drop(
+void _neowmaker_dock_handle_drop(
     void *ud_ptr,
-    wlmaker_launcher_t *launcher_ptr,
+    neowmaker_launcher_t *launcher_ptr,
     double x,
     double y)
 {
-    wlmaker_dock_t *dock_ptr = ud_ptr;
+    neowmaker_dock_t *dock_ptr = ud_ptr;
     wlmtk_tile_t *target_ptr = wlmtk_dock_tile_at(dock_ptr->wlmtk_dock_ptr, x, y);
-    wlmtk_tile_t *tile_ptr = wlmaker_launcher_tile(launcher_ptr);
+    wlmtk_tile_t *tile_ptr = neowmaker_launcher_tile(launcher_ptr);
     if (NULL == target_ptr || tile_ptr == target_ptr) return;
 
     size_t to = wlmtk_dock_tile_index(dock_ptr->wlmtk_dock_ptr, target_ptr);
@@ -662,27 +662,27 @@ void _wlmaker_dock_handle_drop(
     }
     dock_ptr->launchers_ptr[to] = launcher_ptr;
 
-    if (!_wlmaker_dock_save(dock_ptr)) {
+    if (!_neowmaker_dock_save(dock_ptr)) {
         bs_log(BS_WARNING, "Failed to save the dock's order.");
     }
 }
 
-/** Arguments for @ref _wlmaker_dock_copy_entry. */
+/** Arguments for @ref _neowmaker_dock_copy_entry. */
 typedef struct {
     /** Dict to copy into. */
     bspl_dict_t               *dict_ptr;
     /** Keys to skip. NULL-terminated. */
     const char                **skip_ptr;
-} _wlmaker_dock_copy_arg_t;
+} _neowmaker_dock_copy_arg_t;
 
 /* ------------------------------------------------------------------------- */
 /** Iterator for bspl_dict_foreach: Copies entries not listed in `skip`. */
-static bool _wlmaker_dock_copy_entry(
+static bool _neowmaker_dock_copy_entry(
     const char *key_ptr,
     bspl_object_t *object_ptr,
     void *ud_ptr)
 {
-    _wlmaker_dock_copy_arg_t *arg_ptr = ud_ptr;
+    _neowmaker_dock_copy_arg_t *arg_ptr = ud_ptr;
     for (const char **s = arg_ptr->skip_ptr; NULL != *s; ++s) {
         if (0 == strcmp(*s, key_ptr)) return true;
     }
@@ -696,7 +696,7 @@ static bool _wlmaker_dock_copy_entry(
  *
  * @return true on success.
  */
-bool _wlmaker_dock_save(wlmaker_dock_t *dock_ptr)
+bool _neowmaker_dock_save(neowmaker_dock_t *dock_ptr)
 {
     bspl_dict_t *old_dock_ptr = bspl_dict_get_dict(
         dock_ptr->state_dict_ptr, "Dock");
@@ -707,7 +707,7 @@ bool _wlmaker_dock_save(wlmaker_dock_t *dock_ptr)
     bspl_dict_t *new_dock_ptr = bspl_dict_create();
     bspl_array_t *launchers_ptr = bspl_array_create();
     bspl_string_t *manual_ptr = bspl_string_create("Manual");
-    char *fname_ptr = wlmaker_files_xdg_config_fname(
+    char *fname_ptr = neowmaker_files_xdg_config_fname(
         dock_ptr->server_ptr->files_ptr, "State.plist");
     bs_dynbuf_t dynbuf = {};
     if (NULL == root_ptr || NULL == new_dock_ptr || NULL == launchers_ptr ||
@@ -718,21 +718,21 @@ bool _wlmaker_dock_save(wlmaker_dock_t *dock_ptr)
         if (!bspl_array_push_back(
                 launchers_ptr,
                 bspl_object_from_dict(
-                    wlmaker_launcher_dict(dock_ptr->launchers_ptr[i])))) {
+                    neowmaker_launcher_dict(dock_ptr->launchers_ptr[i])))) {
             goto done;
         }
     }
     const char *skip_dock[] = { "Launchers", "Sort", NULL };
-    _wlmaker_dock_copy_arg_t arg = { new_dock_ptr, skip_dock };
-    if (!bspl_dict_foreach(old_dock_ptr, _wlmaker_dock_copy_entry, &arg) ||
+    _neowmaker_dock_copy_arg_t arg = { new_dock_ptr, skip_dock };
+    if (!bspl_dict_foreach(old_dock_ptr, _neowmaker_dock_copy_entry, &arg) ||
         !bspl_dict_add(new_dock_ptr, "Sort",
                        bspl_object_from_string(manual_ptr)) ||
         !bspl_dict_add(new_dock_ptr, "Launchers",
                        bspl_object_from_array(launchers_ptr))) goto done;
     const char *skip_root[] = { "Dock", NULL };
-    arg = (_wlmaker_dock_copy_arg_t){ root_ptr, skip_root };
+    arg = (_neowmaker_dock_copy_arg_t){ root_ptr, skip_root };
     if (!bspl_dict_foreach(dock_ptr->state_dict_ptr,
-                           _wlmaker_dock_copy_entry, &arg) ||
+                           _neowmaker_dock_copy_entry, &arg) ||
         !bspl_dict_add(root_ptr, "Dock",
                        bspl_object_from_dict(new_dock_ptr))) goto done;
 
@@ -763,26 +763,26 @@ done:
 static void test_create_destroy(bs_test_t *test_ptr);
 
 /** Unit test cases. */
-static const bs_test_case_t wlmaker_dock_test_cases[] = {
+static const bs_test_case_t neowmaker_dock_test_cases[] = {
     { true, "create_destroy", test_create_destroy },
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_dock_test_set = BS_TEST_SET(
-    true, "dock", wlmaker_dock_test_cases);
+const bs_test_set_t neowmaker_dock_test_set = BS_TEST_SET(
+    true, "dock", neowmaker_dock_test_cases);
 
 /* ------------------------------------------------------------------------- */
 /** Tests ctor and dtor; to help fix leaks. */
 void test_create_destroy(bs_test_t *test_ptr)
 {
-    bs_test_setenv(test_ptr, "XDG_DATA_DIRS", WLMAKER_SOURCE_DIR "/share");
+    bs_test_setenv(test_ptr, "XDG_DATA_DIRS", NEOWMAKER_SOURCE_DIR "/share");
 
     struct wlr_scene *wlr_scene_ptr = wlr_scene_create();
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, wlr_scene_ptr);
-    wlmaker_server_t server = {
+    neowmaker_server_t server = {
         .wlr_scene_ptr = wlr_scene_ptr,
         .wl_display_ptr = wl_display_create(),
-        .files_ptr = wlmaker_files_create("neowmaker"),
+        .files_ptr = neowmaker_files_create("neowmaker"),
     };
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, server.files_ptr);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, server.wl_display_ptr);
@@ -810,12 +810,12 @@ void test_create_destroy(bs_test_t *test_ptr)
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, ws_ptr);
     wlmtk_root_add_workspace(server.root_ptr, ws_ptr);
 
-    wlmaker_config_style_t style = {};
+    neowmaker_config_style_t style = {};
 
-    wlmaker_dock_t *dock_ptr = wlmaker_dock_create(&server, dict_ptr, &style);
+    neowmaker_dock_t *dock_ptr = neowmaker_dock_create(&server, dict_ptr, &style);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, dock_ptr);
 
-    wlmaker_dock_destroy(dock_ptr);
+    neowmaker_dock_destroy(dock_ptr);
 
     bspl_dict_unref(dict_ptr);
     wlmtk_root_remove_workspace(server.root_ptr, ws_ptr);
@@ -823,7 +823,7 @@ void test_create_destroy(bs_test_t *test_ptr)
     wlmtk_root_destroy(server.root_ptr);
     wl_display_destroy(server.wl_display_ptr);
     wlr_scene_node_destroy(&wlr_scene_ptr->tree.node);
-    wlmaker_files_destroy(server.files_ptr);
+    neowmaker_files_destroy(server.files_ptr);
 }
 
 /* == End of dock.c ======================================================== */

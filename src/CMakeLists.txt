@@ -40,7 +40,7 @@ set(public_header_files
   action_item.h
   app_icon.h
   background.h
-  wlmbacktrace.h
+  neowmbacktrace.h
   clip.h
   config.h
   corner.h
@@ -68,13 +68,13 @@ set(public_header_files
   xdg_toplevel.h
   xwl.h
   xwl_surface.h)
-add_library(wlmaker_lib STATIC)
-target_sources(wlmaker_lib PRIVATE
+add_library(neowmaker_lib STATIC)
+target_sources(neowmaker_lib PRIVATE
   action.c
   action_item.c
   app_icon.c
   background.c
-  wlmbacktrace.c
+  neowmbacktrace.c
   clip.c
   config.c
   corner.c
@@ -110,16 +110,16 @@ target_sources(wlmaker_lib PRIVATE
   xwl_surface.c
 )
 set_target_properties(
-  wlmaker_lib PROPERTIES
+  neowmaker_lib PROPERTIES
   VERSION 1.0
   PUBLIC_HEADER "${public_header_files}")
 if(iwyu_path_and_options)
   set_target_properties(
-    wlmaker_lib PROPERTIES
+    neowmaker_lib PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
 endif()
 add_dependencies(
-  wlmaker_lib
+  neowmaker_lib
   backend
   embedded_configuration
   embedded_root_menu
@@ -130,9 +130,9 @@ add_dependencies(
   libbase_plist
   protocol_headers
   toolkit
-  wlmaker_lib)
+  neowmaker_lib)
 target_link_libraries(
-  wlmaker_lib
+  neowmaker_lib
   backend
   embedded_configuration
   embedded_root_menu
@@ -142,7 +142,7 @@ target_link_libraries(
   libbase_plist
   input
   toolkit
-  wlmaker_protocols
+  neowmaker_protocols
   $<$<BOOL:${LIBBACKTRACE}>:${LIBBACKTRACE}>
   PkgConfig::CAIRO
   PkgConfig::LIBXDGBASEDIR
@@ -151,7 +151,7 @@ target_link_libraries(
   PkgConfig::WLROOTS
   PkgConfig::XCB)
 target_include_directories(
-  wlmaker_lib PUBLIC
+  neowmaker_lib PUBLIC
   # Keep wlroots first -- multiple versions may interfere (#117).
   "${WLROOTS_INCLUDE_DIRS}"
   "${PROJECT_SOURCE_DIR}/include"
@@ -163,46 +163,46 @@ target_include_directories(
   "${XCB_INCLUDE_DIRS}"
 )
 target_compile_definitions(
-  wlmaker_lib PRIVATE "WLMAKER_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+  neowmaker_lib PRIVATE "NEOWMAKER_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
 target_compile_definitions(
-  wlmaker_lib PRIVATE "WLMAKER_BINARY_DIR=\"${PROJECT_BINARY_DIR}\"")
+  neowmaker_lib PRIVATE "NEOWMAKER_BINARY_DIR=\"${PROJECT_BINARY_DIR}\"")
 if(config_SOURCE_FALLBACK)
-  target_compile_definitions(wlmaker_lib PRIVATE "WLMAKER_SOURCE_FALLBACK")
+  target_compile_definitions(neowmaker_lib PRIVATE "NEOWMAKER_SOURCE_FALLBACK")
 endif()
 if(wmmenugen_executable)
   target_compile_definitions(
-    wlmaker_lib PRIVATE "WLMAKER_WMMENUGEN_PATH=\"${wmmenugen_executable}\"")
+    neowmaker_lib PRIVATE "NEOWMAKER_WMMENUGEN_PATH=\"${wmmenugen_executable}\"")
 endif()
 if(XWAYLAND_FOUND)
-  target_compile_definitions(wlmaker_lib PUBLIC WLMAKER_HAVE_XWAYLAND)
+  target_compile_definitions(neowmaker_lib PUBLIC NEOWMAKER_HAVE_XWAYLAND)
 endif()
 if(LIBBACKTRACE)
-  target_compile_definitions(wlmaker_lib PRIVATE WLMAKER_HAVE_LIBBACKTRACE)
+  target_compile_definitions(neowmaker_lib PRIVATE NEOWMAKER_HAVE_LIBBACKTRACE)
 endif()
 add_executable(
-  wlmaker
-  wlmaker.c)
-add_dependencies(wlmaker wlmaker_lib)
+  neowmaker
+  neowmaker.c)
+add_dependencies(neowmaker neowmaker_lib)
 # Installed as 'neowmaker'. (The target keeps upstream's name.)
-set_target_properties(wlmaker PROPERTIES OUTPUT_NAME neowmaker)
+set_target_properties(neowmaker PROPERTIES OUTPUT_NAME neowmaker)
 target_compile_options(
-  wlmaker PRIVATE
+  neowmaker PRIVATE
   "${WAYLAND_SERVER_CFLAGS}"
   "${WAYLAND_SERVER_CFLAGS_OTHER}")
 target_compile_definitions(
-  wlmaker PRIVATE
-  "WLMAKER_VERSION_MAJOR=\"${WLMAKER_VERSION_MAJOR}\""
-  "WLMAKER_VERSION_MINOR=\"${WLMAKER_VERSION_MINOR}\""
-  "WLMAKER_VERSION_FULL=\"${WLMAKER_VERSION_FULL}\"")
+  neowmaker PRIVATE
+  "NEOWMAKER_VERSION_MAJOR=\"${NEOWMAKER_VERSION_MAJOR}\""
+  "NEOWMAKER_VERSION_MINOR=\"${NEOWMAKER_VERSION_MINOR}\""
+  "NEOWMAKER_VERSION_FULL=\"${NEOWMAKER_VERSION_FULL}\"")
 target_link_libraries(
-  wlmaker
+  neowmaker
   PRIVATE
   libbase
   libbase_plist
-  wlmaker_lib)
+  neowmaker_lib)
 if(iwyu_path_and_options)
   set_target_properties(
-    wlmaker PROPERTIES
+    neowmaker PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
 endif()
-install(TARGETS wlmaker DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(TARGETS neowmaker DESTINATION "${CMAKE_INSTALL_BINDIR}")

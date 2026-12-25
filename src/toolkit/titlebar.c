@@ -161,7 +161,7 @@ wlmtk_titlebar_t *wlmtk_titlebar_create(
     titlebar_ptr->minimize_button_ptr = wlmtk_titlebar_button_create(
         wlmtk_window_request_minimize,
         window_ptr,
-        wlmaker_primitives_draw_minimize_icon);
+        neowmaker_primitives_draw_minimize_icon);
     if (NULL == titlebar_ptr->minimize_button_ptr) {
         wlmtk_titlebar_destroy(titlebar_ptr);
         return NULL;
@@ -173,7 +173,7 @@ wlmtk_titlebar_t *wlmtk_titlebar_create(
     titlebar_ptr->close_button_ptr = wlmtk_titlebar_button_create(
         wlmtk_window_request_close,
         window_ptr,
-        wlmaker_primitives_draw_close_icon);
+        neowmaker_primitives_draw_close_icon);
     if (NULL == titlebar_ptr->close_button_ptr) {
         wlmtk_titlebar_destroy(titlebar_ptr);
         return NULL;
@@ -371,7 +371,7 @@ bool _wlmtk_titlebar_redraw_buffers(
         bs_gfxbuf_destroy(focussed_gfxbuf_ptr);
         return false;
     }
-    wlmaker_primitives_cairo_fill(cairo_ptr, &style_ptr->focussed_fill);
+    neowmaker_primitives_cairo_fill(cairo_ptr, &style_ptr->focussed_fill);
     cairo_destroy(cairo_ptr);
 
     bs_gfxbuf_t *blurred_gfxbuf_ptr = bs_gfxbuf_create(
@@ -383,7 +383,7 @@ bool _wlmtk_titlebar_redraw_buffers(
         bs_gfxbuf_destroy(focussed_gfxbuf_ptr);
         return false;
     }
-    wlmaker_primitives_cairo_fill(cairo_ptr, &style_ptr->blurred_fill);
+    neowmaker_primitives_cairo_fill(cairo_ptr, &style_ptr->blurred_fill);
     cairo_destroy(cairo_ptr);
 
     if (NULL != titlebar_ptr->focussed_gfxbuf_ptr) {

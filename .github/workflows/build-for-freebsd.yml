@@ -15,7 +15,7 @@ jobs:
       with:
         submodules: true
 
-    - name: Configure, build and test wlmaker through CMake.
+    - name: Configure, build and test neowmaker through CMake.
       uses: cross-platform-actions/action@v0.26.0
       with:
         operating_system: freebsd

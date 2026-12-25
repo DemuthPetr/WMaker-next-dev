@@ -25,7 +25,7 @@ Key features:
 
 How it looks, running in a window using the default theme:
 
-![Screenshot of NeoWMaker running in a window](doc/wlmaker-default-screenshot.png)
+![Screenshot of NeoWMaker running in a window](doc/neowmaker-default-screenshot.png)
 
 ### What NeoWMaker adds
 

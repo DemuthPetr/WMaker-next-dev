@@ -18,7 +18,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * Creates the wlmaker dock: A view, with server-bound surfaces, that acts as
+ * Creates the neowmaker dock: A view, with server-bound surfaces, that acts as
  * launcher for Apps.
  *
  * Corresponding Window Maker documentation:
@@ -31,7 +31,7 @@
 #include <libbase/plist.h>
 
 /** Forward definition: Dock handle. */
-typedef struct _wlmaker_dock_t wlmaker_dock_t;
+typedef struct _neowmaker_dock_t neowmaker_dock_t;
 
 #include "config.h"
 #include "server.h"
@@ -49,10 +49,10 @@ extern "C" {
  *
  * @return Pointer to the Dock handle, or NULL on error.
  */
-wlmaker_dock_t *wlmaker_dock_create(
-    wlmaker_server_t *server_ptr,
+neowmaker_dock_t *neowmaker_dock_create(
+    neowmaker_server_t *server_ptr,
     bspl_dict_t *state_dict_ptr,
-    const wlmaker_config_style_t *style_ptr);
+    const neowmaker_config_style_t *style_ptr);
 
 /** Layout of a pane (dock, clip, icon area), from its dict in the state. */
 typedef struct {
@@ -64,7 +64,7 @@ typedef struct {
     uint64_t                  tile_size;
     /** `Layer`: Above the windows (Top, default) or below them (Bottom). */
     wlmtk_workspace_layer_t   layer;
-} wlmaker_pane_layout_t;
+} neowmaker_pane_layout_t;
 
 /**
  * Decodes `Lines`, `Order` and `TileSize` of a pane's state dict. Missing or
@@ -73,14 +73,14 @@ typedef struct {
  * @param dict_ptr            May be NULL.
  * @param layout_ptr
  */
-void wlmaker_pane_layout_decode(
+void neowmaker_pane_layout_decode(
     bspl_dict_t *dict_ptr,
-    wlmaker_pane_layout_t *layout_ptr);
+    neowmaker_pane_layout_t *layout_ptr);
 
 /**
  * @return The theme's tile style, scaled to `tile_size` (0: unchanged).
  */
-struct wlmtk_tile_style wlmaker_pane_tile_style(
+struct wlmtk_tile_style neowmaker_pane_tile_style(
     uint64_t tile_size,
     const struct wlmtk_tile_style *theme_tile_style_ptr);
 
@@ -89,10 +89,10 @@ struct wlmtk_tile_style wlmaker_pane_tile_style(
  *
  * @param dock_ptr
  */
-void wlmaker_dock_destroy(wlmaker_dock_t *dock_ptr);
+void neowmaker_dock_destroy(neowmaker_dock_t *dock_ptr);
 
 /** Unit test test. */
-extern const bs_test_set_t wlmaker_dock_test_set;
+extern const bs_test_set_t neowmaker_dock_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"

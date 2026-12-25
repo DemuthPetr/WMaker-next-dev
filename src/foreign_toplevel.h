@@ -21,7 +21,7 @@
 #define __FOREIGN_TOPLEVEL_H__
 
 /** Forward declaration: Foreign toplevel manager handle. */
-typedef struct _wlmaker_foreign_toplevel_t wlmaker_foreign_toplevel_t;
+typedef struct _neowmaker_foreign_toplevel_t neowmaker_foreign_toplevel_t;
 
 #include "server.h"
 
@@ -37,18 +37,18 @@ extern "C" {
  * @param server_ptr
  *
  * @return The handle, or NULL on error. Destroy by calling
- *     @ref wlmaker_foreign_toplevel_destroy.
+ *     @ref neowmaker_foreign_toplevel_destroy.
  */
-wlmaker_foreign_toplevel_t *wlmaker_foreign_toplevel_create(
-    wlmaker_server_t *server_ptr);
+neowmaker_foreign_toplevel_t *neowmaker_foreign_toplevel_create(
+    neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the foreign toplevel manager.
  *
  * @param foreign_toplevel_ptr
  */
-void wlmaker_foreign_toplevel_destroy(
-    wlmaker_foreign_toplevel_t *foreign_toplevel_ptr);
+void neowmaker_foreign_toplevel_destroy(
+    neowmaker_foreign_toplevel_t *foreign_toplevel_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

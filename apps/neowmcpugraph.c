@@ -1,8 +1,8 @@
 /* ========================================================================= */
 /**
- * @file wlmcpugraph.c
+ * @file neowmcpugraph.c
  *
- * CPU usage graph dock-app for wlmaker.
+ * CPU usage graph dock-app for neowmaker.
  *
  * @copyright
  * Copyright (c) 2026 Philipp Kaeser (kaeser@gubbe.ch)
@@ -33,7 +33,7 @@
 #include <libbase/libbase.h>
 
 /** Application name. */
-static const char _app_name[] = "wlmcpugraph";
+static const char _app_name[] = "neowmcpugraph";
 /** Application help. */
 static const char _app_help[] =
     "Displays CPU usage as a scrolling graph.\n"
@@ -248,4 +248,4 @@ int main(const int argc, const char **argv)
     return wlm_graph_app_run(argc, argv, &config);
 }
 
-/* == End of wlmcpugraph.c ================================================= */
+/* == End of neowmcpugraph.c ================================================= */

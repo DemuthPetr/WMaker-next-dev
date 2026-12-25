@@ -940,13 +940,13 @@ def save_theme(path):
     write_atomic(CONFIG_FILE, text)
 
 
-def _wlmaker_pids():
+def _neowmaker_pids():
     """This session's NeoWMaker: The one holding our WAYLAND_DISPLAY's lock file. All of the
     user's, when not run inside a Wayland session (eg. from a console)."""
     display = os.environ.get("WAYLAND_DISPLAY")
     runtime = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
     lock = os.path.join(runtime, display + ".lock") if display and "/" not in display else None
-    pids = _all_wlmaker_pids()
+    pids = _all_neowmaker_pids()
     if not lock:
         return pids
 
@@ -959,7 +959,7 @@ def _wlmaker_pids():
     return [pid for pid in pids if holds(pid)]
 
 
-def _all_wlmaker_pids():
+def _all_neowmaker_pids():
     uid, out = os.getuid(), []
     for pid in os.listdir("/proc"):
         if not pid.isdigit():
@@ -1009,7 +1009,7 @@ def session_windows():
 def save_session_now():
     """Has the running NeoWMaker save its session (SIGUSR1). Returns how many did."""
     n = 0
-    for pid in _wlmaker_pids():
+    for pid in _neowmaker_pids():
         if _handles_sighup(pid, signal.SIGUSR1):
             os.kill(pid, signal.SIGUSR1)
             n += 1
@@ -1055,7 +1055,7 @@ def restore_session(started_paths=()):
 def apply_live():
     """Makes running NeoWMaker instances re-read configuration and state. Returns (applied, too_old)."""
     applied = too_old = 0
-    for pid in _wlmaker_pids():
+    for pid in _neowmaker_pids():
         if _handles_sighup(pid):
             os.kill(pid, signal.SIGHUP)
             applied += 1
@@ -5021,7 +5021,7 @@ def main():
         # Toggles NeoWMaker's input trace (SIGUSR2): Each mouse/touchpad button
         # event is logged to the session log. Only a NeoWMaker that handles it.
         n = 0
-        for pid in _wlmaker_pids():
+        for pid in _neowmaker_pids():
             if _handles_sighup(pid, signal.SIGUSR2):
                 os.kill(pid, signal.SIGUSR2)
                 n += 1

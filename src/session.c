@@ -37,7 +37,7 @@
 
 /** A saved window. */
 typedef struct {
-    /** Node of @ref wlmaker_session_t::pending. */
+    /** Node of @ref neowmaker_session_t::pending. */
     bs_dllist_node_t          dlnode;
     /** Application ID. */
     char                      *app_id_ptr;
@@ -51,13 +51,13 @@ typedef struct {
     int64_t                   width, height;
     /** States. */
     bool                      maximized, minimized;
-} _wlmaker_session_window_t;
+} _neowmaker_session_window_t;
 
 /** Session state. */
-struct _wlmaker_session_t {
+struct _neowmaker_session_t {
     /** Back-link. */
-    wlmaker_server_t          *server_ptr;
-    /** Saved windows not put back yet. @ref _wlmaker_session_window_t. */
+    neowmaker_server_t          *server_ptr;
+    /** Saved windows not put back yet. @ref _neowmaker_session_window_t. */
     bs_dllist_t               pending;
     /** Listener for @ref wlmtk_root_events_t::window_mapped. */
     struct wl_listener        window_mapped_listener;
@@ -65,68 +65,68 @@ struct _wlmaker_session_t {
     struct wl_event_source    *expire_timer_ptr;
 };
 
-static char *_wlmaker_session_path(void);
-static void _wlmaker_session_load(wlmaker_session_t *session_ptr);
-static void _wlmaker_session_window_destroy(
+static char *_neowmaker_session_path(void);
+static void _neowmaker_session_load(neowmaker_session_t *session_ptr);
+static void _neowmaker_session_window_destroy(
     bs_dllist_node_t *dlnode_ptr, void *ud_ptr);
-static void _wlmaker_session_handle_window_mapped(
+static void _neowmaker_session_handle_window_mapped(
     struct wl_listener *listener_ptr, void *data_ptr);
-static int _wlmaker_session_handle_expire(void *data_ptr);
+static int _neowmaker_session_handle_expire(void *data_ptr);
 
 /* == Data ================================================================= */
 
 /** Descriptor of a saved window. */
-static const bspl_desc_t _wlmaker_session_window_desc[] = {
-    BSPL_DESC_STRING("AppId", true, _wlmaker_session_window_t,
+static const bspl_desc_t _neowmaker_session_window_desc[] = {
+    BSPL_DESC_STRING("AppId", true, _neowmaker_session_window_t,
                      app_id_ptr, app_id_ptr, ""),
-    BSPL_DESC_STRING("Title", false, _wlmaker_session_window_t,
+    BSPL_DESC_STRING("Title", false, _neowmaker_session_window_t,
                      title_ptr, title_ptr, ""),
-    BSPL_DESC_INT64("Workspace", false, _wlmaker_session_window_t,
+    BSPL_DESC_INT64("Workspace", false, _neowmaker_session_window_t,
                     workspace, workspace, 0),
-    BSPL_DESC_INT64("X", false, _wlmaker_session_window_t, x, x, 0),
-    BSPL_DESC_INT64("Y", false, _wlmaker_session_window_t, y, y, 0),
-    BSPL_DESC_INT64("Width", false, _wlmaker_session_window_t,
+    BSPL_DESC_INT64("X", false, _neowmaker_session_window_t, x, x, 0),
+    BSPL_DESC_INT64("Y", false, _neowmaker_session_window_t, y, y, 0),
+    BSPL_DESC_INT64("Width", false, _neowmaker_session_window_t,
                     width, width, 0),
-    BSPL_DESC_INT64("Height", false, _wlmaker_session_window_t,
+    BSPL_DESC_INT64("Height", false, _neowmaker_session_window_t,
                     height, height, 0),
-    BSPL_DESC_BOOL("Maximized", false, _wlmaker_session_window_t,
+    BSPL_DESC_BOOL("Maximized", false, _neowmaker_session_window_t,
                    maximized, maximized, false),
-    BSPL_DESC_BOOL("Minimized", false, _wlmaker_session_window_t,
+    BSPL_DESC_BOOL("Minimized", false, _neowmaker_session_window_t,
                    minimized, minimized, false),
     BSPL_DESC_SENTINEL()
 };
 
 /** Windows mapped this long after the start are new ones, not restored. */
-static const int _wlmaker_session_restore_ms = 3 * 60 * 1000;
+static const int _neowmaker_session_restore_ms = 3 * 60 * 1000;
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_session_t *wlmaker_session_create(wlmaker_server_t *server_ptr)
+neowmaker_session_t *neowmaker_session_create(neowmaker_server_t *server_ptr)
 {
-    wlmaker_session_t *session_ptr = logged_calloc(1, sizeof(*session_ptr));
+    neowmaker_session_t *session_ptr = logged_calloc(1, sizeof(*session_ptr));
     if (NULL == session_ptr) return NULL;
     session_ptr->server_ptr = server_ptr;
 
-    _wlmaker_session_load(session_ptr);
+    _neowmaker_session_load(session_ptr);
     if (0 < bs_dllist_size(&session_ptr->pending)) {
         wlmtk_util_connect_listener_signal(
             &wlmtk_root_events(server_ptr->root_ptr)->window_mapped,
             &session_ptr->window_mapped_listener,
-            _wlmaker_session_handle_window_mapped);
+            _neowmaker_session_handle_window_mapped);
         session_ptr->expire_timer_ptr = wl_event_loop_add_timer(
             wl_display_get_event_loop(server_ptr->wl_display_ptr),
-            _wlmaker_session_handle_expire, session_ptr);
+            _neowmaker_session_handle_expire, session_ptr);
         if (NULL != session_ptr->expire_timer_ptr) {
             wl_event_source_timer_update(session_ptr->expire_timer_ptr,
-                                         _wlmaker_session_restore_ms);
+                                         _neowmaker_session_restore_ms);
         }
     }
     return session_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_session_destroy(wlmaker_session_t *session_ptr)
+void neowmaker_session_destroy(neowmaker_session_t *session_ptr)
 {
     if (NULL != session_ptr->expire_timer_ptr) {
         wl_event_source_remove(session_ptr->expire_timer_ptr);
@@ -134,12 +134,12 @@ void wlmaker_session_destroy(wlmaker_session_t *session_ptr)
     }
     wlmtk_util_disconnect_listener(&session_ptr->window_mapped_listener);
     bs_dllist_for_each(&session_ptr->pending,
-                       _wlmaker_session_window_destroy, NULL);
+                       _neowmaker_session_window_destroy, NULL);
     free(session_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
-bool wlmaker_session_save_on_exit(wlmaker_session_t *session_ptr)
+bool neowmaker_session_save_on_exit(neowmaker_session_t *session_ptr)
 {
     bspl_dict_t *dict_ptr = bspl_dict_get_dict(
         session_ptr->server_ptr->config_dict_ptr, "Session");
@@ -155,7 +155,7 @@ bool wlmaker_session_save_on_exit(wlmaker_session_t *session_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Writes a plist string, quoted and escaped. */
-static void _wlmaker_session_write_string(FILE *f, const char *s)
+static void _neowmaker_session_write_string(FILE *f, const char *s)
 {
     fputc('"', f);
     for (; NULL != s && '\0' != *s; ++s) {
@@ -170,9 +170,9 @@ static void _wlmaker_session_write_string(FILE *f, const char *s)
 }
 
 /* ------------------------------------------------------------------------- */
-bool wlmaker_session_save(wlmaker_session_t *session_ptr)
+bool neowmaker_session_save(neowmaker_session_t *session_ptr)
 {
-    char *path_ptr = _wlmaker_session_path();
+    char *path_ptr = _neowmaker_session_path();
     if (NULL == path_ptr) return false;
     char *tmp_ptr = bs_strdupf("%s.tmp", path_ptr);
     FILE *f = (NULL != tmp_ptr) ? fopen(tmp_ptr, "w") : NULL;
@@ -203,9 +203,9 @@ bool wlmaker_session_save(wlmaker_session_t *session_ptr)
             wlmtk_element_get_position(wlmtk_window_element(w), &x, &y);
             struct wlr_box box = wlmtk_window_get_size(w);
             fprintf(f, "%s    {\n      AppId = ", n ? ",\n" : "");
-            _wlmaker_session_write_string(f, app_id_ptr);
+            _neowmaker_session_write_string(f, app_id_ptr);
             fprintf(f, ";\n      Title = ");
-            _wlmaker_session_write_string(f, wlmtk_window_get_title(w));
+            _neowmaker_session_write_string(f, wlmtk_window_get_title(w));
             fprintf(f, ";\n      Workspace = \"%d\";\n"
                     "      X = \"%d\";\n      Y = \"%d\";\n"
                     "      Width = \"%d\";\n      Height = \"%d\";\n"
@@ -229,23 +229,23 @@ bool wlmaker_session_save(wlmaker_session_t *session_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_session_clear(wlmaker_session_t *session_ptr)
+void neowmaker_session_clear(neowmaker_session_t *session_ptr)
 {
-    char *path_ptr = _wlmaker_session_path();
+    char *path_ptr = _neowmaker_session_path();
     if (NULL != path_ptr) {
         unlink(path_ptr);
         free(path_ptr);
     }
     bs_dllist_for_each(&session_ptr->pending,
-                       _wlmaker_session_window_destroy, NULL);
+                       _neowmaker_session_window_destroy, NULL);
     session_ptr->pending = (bs_dllist_t){};
 }
 
 /* == Local (static) methods =============================================== */
 
 /* ------------------------------------------------------------------------- */
-/** Path to `Session.plist`: In $XDG_CONFIG_HOME/wlmaker (~/.config/wlmaker). */
-char *_wlmaker_session_path(void)
+/** Path to `Session.plist`: In $XDG_CONFIG_HOME/neowmaker (~/.config/neowmaker). */
+char *_neowmaker_session_path(void)
 {
     const char *config_ptr = getenv("XDG_CONFIG_HOME");
     if (NULL != config_ptr && '\0' != *config_ptr) {
@@ -257,10 +257,10 @@ char *_wlmaker_session_path(void)
 }
 
 /* ------------------------------------------------------------------------- */
-/** Loads the saved windows into @ref wlmaker_session_t::pending. */
-void _wlmaker_session_load(wlmaker_session_t *session_ptr)
+/** Loads the saved windows into @ref neowmaker_session_t::pending. */
+void _neowmaker_session_load(neowmaker_session_t *session_ptr)
 {
-    char *path_ptr = _wlmaker_session_path();
+    char *path_ptr = _neowmaker_session_path();
     if (NULL == path_ptr) return;
     if (0 != access(path_ptr, R_OK)) {
         free(path_ptr);
@@ -273,12 +273,12 @@ void _wlmaker_session_load(wlmaker_session_t *session_ptr)
         bspl_dict_get_array(dict_ptr, "Windows") : NULL;
     for (size_t i = 0; NULL != array_ptr && i < bspl_array_size(array_ptr); ++i) {
         bspl_dict_t *w_ptr = bspl_dict_from_object(bspl_array_at(array_ptr, i));
-        _wlmaker_session_window_t *sw_ptr = logged_calloc(1, sizeof(*sw_ptr));
+        _neowmaker_session_window_t *sw_ptr = logged_calloc(1, sizeof(*sw_ptr));
         if (NULL == sw_ptr) break;
         if (NULL == w_ptr ||
-            !bspl_decode_dict(w_ptr, _wlmaker_session_window_desc, sw_ptr)) {
+            !bspl_decode_dict(w_ptr, _neowmaker_session_window_desc, sw_ptr)) {
             bs_log(BS_WARNING, "Skipping invalid window %zu of the session", i);
-            _wlmaker_session_window_destroy(&sw_ptr->dlnode, NULL);
+            _neowmaker_session_window_destroy(&sw_ptr->dlnode, NULL);
             continue;
         }
         bs_dllist_push_back(&session_ptr->pending, &sw_ptr->dlnode);
@@ -291,25 +291,25 @@ void _wlmaker_session_load(wlmaker_session_t *session_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-/** Dtor for a @ref _wlmaker_session_window_t. */
-void _wlmaker_session_window_destroy(
+/** Dtor for a @ref _neowmaker_session_window_t. */
+void _neowmaker_session_window_destroy(
     bs_dllist_node_t *dlnode_ptr,
     __UNUSED__ void *ud_ptr)
 {
-    _wlmaker_session_window_t *sw_ptr = BS_CONTAINER_OF(
-        dlnode_ptr, _wlmaker_session_window_t, dlnode);
-    bspl_decoded_destroy(_wlmaker_session_window_desc, sw_ptr);
+    _neowmaker_session_window_t *sw_ptr = BS_CONTAINER_OF(
+        dlnode_ptr, _neowmaker_session_window_t, dlnode);
+    bspl_decoded_destroy(_neowmaker_session_window_desc, sw_ptr);
     free(sw_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Matches a saved window by its app ID. */
-static bool _wlmaker_session_window_matches(
+static bool _neowmaker_session_window_matches(
     bs_dllist_node_t *dlnode_ptr,
     void *ud_ptr)
 {
-    _wlmaker_session_window_t *sw_ptr = BS_CONTAINER_OF(
-        dlnode_ptr, _wlmaker_session_window_t, dlnode);
+    _neowmaker_session_window_t *sw_ptr = BS_CONTAINER_OF(
+        dlnode_ptr, _neowmaker_session_window_t, dlnode);
     return 0 == strcmp(sw_ptr->app_id_ptr, (const char *)ud_ptr);
 }
 
@@ -318,23 +318,23 @@ static bool _wlmaker_session_window_matches(
  * A window mapped: If it belongs to a saved application, puts it back where
  * the first not-yet-restored window of that application was.
  */
-void _wlmaker_session_handle_window_mapped(
+void _neowmaker_session_handle_window_mapped(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_session_t *session_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_session_t, window_mapped_listener);
+    neowmaker_session_t *session_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_session_t, window_mapped_listener);
     wlmtk_window_t *window_ptr = data_ptr;
     const char *app_id_ptr = wlmtk_window_get_app_id(window_ptr);
     if (!wlmtk_window_is_iconifiable(window_ptr) || NULL == app_id_ptr) return;
 
     bs_dllist_node_t *dlnode_ptr = bs_dllist_find(
-        &session_ptr->pending, _wlmaker_session_window_matches,
+        &session_ptr->pending, _neowmaker_session_window_matches,
         (void *)app_id_ptr);
     if (NULL == dlnode_ptr) return;
     bs_dllist_remove(&session_ptr->pending, dlnode_ptr);
-    _wlmaker_session_window_t *sw_ptr = BS_CONTAINER_OF(
-        dlnode_ptr, _wlmaker_session_window_t, dlnode);
+    _neowmaker_session_window_t *sw_ptr = BS_CONTAINER_OF(
+        dlnode_ptr, _neowmaker_session_window_t, dlnode);
 
     wlmtk_root_t *root_ptr = session_ptr->server_ptr->root_ptr;
     wlmtk_workspace_t *workspace_ptr = wlmtk_window_get_workspace(window_ptr);
@@ -360,7 +360,7 @@ void _wlmaker_session_handle_window_mapped(
     if (sw_ptr->maximized) wlmtk_window_request_maximized(window_ptr, true);
     if (sw_ptr->minimized) wlmtk_window_request_minimize(window_ptr);
 
-    _wlmaker_session_window_destroy(dlnode_ptr, NULL);
+    _neowmaker_session_window_destroy(dlnode_ptr, NULL);
     if (0 == bs_dllist_size(&session_ptr->pending)) {
         wlmtk_util_disconnect_listener(&session_ptr->window_mapped_listener);
     }
@@ -368,11 +368,11 @@ void _wlmaker_session_handle_window_mapped(
 
 /* ------------------------------------------------------------------------- */
 /** Restoring is over: Forgets the windows not put back. */
-int _wlmaker_session_handle_expire(void *data_ptr)
+int _neowmaker_session_handle_expire(void *data_ptr)
 {
-    wlmaker_session_t *session_ptr = data_ptr;
+    neowmaker_session_t *session_ptr = data_ptr;
     bs_dllist_for_each(&session_ptr->pending,
-                       _wlmaker_session_window_destroy, NULL);
+                       _neowmaker_session_window_destroy, NULL);
     session_ptr->pending = (bs_dllist_t){};
     wlmtk_util_disconnect_listener(&session_ptr->window_mapped_listener);
     return 0;

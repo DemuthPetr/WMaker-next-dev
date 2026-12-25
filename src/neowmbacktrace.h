@@ -1,6 +1,6 @@
 /* ========================================================================= */
 /**
- * @file wlmbacktrace.h
+ * @file neowmbacktrace.h
  *
  * @copyright
  * Copyright (c) 2026 Philipp Kaeser (kaeser@gubbe.ch)
@@ -37,11 +37,11 @@ extern "C" {
  *
  * @return true on success.
  */
-bool wlmaker_backtrace_setup(const char *filename_ptr);
+bool neowmaker_backtrace_setup(const char *filename_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus
 
 #endif /* __WLMBACKTRACE_H__ */
-/* == End of wlmbacktrace.h ================================================ */
+/* == End of neowmbacktrace.h ================================================ */

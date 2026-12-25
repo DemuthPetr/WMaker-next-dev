@@ -37,27 +37,27 @@
 
 /* == Declarations ========================================================= */
 
-struct wlmtool_menu;
+struct neowmtool_menu;
 
-static bool _wlmtool_menu_add_themes_path(
-    struct wlmtool_menu *menu_ptr,
+static bool _neowmtool_menu_add_themes_path(
+    struct neowmtool_menu *menu_ptr,
     const char *path_ptr);
-static bool _wlmtool_menu_add_themes_file(
+static bool _neowmtool_menu_add_themes_file(
     const char *resolved_path_ptr,
     const FTSENT *ftsent_ptr,
     void *ud_ptr);
 
-static bool _wlmtool_menu_add_desktop_path(
-    struct wlmtool_menu *menu_ptr,
+static bool _neowmtool_menu_add_desktop_path(
+    struct neowmtool_menu *menu_ptr,
     const char *path_ptr,
     const char *locale_ptr);
-static bool _wlmtool_menu_add_desktop_file(
+static bool _neowmtool_menu_add_desktop_file(
     const char *resolved_path_ptr,
     const FTSENT *ftsent_ptr,
     void *ud_ptr);
 
-static char *_wlmtool_menu_themes_name_from_plist_file(const char *path_ptr);
-static const char *_wlmtool_menu_category_from_entry(
+static char *_neowmtool_menu_themes_name_from_plist_file(const char *path_ptr);
+static const char *_neowmtool_menu_category_from_entry(
     const struct desktop_entry *desktop_entry_ptr);
 
 /** Lookup table for category names */
@@ -68,12 +68,12 @@ struct _category_translation {
     const char *menu_category_ptr;
 };
 
-/** Arguments to @ref _wlmtool_menu_add_desktop_file */
-struct _wlmtool_menu_add_desktop_file_arg {
+/** Arguments to @ref _neowmtool_menu_add_desktop_file */
+struct _neowmtool_menu_add_desktop_file_arg {
     /** Parser for the `.desktop` files. */
     struct desktop_parser     *desktop_parser_ptr;
     /** Root menu. */
-    struct wlmtool_menu       *root_menu_ptr;
+    struct neowmtool_menu       *root_menu_ptr;
     /** Chosen locale. */
     const char                *locale_ptr;
 };
@@ -81,11 +81,11 @@ struct _wlmtool_menu_add_desktop_file_arg {
 /* == Data ================================================================= */
 
 /** Command to load a theme file. */
-static const char* _wlmtool_action_load_theme_from_file = "ThemeLoadFromFile";
+static const char* _neowmtool_action_load_theme_from_file = "ThemeLoadFromFile";
 
 /** Recognized categories. */
 // TODO(kaeser@gubbe.ch): Internationalize this.
-static const struct _category_translation _wlmtool_menu_category_table[] = {
+static const struct _category_translation _neowmtool_menu_category_table[] = {
     { "AudioVideo", "Audio & Video" },
     { "Video", "Video" },
     { "Development", "Development" },
@@ -109,37 +109,37 @@ static const struct _category_translation _wlmtool_menu_category_table[] = {
 
 /** Category to use for any entry that is not categorized. */
 // TODO(kaeser@gubbe.ch): Internationalize.
-static const char *_wlmtool_menu_category_other_ptr = "Other";
+static const char *_neowmtool_menu_category_other_ptr = "Other";
 
 /** Command to use for terminal. */
 // TODO(kaeser@gubbe.ch): This should be configurable.
-static const char *_wlmtool_menu_terminal_command = "/usr/bin/foot";
+static const char *_neowmtool_menu_terminal_command = "/usr/bin/foot";
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-bspl_array_t *wlmtool_menu_generate_appearance(const char *path_ptr)
+bspl_array_t *neowmtool_menu_generate_appearance(const char *path_ptr)
 {
-    struct wlmtool_menu *root_menu_ptr = wlmtool_menu_create("Appearance");
+    struct neowmtool_menu *root_menu_ptr = neowmtool_menu_create("Appearance");
     if (NULL == root_menu_ptr) return NULL;
 
-    struct wlmtool_menu *menu_ptr = NULL;
-    menu_ptr = wlmtool_menu_get_or_create_submenu(
+    struct neowmtool_menu *menu_ptr = NULL;
+    menu_ptr = neowmtool_menu_get_or_create_submenu(
         root_menu_ptr, "System Themes");
     if (NULL == menu_ptr) {
-        wlmtool_item_destroy(wlmtool_item_from_menu(root_menu_ptr));
+        neowmtool_item_destroy(neowmtool_item_from_menu(root_menu_ptr));
         return NULL;
     }
 
     if (NULL != path_ptr) {
-        if (!_wlmtool_menu_add_themes_path(root_menu_ptr, path_ptr)) {
-            wlmtool_item_destroy(wlmtool_item_from_menu(root_menu_ptr));
+        if (!_neowmtool_menu_add_themes_path(root_menu_ptr, path_ptr)) {
+            neowmtool_item_destroy(neowmtool_item_from_menu(root_menu_ptr));
             return NULL;
         }
     } else {
         xdgHandle xdg_handle;
         if (NULL == xdgInitHandle(&xdg_handle)) {
-            wlmtool_item_destroy(wlmtool_item_from_menu(root_menu_ptr));
+            neowmtool_item_destroy(neowmtool_item_from_menu(root_menu_ptr));
             return NULL;
         }
 
@@ -147,44 +147,44 @@ bspl_array_t *wlmtool_menu_generate_appearance(const char *path_ptr)
         const char* const *dirs_ptr = xdgDataDirectories(&xdg_handle);
         for (; NULL != dirs_ptr && NULL != *dirs_ptr; ++dirs_ptr) {
             bs_ptr_set_insert(dir_set_ptr, (void*)*dirs_ptr);
-            char *p = bs_strdupf("%s/%s", *dirs_ptr, "wlmaker/Themes");
+            char *p = bs_strdupf("%s/%s", *dirs_ptr, "neowmaker/Themes");
             if (NULL == p) {
-                wlmtool_item_destroy(wlmtool_item_from_menu(root_menu_ptr));
+                neowmtool_item_destroy(neowmtool_item_from_menu(root_menu_ptr));
                 return NULL;
             }
-            bool rv = _wlmtool_menu_add_themes_path(menu_ptr, p);
+            bool rv = _neowmtool_menu_add_themes_path(menu_ptr, p);
             free(p);
             if (!rv) {
-                wlmtool_item_destroy(wlmtool_item_from_menu(root_menu_ptr));
+                neowmtool_item_destroy(neowmtool_item_from_menu(root_menu_ptr));
                 return NULL;
             }
         }
 
-        menu_ptr = wlmtool_menu_get_or_create_submenu(
+        menu_ptr = neowmtool_menu_get_or_create_submenu(
             root_menu_ptr, "User Themes");
-        char *p = bs_strdupf("%s/%s", xdgDataHome(&xdg_handle), "wlmaker/Themes");
+        char *p = bs_strdupf("%s/%s", xdgDataHome(&xdg_handle), "neowmaker/Themes");
         if (NULL == p) {
-            wlmtool_item_destroy(wlmtool_item_from_menu(root_menu_ptr));
+            neowmtool_item_destroy(neowmtool_item_from_menu(root_menu_ptr));
             return NULL;
         }
-        bool rv = _wlmtool_menu_add_themes_path(menu_ptr, p);
+        bool rv = _neowmtool_menu_add_themes_path(menu_ptr, p);
         free(p);
         if (!rv) {
-            wlmtool_item_destroy(wlmtool_item_from_menu(root_menu_ptr));
+            neowmtool_item_destroy(neowmtool_item_from_menu(root_menu_ptr));
             return NULL;
         }
 
-        menu_ptr = wlmtool_menu_get_or_create_submenu(
+        menu_ptr = neowmtool_menu_get_or_create_submenu(
             root_menu_ptr, "User Themes");
-        p = bs_strdupf("%s/%s", xdgConfigHome(&xdg_handle), "wlmaker/Themes");
+        p = bs_strdupf("%s/%s", xdgConfigHome(&xdg_handle), "neowmaker/Themes");
         if (NULL == p) {
-            wlmtool_item_destroy(wlmtool_item_from_menu(root_menu_ptr));
+            neowmtool_item_destroy(neowmtool_item_from_menu(root_menu_ptr));
             return NULL;
         }
-        rv = _wlmtool_menu_add_themes_path(menu_ptr, p);
+        rv = _neowmtool_menu_add_themes_path(menu_ptr, p);
         free(p);
         if (!rv) {
-            wlmtool_item_destroy(wlmtool_item_from_menu(root_menu_ptr));
+            neowmtool_item_destroy(neowmtool_item_from_menu(root_menu_ptr));
             return NULL;
         }
 
@@ -192,23 +192,23 @@ bspl_array_t *wlmtool_menu_generate_appearance(const char *path_ptr)
         xdgWipeHandle(&xdg_handle);
     }
 
-    bspl_array_t *array_ptr = wlmtool_item_create_array(
-        wlmtool_item_from_menu(root_menu_ptr));
-    wlmtool_item_destroy(wlmtool_item_from_menu(root_menu_ptr));
+    bspl_array_t *array_ptr = neowmtool_item_create_array(
+        neowmtool_item_from_menu(root_menu_ptr));
+    neowmtool_item_destroy(neowmtool_item_from_menu(root_menu_ptr));
     return array_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-bspl_array_t *wlmtool_menu_generate_applications(
+bspl_array_t *neowmtool_menu_generate_applications(
     const char *path_ptr,
     const char *locale_ptr)
 {
-    struct wlmtool_menu *menu_ptr = wlmtool_menu_create("Applications");
+    struct neowmtool_menu *menu_ptr = neowmtool_menu_create("Applications");
     if (NULL == menu_ptr) return NULL;
 
     if (NULL != path_ptr) {
-        if (!_wlmtool_menu_add_desktop_path(menu_ptr, path_ptr, locale_ptr)) {
-            wlmtool_item_destroy(wlmtool_item_from_menu(menu_ptr));
+        if (!_neowmtool_menu_add_desktop_path(menu_ptr, path_ptr, locale_ptr)) {
+            neowmtool_item_destroy(neowmtool_item_from_menu(menu_ptr));
             return NULL;
         }
     } else {
@@ -219,7 +219,7 @@ bspl_array_t *wlmtool_menu_generate_applications(
         for (; NULL != dirs_ptr && NULL != *dirs_ptr; ++dirs_ptr) {
             char *p = bs_strdupf("%s/applications", *dirs_ptr);
             if (NULL == p) return NULL;
-            bool rv = _wlmtool_menu_add_desktop_path(menu_ptr, p, locale_ptr);
+            bool rv = _neowmtool_menu_add_desktop_path(menu_ptr, p, locale_ptr);
             if (!rv) {
                 bs_log(BS_ERROR, "Failed to add desktop files from %s", p);
             }
@@ -229,9 +229,9 @@ bspl_array_t *wlmtool_menu_generate_applications(
         xdgWipeHandle(&xdg_handle);
     }
 
-    bspl_array_t *array_ptr = wlmtool_item_create_array(
-        wlmtool_item_from_menu(menu_ptr));
-    wlmtool_item_destroy(wlmtool_item_from_menu(menu_ptr));
+    bspl_array_t *array_ptr = neowmtool_item_create_array(
+        neowmtool_item_from_menu(menu_ptr));
+    neowmtool_item_destroy(neowmtool_item_from_menu(menu_ptr));
     return array_ptr;
 }
 
@@ -239,49 +239,49 @@ bspl_array_t *wlmtool_menu_generate_applications(
 
 /* ------------------------------------------------------------------------- */
 /** Convenience wrapper to add themes file from `path_ptr` to `menu_ptr`. */
-bool _wlmtool_menu_add_themes_path(
-    struct wlmtool_menu *menu_ptr,
+bool _neowmtool_menu_add_themes_path(
+    struct neowmtool_menu *menu_ptr,
     const char *path_ptr)
 {
     if (bs_file_walk_tree(
             path_ptr, "*.plist", S_IFREG, false,
-            _wlmtool_menu_add_themes_file, menu_ptr)) return true;
+            _neowmtool_menu_add_themes_file, menu_ptr)) return true;
     bs_log(BS_ERROR, "Failed to add Themes files from %s", path_ptr);
     return false;
 }
 
 /* ------------------------------------------------------------------------- */
 /** Adds a menu entry for the plist Themes file at `resolved_path_ptr`. */
-bool _wlmtool_menu_add_themes_file(
+bool _neowmtool_menu_add_themes_file(
     const char *resolved_path_ptr,
     __UNUSED__ const FTSENT *ftsent_ptr,
     void *ud_ptr)
 {
-    struct wlmtool_menu *menu_ptr = ud_ptr;
+    struct neowmtool_menu *menu_ptr = ud_ptr;
 
     // Creates a "Theme" menu item from the plist file.
-    char *n = _wlmtool_menu_themes_name_from_plist_file(resolved_path_ptr);
+    char *n = _neowmtool_menu_themes_name_from_plist_file(resolved_path_ptr);
     if (NULL == n) return false;
-    struct wlmtool_item *item_ptr = wlmtool_file_action_create(
+    struct neowmtool_item *item_ptr = neowmtool_file_action_create(
         n, "ThemeLoadFromFile", resolved_path_ptr);
     free(n);
     if (NULL == item_ptr) return false;
 
-    if (wlmtool_menu_add_item(menu_ptr, item_ptr)) return true;
+    if (neowmtool_menu_add_item(menu_ptr, item_ptr)) return true;
 
     bs_log(BS_INFO, "Skipping already added file \"%s\"", resolved_path_ptr);
-    wlmtool_item_destroy(item_ptr);
+    neowmtool_item_destroy(item_ptr);
     return true;
 }
 
 /* ------------------------------------------------------------------------- */
 /** Convenience wrapper to add desktop files from `path_ptr` to `menu_ptr`. */
-bool _wlmtool_menu_add_desktop_path(
-    struct wlmtool_menu *menu_ptr,
+bool _neowmtool_menu_add_desktop_path(
+    struct neowmtool_menu *menu_ptr,
     const char *path_ptr,
     const char *locale_ptr)
 {
-    struct _wlmtool_menu_add_desktop_file_arg arg = {
+    struct _neowmtool_menu_add_desktop_file_arg arg = {
         .desktop_parser_ptr = desktop_parser_create(locale_ptr),
         .root_menu_ptr = menu_ptr,
         .locale_ptr = locale_ptr
@@ -290,7 +290,7 @@ bool _wlmtool_menu_add_desktop_path(
 
     bool rv = bs_file_walk_tree(
         path_ptr, "*.desktop", S_IFREG, false,
-        _wlmtool_menu_add_desktop_file, &arg);
+        _neowmtool_menu_add_desktop_file, &arg);
     if (!rv) bs_log(BS_ERROR, "Failed to add desktop files from %s", path_ptr);
     desktop_parser_destroy(arg.desktop_parser_ptr);
     return rv;
@@ -298,12 +298,12 @@ bool _wlmtool_menu_add_desktop_path(
 
 /* ------------------------------------------------------------------------- */
 /** Adds a menu entry for a desktop file. */
-bool _wlmtool_menu_add_desktop_file(
+bool _neowmtool_menu_add_desktop_file(
     const char *resolved_path_ptr,
     __UNUSED__ const FTSENT *ftsent_ptr,
     void *ud_ptr)
 {
-    struct _wlmtool_menu_add_desktop_file_arg *arg_ptr = ud_ptr;
+    struct _neowmtool_menu_add_desktop_file_arg *arg_ptr = ud_ptr;
     struct desktop_entry de = {};
     char *cmd_ptr = NULL;
 
@@ -327,14 +327,14 @@ bool _wlmtool_menu_add_desktop_file(
         return true;
     }
 
-    const char *c = _wlmtool_menu_category_from_entry(&de);
+    const char *c = _neowmtool_menu_category_from_entry(&de);
     if (NULL == c) {
         bs_log(BS_WARNING, "Failed to lookup category for %s",
                resolved_path_ptr);
         goto error;
     }
 
-    struct wlmtool_menu *cat_menu_ptr = wlmtool_menu_get_or_create_submenu(
+    struct neowmtool_menu *cat_menu_ptr = neowmtool_menu_get_or_create_submenu(
         arg_ptr->root_menu_ptr, c);
     if (NULL == cat_menu_ptr) goto error;
 
@@ -346,7 +346,7 @@ bool _wlmtool_menu_add_desktop_file(
     if (de.terminal) {
         cmd_ptr = bs_strdupf(
             "%s %s",
-            _wlmtool_menu_terminal_command,
+            _neowmtool_menu_terminal_command,
             de.try_exec_ptr ? de.try_exec_ptr : de.exec_ptr);
     } else {
         cmd_ptr = logged_strdup(
@@ -361,9 +361,9 @@ bool _wlmtool_menu_add_desktop_file(
     }
 
     const char *a[] = { de.name_ptr, "ShellExecute", cmd_ptr, NULL };
-    struct wlmtool_item *item_ptr = wlmtool_entry_create(resolved_path_ptr, a);
+    struct neowmtool_item *item_ptr = neowmtool_entry_create(resolved_path_ptr, a);
     if (NULL == item_ptr) goto error;
-    if (!wlmtool_menu_add_item(cat_menu_ptr, item_ptr)) {
+    if (!neowmtool_menu_add_item(cat_menu_ptr, item_ptr)) {
         bs_log(BS_WARNING, "Duplicate? Failed to add entry for %s",
                resolved_path_ptr);
         goto error;
@@ -394,7 +394,7 @@ error:
  * @return An allocated string, or NULL on error. The allocated string must be
  *     released by calling free().
  */
-char *_wlmtool_menu_themes_name_from_plist_file(const char *path_ptr)
+char *_neowmtool_menu_themes_name_from_plist_file(const char *path_ptr)
 {
     // Load the plist, and lookup the value of "Name" in the toplevel dict.
     bspl_object_t *object_ptr = bspl_create_object_from_plist_file(path_ptr);
@@ -424,13 +424,13 @@ char *_wlmtool_menu_themes_name_from_plist_file(const char *path_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Looks up the category name for a desktop's file menu entry. */
-const char *_wlmtool_menu_category_from_entry(
+const char *_neowmtool_menu_category_from_entry(
     const struct desktop_entry *desktop_entry_ptr)
 {
     if (NULL != desktop_entry_ptr->category_ptrs) {
         for (char **c = desktop_entry_ptr->category_ptrs; *c; ++c) {
             for (const struct _category_translation *ct =
-                     &_wlmtool_menu_category_table[0];
+                     &_neowmtool_menu_category_table[0];
                  ct->desktop_category_ptr != NULL;
                  ++ct) {
                 if (0 == strcmp(*c, ct->desktop_category_ptr)) {
@@ -439,35 +439,35 @@ const char *_wlmtool_menu_category_from_entry(
             }
         }
     }
-    return _wlmtool_menu_category_other_ptr;
+    return _neowmtool_menu_category_other_ptr;
 }
 
 /* == Unit Tests =========================================================== */
 
-static void _wlmtool_menu_test_generate_themes(bs_test_t *test_ptr);
-static void _wlmtool_menu_test_generate_applications(bs_test_t *test_ptr);
+static void _neowmtool_menu_test_generate_themes(bs_test_t *test_ptr);
+static void _neowmtool_menu_test_generate_applications(bs_test_t *test_ptr);
 
 /** Test cases for the menu generator. */
-static const bs_test_case_t   _wlmtool_menu_test_cases[] = {
-    { true, "generate_themes", _wlmtool_menu_test_generate_themes },
-    { true, "applications", _wlmtool_menu_test_generate_applications },
+static const bs_test_case_t   _neowmtool_menu_test_cases[] = {
+    { true, "generate_themes", _neowmtool_menu_test_generate_themes },
+    { true, "applications", _neowmtool_menu_test_generate_applications },
     BS_TEST_CASE_SENTINEL(),
 };
 
-const bs_test_set_t           wlmtool_menu_test_set = BS_TEST_SET(
-    true, "menu", _wlmtool_menu_test_cases);
+const bs_test_set_t           neowmtool_menu_test_set = BS_TEST_SET(
+    true, "menu", _neowmtool_menu_test_cases);
 
 /* ------------------------------------------------------------------------- */
 /** Verifies themes menu generation from the test files. */
-void _wlmtool_menu_test_generate_themes(bs_test_t *test_ptr)
+void _neowmtool_menu_test_generate_themes(bs_test_t *test_ptr)
 {
-    struct wlmtool_menu *m = wlmtool_menu_create("Appearance");
+    struct neowmtool_menu *m = neowmtool_menu_create("Appearance");
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, m);
 
     const char *p = bs_test_data_path(test_ptr, "Themes");
-    BS_TEST_VERIFY_TRUE(test_ptr, _wlmtool_menu_add_themes_path(m, p));
-    bspl_array_t *a = wlmtool_item_create_array(wlmtool_item_from_menu(m));
-    wlmtool_item_destroy(wlmtool_item_from_menu(m));
+    BS_TEST_VERIFY_TRUE(test_ptr, _neowmtool_menu_add_themes_path(m, p));
+    bspl_array_t *a = neowmtool_item_create_array(neowmtool_item_from_menu(m));
+    neowmtool_item_destroy(neowmtool_item_from_menu(m));
 
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, a);
 
@@ -475,7 +475,7 @@ void _wlmtool_menu_test_generate_themes(bs_test_t *test_ptr)
     BS_TEST_VERIFY_EQ(test_ptr, 3, bspl_array_size(a));
     BS_TEST_VERIFY_STREQ(test_ptr, "Appearance", bspl_array_string_value_at(a, 0));
 
-    const char *load = _wlmtool_action_load_theme_from_file;
+    const char *load = _neowmtool_action_load_theme_from_file;
     bspl_array_t *aa = bspl_array_from_object(bspl_array_at(a, 1));
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, aa);
     BS_TEST_VERIFY_EQ_OR_RETURN(test_ptr, 3, bspl_array_size(aa));
@@ -493,10 +493,10 @@ void _wlmtool_menu_test_generate_themes(bs_test_t *test_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Tests generation of the 'Applications' menu. */
-void _wlmtool_menu_test_generate_applications(bs_test_t *test_ptr)
+void _neowmtool_menu_test_generate_applications(bs_test_t *test_ptr)
 {
     const char *p = bs_test_data_path(test_ptr, "%s", "");
-    bspl_array_t *a = wlmtool_menu_generate_applications(p, NULL);
+    bspl_array_t *a = neowmtool_menu_generate_applications(p, NULL);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, a);
 
     BS_TEST_VERIFY_EQ(test_ptr, 2, bspl_array_size(a));
@@ -517,7 +517,7 @@ void _wlmtool_menu_test_generate_applications(bs_test_t *test_ptr)
     BS_TEST_VERIFY_STREQ(
         test_ptr, "ShellExecute", bspl_array_string_value_at(aaa, 1));
     BS_TEST_VERIFY_STREQ(
-        test_ptr, "/usr/bin/foot ./wlmaker",
+        test_ptr, "/usr/bin/foot ./neowmaker",
         bspl_array_string_value_at(aaa, 2));
 
     bspl_array_unref(a);

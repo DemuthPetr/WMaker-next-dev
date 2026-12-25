@@ -36,7 +36,7 @@ extern "C" {
  *
  * @return Path to a PNG or SVG file, to be released with free(), or NULL.
  */
-char *wlmaker_app_icon_find(const char *app_id_ptr);
+char *neowmaker_app_icon_find(const char *app_id_ptr);
 
 /**
  * Loads a PNG or SVG icon, scaled to fit `size` x `size` pixels.
@@ -47,7 +47,7 @@ char *wlmaker_app_icon_find(const char *app_id_ptr);
  * @return An ARGB32 image surface, to be destroyed with
  *     cairo_surface_destroy(), or NULL on error.
  */
-cairo_surface_t *wlmaker_app_icon_load(const char *path_ptr, int size);
+cairo_surface_t *neowmaker_app_icon_load(const char *path_ptr, int size);
 
 #ifdef __cplusplus
 }  // extern "C"

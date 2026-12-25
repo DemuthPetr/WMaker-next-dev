@@ -1,6 +1,6 @@
 /* ========================================================================= */
 /**
- * @file wlmclock.c
+ * @file neowmclock.c
  *
  * Demonstrator for using the icon protocol.
  *
@@ -201,7 +201,7 @@ int main(__UNUSED__ int argc, __UNUSED__ char **argv)
 {
     bs_log_severity = BS_DEBUG;
 
-    wlclient_t *wlclient_ptr = wlclient_create("neowmaker.wlmclock");
+    wlclient_t *wlclient_ptr = wlclient_create("neowmaker.neowmclock");
     if (NULL == wlclient_ptr) return EXIT_FAILURE;
 
     if (wlclient_icon_supported(wlclient_ptr)) {
@@ -225,4 +225,4 @@ int main(__UNUSED__ int argc, __UNUSED__ char **argv)
     wlclient_destroy(wlclient_ptr);
     return EXIT_SUCCESS;
 }
-/* == End of wlmclock.c ==================================================== */
+/* == End of neowmclock.c ==================================================== */

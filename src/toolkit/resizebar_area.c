@@ -279,7 +279,7 @@ struct wlr_buffer *create_buffer(
         wlr_buffer_drop(wlr_buffer_ptr);
         return false;
     }
-    wlmaker_primitives_draw_bezel_at(
+    neowmaker_primitives_draw_bezel_at(
         cairo_ptr, 0, 0, width,
         style_ptr->height, style_ptr->bezel_width, !pressed);
     cairo_destroy(cairo_ptr);

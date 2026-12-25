@@ -2,7 +2,7 @@
 /**
  * @file wlm_graph_shared.h
  *
- * Shared graph rendering utilities for wlmaker dock-apps.
+ * Shared graph rendering utilities for neowmaker dock-apps.
  *
  * @copyright
  * Copyright (c) 2026 Philipp Kaeser (kaeser@gubbe.ch)
@@ -83,7 +83,7 @@ typedef enum {
  * Pass to wlm_graph_app_run() to configure the graph behavior.
  */
 typedef struct {
-    /** Application name (e.g., "wlmcpugraph"). Used for error messages. */
+    /** Application name (e.g., "neowmcpugraph"). Used for error messages. */
     const char *app_name;
     /** Application help string. Shown in --help output. */
     const char *app_help;

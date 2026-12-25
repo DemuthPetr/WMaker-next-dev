@@ -45,28 +45,28 @@ if(PLDES)
     TEST root_menu_plist_test
     PROPERTY FAIL_REGULAR_EXPRESSION "${pldes_failure_regex}")
   add_test(
-    NAME wlmaker_plist_test
+    NAME neowmaker_plist_test
     COMMAND "${PLDES}" "${CMAKE_CURRENT_SOURCE_DIR}/Config.plist")
   set_property(
-    TEST wlmaker_plist_test
+    TEST neowmaker_plist_test
     PROPERTY FAIL_REGULAR_EXPRESSION "${pldes_failure_regex}")
   add_test(
-    NAME wlmaker_example_plist_test
+    NAME neowmaker_example_plist_test
     COMMAND "${PLDES}" "${CMAKE_CURRENT_SOURCE_DIR}/ExampleConfig.plist")
   set_property(
-    TEST wlmaker_example_plist_test
+    TEST neowmaker_example_plist_test
     PROPERTY FAIL_REGULAR_EXPRESSION "${pldes_failure_regex}")
   add_test(
-    NAME wlmaker_home_plist_test
+    NAME neowmaker_home_plist_test
     COMMAND "${PLDES}" "${CMAKE_CURRENT_SOURCE_DIR}/HomeConfig.plist")
   set_property(
-    TEST wlmaker_home_plist_test
+    TEST neowmaker_home_plist_test
     PROPERTY FAIL_REGULAR_EXPRESSION "${pldes_failure_regex}")
   add_test(
-    NAME wlmaker_state_plist_test
+    NAME neowmaker_state_plist_test
     COMMAND "${PLDES}" "${CMAKE_CURRENT_SOURCE_DIR}/State.plist")
   set_property(
-    TEST wlmaker_state_plist_test
+    TEST neowmaker_state_plist_test
     PROPERTY FAIL_REGULAR_EXPRESSION "${pldes_failure_regex}")
 endif()
 install(
@@ -74,7 +74,7 @@ install(
   "RootMenu.plist"
   "State.plist"
   "Config.plist"
-  DESTINATION "${WLMAKER_INSTALL_CONFIG_DIR}")
+  DESTINATION "${NEOWMAKER_INSTALL_CONFIG_DIR}")
 configure_file(
   "${CMAKE_CURRENT_SOURCE_DIR}/RootMenuDebian.plist.in"
   "${CMAKE_CURRENT_BINARY_DIR}/RootMenuDebian.plist"
@@ -82,4 +82,4 @@ configure_file(
 install(
   FILES
   "${CMAKE_CURRENT_BINARY_DIR}/RootMenuDebian.plist"
-  DESTINATION "${WLMAKER_INSTALL_CONFIG_DIR}")
+  DESTINATION "${NEOWMAKER_INSTALL_CONFIG_DIR}")

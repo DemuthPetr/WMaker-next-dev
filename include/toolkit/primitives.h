@@ -38,7 +38,7 @@ extern "C" {
  * @param cairo_ptr           A cairo, backed by an image surface.
  * @param fill_ptr
  */
-void wlmaker_primitives_cairo_fill(
+void neowmaker_primitives_cairo_fill(
     cairo_t *cairo_ptr,
     const wlmtk_style_fill_t *fill_ptr);
 
@@ -52,7 +52,7 @@ void wlmaker_primitives_cairo_fill(
  * @param height
  * @param fill_ptr
  */
-void wlmaker_primitives_cairo_fill_at(
+void neowmaker_primitives_cairo_fill_at(
     cairo_t *cairo_ptr,
     int x,
     int y,
@@ -72,7 +72,7 @@ void wlmaker_primitives_cairo_fill_at(
  * @param cairo_ptr
  * @param illuminated
  */
-void wlmaker_primitives_set_bezel_color(
+void neowmaker_primitives_set_bezel_color(
     cairo_t *cairo_ptr,
     bool illuminated);
 
@@ -84,7 +84,7 @@ void wlmaker_primitives_set_bezel_color(
  * @param raised              Whether the bezel is to highlight a raised (true)
  *                            or pressed (false) state.
  */
-void wlmaker_primitives_draw_bezel(
+void neowmaker_primitives_draw_bezel(
     cairo_t *cairo_ptr,
     double bezel_width,
     bool raised);
@@ -101,7 +101,7 @@ void wlmaker_primitives_draw_bezel(
  * @param raised              Whether the bezel is to highlight a raised (true)
  *                            or pressed (false) state.
  */
-void wlmaker_primitives_draw_bezel_at(
+void neowmaker_primitives_draw_bezel_at(
     cairo_t *cairo_ptr,
     int x,
     int y,
@@ -117,7 +117,7 @@ void wlmaker_primitives_draw_bezel_at(
  * @param size
  * @param color
  */
-void wlmaker_primitives_draw_minimize_icon(
+void neowmaker_primitives_draw_minimize_icon(
     cairo_t *cairo_ptr,
     int size,
     uint32_t color);
@@ -129,7 +129,7 @@ void wlmaker_primitives_draw_minimize_icon(
  * @param size
  * @param color
  */
-void wlmaker_primitives_draw_close_icon(
+void neowmaker_primitives_draw_close_icon(
     cairo_t *cairo_ptr,
     int size,
     uint32_t color);
@@ -142,7 +142,7 @@ void wlmaker_primitives_draw_close_icon(
  * @param title_ptr           Title string, or NULL.
  * @param color               As an ARGB 8888 value.
  */
-void wlmaker_primitives_draw_window_title(
+void neowmaker_primitives_draw_window_title(
     cairo_t *cairo_ptr,
     const wlmtk_style_font_t *font_style_ptr,
     const char *title_ptr,
@@ -158,7 +158,7 @@ void wlmaker_primitives_draw_window_title(
  * @param color
  * @param text_ptr
  */
-void wlmaker_primitives_draw_text(
+void neowmaker_primitives_draw_text(
     cairo_t *cairo_ptr,
     int x,
     int y,
@@ -167,7 +167,7 @@ void wlmaker_primitives_draw_text(
     const char *text_ptr);
 
 /** Unit tests. */
-extern const bs_test_set_t wlmaker_primitives_test_set;
+extern const bs_test_set_t neowmaker_primitives_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"

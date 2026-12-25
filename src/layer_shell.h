@@ -22,7 +22,7 @@
 #define __LAYER_SHELL_H__
 
 /** Handle for the layer shell. */
-typedef struct _wlmaker_layer_shell_t wlmaker_layer_shell_t;
+typedef struct _neowmaker_layer_shell_t neowmaker_layer_shell_t;
 
 #include "task_list.h"
 
@@ -37,15 +37,15 @@ extern "C" {
  *
  * @return A handle to the layer shell handler, or NULL on error.
  */
-wlmaker_layer_shell_t *wlmaker_layer_shell_create(
-    wlmaker_server_t *server_ptr);
+neowmaker_layer_shell_t *neowmaker_layer_shell_create(
+    neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the layer shell handler.
  *
  * @param layer_shell_ptr
  */
-void wlmaker_layer_shell_destroy(wlmaker_layer_shell_t *layer_shell_ptr);
+void neowmaker_layer_shell_destroy(neowmaker_layer_shell_t *layer_shell_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

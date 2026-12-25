@@ -801,14 +801,14 @@ void _desktop_parser_test_ini_file(bs_test_t *test_ptr)
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, p);
 
     struct desktop_entry e = {};
-    const char *f = bs_test_data_path(test_ptr, "wlmaker.desktop");
+    const char *f = bs_test_data_path(test_ptr, "neowmaker.desktop");
     BS_TEST_VERIFY_EQ_OR_RETURN(
         test_ptr, 0, desktop_parser_file_to_entry(p, f, &e));
 
     BS_TEST_VERIFY_EQ(test_ptr, DESKTOP_ENTRY_TYPE_APPLICATION, e.type);
     BS_TEST_VERIFY_STREQ(test_ptr, "WaylandMaker", e.name_ptr);
-    BS_TEST_VERIFY_STREQ(test_ptr, "/usr/local/bin/wlmaker", e.exec_ptr);
-    BS_TEST_VERIFY_STREQ(test_ptr, "./wlmaker", e.try_exec_ptr);
+    BS_TEST_VERIFY_STREQ(test_ptr, "/usr/local/bin/neowmaker", e.exec_ptr);
+    BS_TEST_VERIFY_STREQ(test_ptr, "./neowmaker", e.try_exec_ptr);
     BS_TEST_VERIFY_STREQ(test_ptr, "/usr/local", e.path_ptr);
     BS_TEST_VERIFY_FALSE(test_ptr, e.hidden);
     BS_TEST_VERIFY_FALSE(test_ptr, e.no_display);

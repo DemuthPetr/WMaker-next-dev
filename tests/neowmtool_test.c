@@ -1,6 +1,6 @@
 /* ========================================================================= */
 /**
- * @file wlmtool_test.c
+ * @file neowmtool_test.c
  *
  * @copyright
  * Copyright (c) 2026 Philipp Kaeser (kaeser@gubbe.ch)
@@ -36,11 +36,11 @@ int main(int argc, const char **argv)
     const bs_test_param_t params = { .test_data_dir_ptr = TEST_DATA_DIR };
 
     const bs_test_set_t *sets[] = {
-        &wlmtool_item_test_set,
-        &wlmtool_menu_test_set,
+        &neowmtool_item_test_set,
+        &neowmtool_menu_test_set,
         NULL
     };
 
     return bs_test_sets(sets, argc, argv, &params);
 }
-/* == End of wlmtool_test.c ================================================ */
+/* == End of neowmtool_test.c ================================================ */

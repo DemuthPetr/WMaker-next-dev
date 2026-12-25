@@ -2,7 +2,7 @@
 
 # Root Menu configuration file {#root_menu_file}
 
-wlmaker displays a root menu when right-clicking on an unoccupied area of the
+neowmaker displays a root menu when right-clicking on an unoccupied area of the
 workspace, or when pressing the configured hotkey for the `RootMenu` action.
 
 It uses a built-in onfiguration (see @ref etc_root_menu_plist), but can be
@@ -27,7 +27,7 @@ command to generate a plist menu output.
 
 ## Automatic Generation
 
-Wayland Maker provides the `wlmtool` utility for generating a Plist menu
+Wayland Maker provides the `neowmtool` utility for generating a Plist menu
 specification from the applications found in the host's XDG application
 repository.
 
@@ -35,6 +35,6 @@ This can be used to define a menu item with a submenu, or to directly define
 the toplevel root window.
 
 Example usage:
-@snippet{trimleft} etc/RootMenuDebian.plist wlmtool
+@snippet{trimleft} etc/RootMenuDebian.plist neowmtool
 
 Alternatively, the [`wmmenugen`](https://www.windowmaker.org/docs/manpages/wmmenugen.html) tool from Window Maker can be used.

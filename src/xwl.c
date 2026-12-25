@@ -59,17 +59,17 @@
 
 #include "xwl.h"
 
-#if defined(WLMAKER_HAVE_XWAYLAND)
+#if defined(NEOWMAKER_HAVE_XWAYLAND)
 #define WLR_USE_UNSTABLE
 #include <wlr/version.h>
 #include <wlr/xwayland/xwayland.h>
 #undef WLR_USE_UNSTABLE
-#endif  // defined(WLMAKER_HAVE_XWAYLAND)
+#endif  // defined(NEOWMAKER_HAVE_XWAYLAND)
 
 #include <libbase/libbase.h>
 #include <stdlib.h>
 
-#if defined(WLMAKER_HAVE_XWAYLAND)
+#if defined(NEOWMAKER_HAVE_XWAYLAND)
 #include <inttypes.h>
 #include <string.h>
 #include <wayland-server-core.h>
@@ -81,16 +81,16 @@
 #include "xwl_surface.h"
 
 #include "x11_cursor.xpm"
-#endif  // defined(WLMAKER_HAVE_XWAYLAND)
+#endif  // defined(NEOWMAKER_HAVE_XWAYLAND)
 
 /* == Declarations ========================================================= */
 
 /** XWayland interface state. */
-struct _wlmaker_xwl_t {
+struct _neowmaker_xwl_t {
     /** Back-link to server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
 
-#if defined(WLMAKER_HAVE_XWAYLAND)
+#if defined(NEOWMAKER_HAVE_XWAYLAND)
     /** XWayland server and XWM. */
     struct wlr_xwayland       *wlr_xwayland_ptr;
 
@@ -101,10 +101,10 @@ struct _wlmaker_xwl_t {
 
     /** XCB atoms we consider relevant. */
     xcb_atom_t                xcb_atoms[XWL_MAX_ATOM_ID];
-#endif  // defined(WLMAKER_HAVE_XWAYLAND)
+#endif  // defined(NEOWMAKER_HAVE_XWAYLAND)
 };
 
-#if defined(WLMAKER_HAVE_XWAYLAND)
+#if defined(NEOWMAKER_HAVE_XWAYLAND)
 static void handle_ready(
     struct wl_listener *listener_ptr,
     void *data_ptr);
@@ -130,16 +130,16 @@ static const char *xwl_atom_name_map[XWL_MAX_ATOM_ID] = {
 
 /* == Exported methods ===================================================== */
 
-#endif  // defined(WLMAKER_HAVE_XWAYLAND)
+#endif  // defined(NEOWMAKER_HAVE_XWAYLAND)
 
 /* ------------------------------------------------------------------------- */
-wlmaker_xwl_t *wlmaker_xwl_create(wlmaker_server_t *server_ptr)
+neowmaker_xwl_t *neowmaker_xwl_create(neowmaker_server_t *server_ptr)
 {
-    wlmaker_xwl_t *xwl_ptr = logged_calloc(1, sizeof(wlmaker_xwl_t));
+    neowmaker_xwl_t *xwl_ptr = logged_calloc(1, sizeof(neowmaker_xwl_t));
     if (NULL == xwl_ptr) return NULL;
     xwl_ptr->server_ptr = server_ptr;
 
-#if defined(WLMAKER_HAVE_XWAYLAND)
+#if defined(NEOWMAKER_HAVE_XWAYLAND)
     xwl_ptr->wlr_xwayland_ptr = wlr_xwayland_create(
         server_ptr->wl_display_ptr,
         wlmbe_backend_compositor(server_ptr->backend_ptr),
@@ -148,7 +148,7 @@ wlmaker_xwl_t *wlmaker_xwl_create(wlmaker_server_t *server_ptr)
         bs_log(BS_ERROR, "Failed wlr_xwayland_create(%p, %p, false).",
                server_ptr->wl_display_ptr,
                wlmbe_backend_compositor(server_ptr->backend_ptr));
-        wlmaker_xwl_destroy(xwl_ptr);
+        neowmaker_xwl_destroy(xwl_ptr);
         return NULL;
     }
 
@@ -164,15 +164,15 @@ wlmaker_xwl_t *wlmaker_xwl_create(wlmaker_server_t *server_ptr)
     // TODO(kaeser@gubbe.ch): That's a bit ugly. We should only do a setenv
     // as we create & fork the subprocesses. Needs infrastructure, though.
     setenv("DISPLAY", xwl_ptr->wlr_xwayland_ptr->display_name, true);
-#endif  // defined(WLMAKER_HAVE_XWAYLAND)
+#endif  // defined(NEOWMAKER_HAVE_XWAYLAND)
 
     return xwl_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_xwl_destroy(wlmaker_xwl_t *xwl_ptr)
+void neowmaker_xwl_destroy(neowmaker_xwl_t *xwl_ptr)
 {
-#if defined(WLMAKER_HAVE_XWAYLAND)
+#if defined(NEOWMAKER_HAVE_XWAYLAND)
 
     wlmtk_util_disconnect_listener(&xwl_ptr->ready_listener);
     wlmtk_util_disconnect_listener(&xwl_ptr->new_surface_listener);
@@ -181,12 +181,12 @@ void wlmaker_xwl_destroy(wlmaker_xwl_t *xwl_ptr)
         wlr_xwayland_destroy(xwl_ptr->wlr_xwayland_ptr);
         xwl_ptr->wlr_xwayland_ptr = NULL;
     }
-#endif  // defined(WLMAKER_HAVE_XWAYLAND)
+#endif  // defined(NEOWMAKER_HAVE_XWAYLAND)
 
     free(xwl_ptr);
 }
 
-#if defined(WLMAKER_HAVE_XWAYLAND)
+#if defined(NEOWMAKER_HAVE_XWAYLAND)
 /* ------------------------------------------------------------------------- */
 /**
  * Returns whether the XWayland surface has any of the window types.
@@ -199,7 +199,7 @@ void wlmaker_xwl_destroy(wlmaker_xwl_t *xwl_ptr)
  * @return Whether `atom_identifiers` is in any of the window types.
  */
 bool xwl_is_window_type(
-    wlmaker_xwl_t *xwl_ptr,
+    neowmaker_xwl_t *xwl_ptr,
     struct wlr_xwayland_surface *wlr_xwayland_surface_ptr,
     const xwl_atom_identifier_t *atom_identifiers)
 {
@@ -218,7 +218,7 @@ bool xwl_is_window_type(
 
 /* ------------------------------------------------------------------------- */
 const char *xwl_atom_name(
-    wlmaker_xwl_t *xwl_ptr,
+    neowmaker_xwl_t *xwl_ptr,
     xcb_atom_t atom)
 {
     for (size_t atom_idx = 0; atom_idx < XWL_MAX_ATOM_ID; ++atom_idx) {
@@ -241,8 +241,8 @@ const char *xwl_atom_name(
 void handle_ready(struct wl_listener *listener_ptr,
                   __UNUSED__ void *data_ptr)
 {
-    wlmaker_xwl_t *xwl_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_t, ready_listener);
+    neowmaker_xwl_t *xwl_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_t, ready_listener);
 
     xcb_connection_t *xcb_connection_ptr = xcb_connect(
         xwl_ptr->wlr_xwayland_ptr->display_name, NULL);
@@ -329,19 +329,19 @@ void handle_ready(struct wl_listener *listener_ptr,
 void handle_new_surface(struct wl_listener *listener_ptr,
                         void *data_ptr)
 {
-    wlmaker_xwl_t *xwl_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xwl_t, new_surface_listener);
+    neowmaker_xwl_t *xwl_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xwl_t, new_surface_listener);
     struct wlr_xwayland_surface *wlr_xwayland_surface_ptr = data_ptr;
 
-    wlmaker_xwl_surface_t *xwl_surface_ptr = wlmaker_xwl_surface_create(
+    neowmaker_xwl_surface_t *xwl_surface_ptr = neowmaker_xwl_surface_create(
         wlr_xwayland_surface_ptr,
         xwl_ptr,
         xwl_ptr->server_ptr);
     if (NULL == xwl_surface_ptr) {
-        bs_log(BS_ERROR, "Failed wlmaker_xwl_surface_create(%p)",
+        bs_log(BS_ERROR, "Failed neowmaker_xwl_surface_create(%p)",
                wlr_xwayland_surface_ptr);
     }
 }
 
-#endif  // defined(WLMAKER_HAVE_XWAYLAND)
+#endif  // defined(NEOWMAKER_HAVE_XWAYLAND)
 /* == End of xwl.c ========================================================= */

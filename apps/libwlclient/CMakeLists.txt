@@ -57,8 +57,8 @@ waylandprotocol_add(
 
 waylandprotocol_add(
   libwlclient
-  BASE_NAME wlmaker-icon-unstable-v1
-  PROTOCOL_FILE "${PROJECT_SOURCE_DIR}/protocols/wlmaker-icon-unstable-v1.xml"
+  BASE_NAME neowmaker-icon-unstable-v1
+  PROTOCOL_FILE "${PROJECT_SOURCE_DIR}/protocols/neowmaker-icon-unstable-v1.xml"
   SIDE client)
 
 waylandprotocol_add(

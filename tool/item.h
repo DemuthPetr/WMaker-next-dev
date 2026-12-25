@@ -18,8 +18,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef __WLMAKER_ITEM_H__
-#define __WLMAKER_ITEM_H__
+#ifndef __NEOWMAKER_ITEM_H__
+#define __NEOWMAKER_ITEM_H__
 
 #include <libbase/libbase.h>
 #include <libbase/plist.h>
@@ -31,14 +31,14 @@ extern "C" {
 
 /* == Declarations ========================================================= */
 
-struct wlmtool_item;
-struct wlmtool_menu;
+struct neowmtool_item;
+struct neowmtool_menu;
 
 /** Destroys the item. */
-void wlmtool_item_destroy(struct wlmtool_item *item_ptr);
+void neowmtool_item_destroy(struct neowmtool_item *item_ptr);
 
 /** Returns a plist array representing the item (or menu). */
-bspl_array_t *wlmtool_item_create_array(struct wlmtool_item *item_ptr);
+bspl_array_t *neowmtool_item_create_array(struct neowmtool_item *item_ptr);
 
 /**
  * Creates a menu.
@@ -46,13 +46,13 @@ bspl_array_t *wlmtool_item_create_array(struct wlmtool_item *item_ptr);
  * @param title_ptr
  *
  * @return The menu, or NULL on failure. To release associates, the function
- *      @ref wlmtool_item_destroy must be called, on the menu's item
- *      (@see wlmtool_item_from_menu).
+ *      @ref neowmtool_item_destroy must be called, on the menu's item
+ *      (@see neowmtool_item_from_menu).
  */
-struct wlmtool_menu *wlmtool_menu_create(const char *title_ptr);
+struct neowmtool_menu *neowmtool_menu_create(const char *title_ptr);
 
 /** @return the parent item handle for the menu. */
-struct wlmtool_item *wlmtool_item_from_menu(struct wlmtool_menu *menu_ptr);
+struct neowmtool_item *neowmtool_item_from_menu(struct neowmtool_menu *menu_ptr);
 
 /**
  * Adds an item to this menu.
@@ -62,9 +62,9 @@ struct wlmtool_item *wlmtool_item_from_menu(struct wlmtool_menu *menu_ptr);
  *
  * @return true on success.
  */
-bool wlmtool_menu_add_item(
-    struct wlmtool_menu *menu_ptr,
-    struct wlmtool_item *item_ptr);
+bool neowmtool_menu_add_item(
+    struct neowmtool_menu *menu_ptr,
+    struct neowmtool_item *item_ptr);
 
 /**
  * Obtain (or create) the submenu with the provided key within a menu.
@@ -74,8 +74,8 @@ bool wlmtool_menu_add_item(
  *
  * @return The submenu, or NULL on error.
  */
-struct wlmtool_menu *wlmtool_menu_get_or_create_submenu(
-    struct wlmtool_menu *menu_ptr,
+struct neowmtool_menu *neowmtool_menu_get_or_create_submenu(
+    struct neowmtool_menu *menu_ptr,
     const void *key_ptr);
 
 /**
@@ -87,7 +87,7 @@ struct wlmtool_menu *wlmtool_menu_get_or_create_submenu(
  *
  * @return Menu item, or NULL on error.
  */
-struct wlmtool_item *wlmtool_file_action_create(
+struct neowmtool_item *neowmtool_file_action_create(
     const char *title_ptr,
     const char *action_ptr,
     const char *resolved_path_ptr);
@@ -100,16 +100,16 @@ struct wlmtool_item *wlmtool_file_action_create(
  *
  * @return Menu item, or NULL on error.
  */
-struct wlmtool_item *wlmtool_entry_create(
+struct neowmtool_item *neowmtool_entry_create(
     const char *key_ptr,
     const char **args_ptr);
 
 /** Unit tests for the menu item classes. */
-extern const bs_test_set_t wlmtool_item_test_set;
+extern const bs_test_set_t neowmtool_item_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus
 
-#endif  // __WLMAKER_ITEM_H__
+#endif  // __NEOWMAKER_ITEM_H__
 /* == End of item.h =========================================================== */

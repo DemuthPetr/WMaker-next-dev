@@ -18,8 +18,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef __WLMAKER_INPUT_KEYBOARD_H__
-#define __WLMAKER_INPUT_KEYBOARD_H__
+#ifndef __NEOWMAKER_INPUT_KEYBOARD_H__
+#define __NEOWMAKER_INPUT_KEYBOARD_H__
 
 #include <libbase/libbase.h>
 #include <libbase/plist.h>
@@ -39,7 +39,7 @@ typedef struct _wlmtk_element_t wlmtk_element_t;
  * Creates a handle for a registered keyboard.
  *
  * @param input_manager_ptr
- * @param wlmaker_config_dict_ptr
+ * @param neowmaker_config_dict_ptr
  * @param wlr_keyboard_ptr
  * @param wlr_seat_ptr
  * @param root_element_ptr
@@ -48,7 +48,7 @@ typedef struct _wlmtk_element_t wlmtk_element_t;
  */
 wlmim_keyboard_t *wlmim_keyboard_create(
     wlmim_t *input_manager_ptr,
-    bspl_dict_t *wlmaker_config_dict_ptr,
+    bspl_dict_t *neowmaker_config_dict_ptr,
     struct wlr_keyboard *wlr_keyboard_ptr,
     struct wlr_seat *wlr_seat_ptr,
     wlmtk_element_t *root_element_ptr);
@@ -65,13 +65,13 @@ void wlmim_keyboard_destroy(wlmim_keyboard_t *keyboard_ptr);
  * rules, model, layout, variant, options) and repeat delay & rate.
  *
  * @param keyboard_ptr
- * @param wlmaker_config_dict_ptr  The full configuration dict.
+ * @param neowmaker_config_dict_ptr  The full configuration dict.
  *
  * @return true on success; on failure the keyboard is left as it was.
  */
 bool wlmim_keyboard_reconfigure(
     wlmim_keyboard_t *keyboard_ptr,
-    bspl_dict_t *wlmaker_config_dict_ptr);
+    bspl_dict_t *neowmaker_config_dict_ptr);
 
 /** Keyboard modifiers, as enum to lookup. */
 extern const bspl_enum_desc_t wlmim_keyboard_modifiers[];
@@ -83,5 +83,5 @@ extern const bs_test_set_t wlmim_keyboard_test_set;
 }  // extern "C"
 #endif  // __cplusplus
 
-#endif /* __WLMAKER_INPUT_KEYBOARD_H__ */
+#endif /* __NEOWMAKER_INPUT_KEYBOARD_H__ */
 /* == End of keyboard.h ==================================================== */

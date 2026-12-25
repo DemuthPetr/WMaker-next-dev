@@ -27,7 +27,7 @@
 struct wl_display;
 
 /** The decoration manager handle. */
-typedef struct _wlmaker_xdg_decoration_manager_t wlmaker_xdg_decoration_manager_t;
+typedef struct _neowmaker_xdg_decoration_manager_t neowmaker_xdg_decoration_manager_t;
 
 #include "server.h"  // IWYU pragma: keep
 
@@ -43,7 +43,7 @@ extern "C" {
  *
  * @return A decoration manager handle or NULL on error.
  */
-wlmaker_xdg_decoration_manager_t *wlmaker_xdg_decoration_manager_create(
+neowmaker_xdg_decoration_manager_t *neowmaker_xdg_decoration_manager_create(
     struct wl_display *wl_display_ptr,
     bspl_dict_t *config_dict_ptr);
 
@@ -52,11 +52,11 @@ wlmaker_xdg_decoration_manager_t *wlmaker_xdg_decoration_manager_create(
  *
  * @param decoration_manager_ptr
  */
-void wlmaker_xdg_decoration_manager_destroy(
-    wlmaker_xdg_decoration_manager_t *decoration_manager_ptr);
+void neowmaker_xdg_decoration_manager_destroy(
+    neowmaker_xdg_decoration_manager_t *decoration_manager_ptr);
 
 /** Unit test set. */
-extern const bs_test_set_t wlmaker_xdg_decoration_test_set;
+extern const bs_test_set_t neowmaker_xdg_decoration_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"

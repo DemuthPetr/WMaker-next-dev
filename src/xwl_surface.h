@@ -21,7 +21,7 @@
 #ifndef __XWL_SURFACE_H__
 #define __XWL_SURFACE_H__
 
-#if defined(WLMAKER_HAVE_XWAYLAND)
+#if defined(NEOWMAKER_HAVE_XWAYLAND)
 
 #include <libbase/libbase.h>
 
@@ -36,7 +36,7 @@ extern "C" {
 struct wlr_xwayland_surface;
 
 /** XWayland window (surface) state. */
-typedef struct _wlmaker_xwl_surface_t wlmaker_xwl_surface_t;
+typedef struct _neowmaker_xwl_surface_t neowmaker_xwl_surface_t;
 
 /**
  * Creates an XWayland window. Technically, window surface.
@@ -45,27 +45,27 @@ typedef struct _wlmaker_xwl_surface_t wlmaker_xwl_surface_t;
  * @param xwl_ptr
  * @param server_ptr
  *
- * @return Pointer to a @ref wlmaker_xwl_surface_t.
+ * @return Pointer to a @ref neowmaker_xwl_surface_t.
  */
-wlmaker_xwl_surface_t *wlmaker_xwl_surface_create(
+neowmaker_xwl_surface_t *neowmaker_xwl_surface_create(
     struct wlr_xwayland_surface *wlr_xwayland_surface_ptr,
-    wlmaker_xwl_t *xwl_ptr,
-    wlmaker_server_t *server_ptr);
+    neowmaker_xwl_t *xwl_ptr,
+    neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the XWayland window (surface).
  *
  * @param xwl_surface_ptr
  */
-void wlmaker_xwl_surface_destroy(wlmaker_xwl_surface_t *xwl_surface_ptr);
+void neowmaker_xwl_surface_destroy(neowmaker_xwl_surface_t *xwl_surface_ptr);
 
 /** Unit test set for XWL surface. */
-extern const bs_test_set_t wlmaker_xwl_surface_test_set;
+extern const bs_test_set_t neowmaker_xwl_surface_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus
 
-#endif  // defined(WLMAKER_HAVE_XWAYLAND)
+#endif  // defined(NEOWMAKER_HAVE_XWAYLAND)
 #endif /* __XWL_SURFACE_H__ */
 /* == End of xwl_surface.h ================================================= */

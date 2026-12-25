@@ -1,13 +1,13 @@
-# Commandline Reference for wlmaker {#commandline}
+# Commandline Reference for neowmaker {#commandline}
 
 # Commandline Reference {#commandline_reference}
 
 ```
 --start_xwayland : Optional: Whether to start XWayland. Disabled by default.
---config_file : Optional: Path to a configuration file. If not provided, wlmaker will scan default paths for a configuration file, or fall back to a built-in configuration.
---state_file : Optional: Path to a state file, with state of workspaces, dock and clips configured. If not provided, wlmaker will scan default paths for a state file, or fall back to a built-in default.
---theme_file : Optional: Path to a "theme" file, configuring the visual style for elements. If not provided, wlmaker will use a built-in default theme.
---root_menu_file : Optional: Path to a file describing the root menu. If not provided, wlmaker will use a built-in definition for the root menu.
+--config_file : Optional: Path to a configuration file. If not provided, neowmaker will scan default paths for a configuration file, or fall back to a built-in configuration.
+--state_file : Optional: Path to a state file, with state of workspaces, dock and clips configured. If not provided, neowmaker will scan default paths for a state file, or fall back to a built-in default.
+--theme_file : Optional: Path to a "theme" file, configuring the visual style for elements. If not provided, neowmaker will use a built-in default theme.
+--root_menu_file : Optional: Path to a file describing the root menu. If not provided, neowmaker will use a built-in definition for the root menu.
 --log_level : Log level to apply. One of DEBUG, INFO, WARNING, ERROR.
     Enum values:
       DEBUG (0)
@@ -19,24 +19,24 @@
 ```
 
 * `--start_xwayland` , `--start_xwayland=true`: Starts *XWayland*. Permits to
-  run X11 client applications under wlmaker.
+  run X11 client applications under neowmaker.
 
   `--nostart_xwayland`, `--start_xwayland=false`: Do not start *XWayland*.
 
 * `--config_file=<FILE>`: Loads the @ref config_file from `<FILE>`. Optional.
-  If not provided, wlmaker will attempt to load the file from default
+  If not provided, neowmaker will attempt to load the file from default
   locations, or fall back to use a compiled-in default.
 
 * `--state_file=<FILE>`: Loads the *State* from `<FILE>`. Optional. If not
-  provided, wlmaker will attempt to load the file from default locations, or
+  provided, neowmaker will attempt to load the file from default locations, or
   fall back to use a compiled-in default.
 
 * `--theme_file=<FILE>`: Loads the *Theme* from `<FILE>`. Optional. If not
-  provided, wlmaker will attempt to load the file from default locations, or
+  provided, neowmaker will attempt to load the file from default locations, or
   fall back to use a compiled-in default.
 
 * `--root_menu_file=<FILE>`: Loads the contents of the root menu from `<FILE>`.
-  If not provided, wlmaker will use a compiled-in default definition.
+  If not provided, neowmaker will use a compiled-in default definition.
 
 * `--log_level=<LEVEL>`: Optional, to adjust the log level. Logs are written to
   `stderr`. Use `--log_level=DEBUG` for most detailled output.

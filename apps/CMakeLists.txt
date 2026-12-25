@@ -30,60 +30,60 @@ target_link_libraries(
   m
   libwlclient)
 add_executable(
-  wlmclock
-  wlmclock.c)
-target_include_directories(wlmclock PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  neowmclock
+  neowmclock.c)
+target_include_directories(neowmclock PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(
-  wlmclock
+  neowmclock
   libwlclient
   primitives
   m)
 add_executable(
-  wlmeyes
-  wlmeyes.c)
-target_include_directories(wlmeyes PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  neowmeyes
+  neowmeyes.c)
+target_include_directories(neowmeyes PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(
-  wlmeyes
+  neowmeyes
   m
   libwlclient)
 add_executable(
-  wlmcpugraph
-  wlmcpugraph.c)
-target_include_directories(wlmcpugraph PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  neowmcpugraph
+  neowmcpugraph.c)
+target_include_directories(neowmcpugraph PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(
-  wlmcpugraph
+  neowmcpugraph
   wlm_graph_shared
   libwlclient
   primitives)
 add_executable(
-  wlmmemgraph
-  wlmmemgraph.c)
-target_include_directories(wlmmemgraph PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  neowmmemgraph
+  neowmmemgraph.c)
+target_include_directories(neowmmemgraph PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(
-  wlmmemgraph
+  neowmmemgraph
   wlm_graph_shared
   libwlclient
   primitives)
 add_executable(
-  wlmnetgraph
-  wlmnetgraph.c)
-target_include_directories(wlmnetgraph PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  neowmnetgraph
+  neowmnetgraph.c)
+target_include_directories(neowmnetgraph PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(
-  wlmnetgraph
+  neowmnetgraph
   wlm_graph_shared
   libwlclient
   primitives)
 add_executable(
-  wlmbattery
-  wlmbattery.c)
-target_include_directories(wlmbattery PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  neowmbattery
+  neowmbattery.c)
+target_include_directories(neowmbattery PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(
-  wlmbattery
+  neowmbattery
   libbase
   libwlclient
   primitives)
 install(
-  TARGETS wlmclock wlmeyes wlmcpugraph wlmmemgraph wlmnetgraph wlmbattery
+  TARGETS neowmclock neowmeyes neowmcpugraph neowmmemgraph neowmnetgraph neowmbattery
   DESTINATION "${CMAKE_INSTALL_BINDIR}")
 if(iwyu_path_and_options)
   set_target_properties(
@@ -93,18 +93,18 @@ if(iwyu_path_and_options)
     example_toplevel PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
   set_target_properties(
-    wlmclock PROPERTIES
+    neowmclock PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
   set_target_properties(
-    wlmeyes PROPERTIES
+    neowmeyes PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
   set_target_properties(
-    wlmcpugraph PROPERTIES
+    neowmcpugraph PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
   set_target_properties(
-    wlmmemgraph PROPERTIES
+    neowmmemgraph PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
   set_target_properties(
-    wlmnetgraph PROPERTIES
+    neowmnetgraph PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
 endif()

@@ -1,13 +1,13 @@
-// Definition of root menu, for Debian with wlmtool.
+// Definition of root menu, for Debian with neowmtool.
 ("Root Menu",
- //! [wlmtool]
+ //! [neowmtool]
  ("Applications...",
   GeneratePlistMenu,
-  "@PROJECT_BINARY_DIR@/tool/wlmtool GenerateApplicationsMenu @PROJECT_BINARY_DIR@/share"),
+  "@PROJECT_BINARY_DIR@/tool/neowmtool GenerateApplicationsMenu @PROJECT_BINARY_DIR@/share"),
  ("Appearance...",
   GeneratePlistMenu,
-  "@PROJECT_BINARY_DIR@/tool/wlmtool GenerateThemesMenu @PROJECT_SOURCE_DIR@/share/Themes"),
- //! [wlmtool]
+  "@PROJECT_BINARY_DIR@/tool/neowmtool GenerateThemesMenu @PROJECT_SOURCE_DIR@/share/Themes"),
+ //! [neowmtool]
  ("Outputs...",
   ("Magnify", OutputMagnify),
   ("Reduce", OutputReduce),

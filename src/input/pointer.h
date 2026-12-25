@@ -18,8 +18,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef __WLMAKER_POINTER_H__
-#define __WLMAKER_POINTER_H__
+#ifndef __NEOWMAKER_POINTER_H__
+#define __NEOWMAKER_POINTER_H__
 
 #include <libbase/libbase.h>
 #include <libbase/plist.h>
@@ -111,5 +111,5 @@ extern const bs_test_set_t wlmim_pointer_test_set;
 }  // extern "C"
 #endif  // __cplusplus
 
-#endif  // __WLMAKER_POINTER_H__
+#endif  // __NEOWMAKER_POINTER_H__
 /* == End of pointer.h ================= */

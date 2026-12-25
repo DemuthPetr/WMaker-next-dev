@@ -87,7 +87,7 @@
     //! [ScreenLock]
 
     //! [Autostart]
-    // Optional array: Commands to start once wlmaker is running.
+    // Optional array: Commands to start once neowmaker is running.
     Autostart = (
         "/usr/bin/foot"
     );

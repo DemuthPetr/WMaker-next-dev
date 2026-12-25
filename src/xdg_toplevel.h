@@ -27,7 +27,7 @@
 #include "task_list.h"
 
 struct wlr_xdg_toplevel;
-struct wlmaker_xdg_toplevel;
+struct neowmaker_xdg_toplevel;
 
 #ifdef __cplusplus
 extern "C" {
@@ -39,19 +39,19 @@ extern "C" {
  * @param wlr_xdg_toplevel_ptr
  * @param server_ptr
  *
- * @return wlmaker's toplevel handle or NULL on error.
+ * @return neowmaker's toplevel handle or NULL on error.
  */
-struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_create(
+struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_create(
     struct wlr_xdg_toplevel *wlr_xdg_toplevel_ptr,
-    wlmaker_server_t *server_ptr);
+    neowmaker_server_t *server_ptr);
 
 /** Dtor for the XDG toplevel. */
-void wlmaker_xdg_toplevel_destroy(
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr);
+void neowmaker_xdg_toplevel_destroy(
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr);
 
 /** En-/Disables server-side decoration for the XDG toplevel. */
-void wlmaker_xdg_toplevel_set_server_side_decorated(
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr,
+void neowmaker_xdg_toplevel_set_server_side_decorated(
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr,
     bool server_side_decorated);
 
 /**
@@ -60,13 +60,13 @@ void wlmaker_xdg_toplevel_set_server_side_decorated(
  * @param wlr_surface_ptr     A toplevel's surface, or one of its subsurfaces.
  *
  * @return The window, or NULL if the surface is not (part of) an XDG
- *     toplevel handled by wlmaker.
+ *     toplevel handled by neowmaker.
  */
-wlmtk_window_t *wlmaker_xdg_toplevel_window_from_wlr_surface(
+wlmtk_window_t *neowmaker_xdg_toplevel_window_from_wlr_surface(
     struct wlr_surface *wlr_surface_ptr);
 
 /** Unit test set. */
-extern const bs_test_set_t wlmaker_xdg_toplevel_test_set;
+extern const bs_test_set_t neowmaker_xdg_toplevel_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"

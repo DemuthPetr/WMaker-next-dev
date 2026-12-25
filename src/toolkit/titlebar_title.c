@@ -314,10 +314,10 @@ struct wlr_buffer *title_create_buffer(
         wlr_buffer_drop(wlr_buffer_ptr);
         return NULL;
     }
-    wlmaker_primitives_draw_bezel_at(
+    neowmaker_primitives_draw_bezel_at(
         cairo_ptr, 0, 0, width,
         style_ptr->height, style_ptr->bezel_width, true);
-    wlmaker_primitives_draw_window_title(
+    neowmaker_primitives_draw_window_title(
         cairo_ptr, &style_ptr->font, title_ptr, text_color);
     cairo_destroy(cairo_ptr);
 

@@ -42,14 +42,14 @@
 /* == Declarations ========================================================= */
 
 /** State of a layer panel. */
-struct _wlmaker_layer_panel_t {
+struct _neowmaker_layer_panel_t {
     /** We're deriving this from a @ref wlmtk_panel_t as superclass. */
     wlmtk_panel_t             super_panel;
 
     /** Links to the wlroots layer surface for this panel. */
     struct wlr_layer_surface_v1 *wlr_layer_surface_v1_ptr;
-    /** Back-link to @ref wlmaker_server_t. */
-    wlmaker_server_t          *server_ptr;
+    /** Back-link to @ref neowmaker_server_t. */
+    neowmaker_server_t          *server_ptr;
 
     /** The wrapped surface, will be the principal element of the panel. */
     wlmtk_surface_t           *wlmtk_surface_ptr;
@@ -67,73 +67,73 @@ struct _wlmaker_layer_panel_t {
     struct wl_listener        new_popup_listener;
 };
 
-wlmaker_layer_panel_t *_wlmaker_layer_panel_create_from_surface(
+neowmaker_layer_panel_t *_neowmaker_layer_panel_create_from_surface(
     struct wlr_layer_surface_v1 *wlr_layer_surface_v1_ptr,
-    wlmaker_server_t *server_ptr,
+    neowmaker_server_t *server_ptr,
     wlmtk_surface_t *wlmtk_surface_ptr);
 
-    static void _wlmaker_layer_panel_destroy(
-    wlmaker_layer_panel_t *layer_panel_ptr);
-static void _wlmaker_layer_panel_element_destroy(
+    static void _neowmaker_layer_panel_destroy(
+    neowmaker_layer_panel_t *layer_panel_ptr);
+static void _neowmaker_layer_panel_element_destroy(
     wlmtk_element_t *element_ptr);
 
-static bool _wlmaker_layer_panel_apply_keyboard(
-    wlmaker_layer_panel_t *layer_panel_ptr,
+static bool _neowmaker_layer_panel_apply_keyboard(
+    neowmaker_layer_panel_t *layer_panel_ptr,
     enum zwlr_layer_surface_v1_keyboard_interactivity interactivity,
     enum zwlr_layer_shell_v1_layer zwlr_layer);
-static bool _wlmaker_layer_panel_apply_layer(
-    wlmaker_layer_panel_t *layer_panel_ptr,
+static bool _neowmaker_layer_panel_apply_layer(
+    neowmaker_layer_panel_t *layer_panel_ptr,
     enum zwlr_layer_shell_v1_layer zwlr_layer);
 
-static uint32_t _wlmaker_layer_panel_request_size(
+static uint32_t _neowmaker_layer_panel_request_size(
     wlmtk_panel_t *panel_ptr,
     int width,
     int height);
 
-static void _wlmaker_layer_panel_handle_surface_commit(
+static void _neowmaker_layer_panel_handle_surface_commit(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_layer_panel_handle_surface_map(
+static void _neowmaker_layer_panel_handle_surface_map(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_layer_panel_handle_surface_unmap(
+static void _neowmaker_layer_panel_handle_surface_unmap(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
-static void _wlmaker_layer_panel_return_focus(
-    wlmaker_layer_panel_t *layer_panel_ptr);
-static void _wlmaker_layer_panel_handle_destroy(
+static void _neowmaker_layer_panel_return_focus(
+    neowmaker_layer_panel_t *layer_panel_ptr);
+static void _neowmaker_layer_panel_handle_destroy(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_layer_panel_handle_new_popup(
+static void _neowmaker_layer_panel_handle_new_popup(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
 /* == Data ================================================================= */
 
 /** Virtual method table for the layer panel. */
-static const wlmtk_panel_vmt_t _wlmaker_layer_panel_vmt = {
-    .request_size = _wlmaker_layer_panel_request_size,
+static const wlmtk_panel_vmt_t _neowmaker_layer_panel_vmt = {
+    .request_size = _neowmaker_layer_panel_request_size,
 };
 /** Virtual method table for the layer panel's superclass element. */
-static const wlmtk_element_vmt_t _wlmaker_layer_panel_element_vmt = {
-    .destroy = _wlmaker_layer_panel_element_destroy,
+static const wlmtk_element_vmt_t _neowmaker_layer_panel_element_vmt = {
+    .destroy = _neowmaker_layer_panel_element_destroy,
 };
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_layer_panel_t *wlmaker_layer_panel_create(
+neowmaker_layer_panel_t *neowmaker_layer_panel_create(
     struct wlr_layer_surface_v1 *wlr_layer_surface_v1_ptr,
-    wlmaker_server_t *server_ptr)
+    neowmaker_server_t *server_ptr)
 {
     wlmtk_surface_t *surface_ptr = wlmtk_surface_create(
         wlr_layer_surface_v1_ptr->surface,
         server_ptr->wlr_seat_ptr);
     if (NULL == surface_ptr) return NULL;
 
-    wlmaker_layer_panel_t *panel_ptr =
-        _wlmaker_layer_panel_create_from_surface(
+    neowmaker_layer_panel_t *panel_ptr =
+        _neowmaker_layer_panel_create_from_surface(
             wlr_layer_surface_v1_ptr,
             server_ptr,
             surface_ptr);
@@ -157,13 +157,13 @@ wlmaker_layer_panel_t *wlmaker_layer_panel_create(
  *
  * @return The handler for the layer surface or NULL on error.
  */
-wlmaker_layer_panel_t *_wlmaker_layer_panel_create_from_surface(
+neowmaker_layer_panel_t *_neowmaker_layer_panel_create_from_surface(
     struct wlr_layer_surface_v1 *wlr_layer_surface_v1_ptr,
-    wlmaker_server_t *server_ptr,
+    neowmaker_server_t *server_ptr,
     wlmtk_surface_t *wlmtk_surface_ptr)
 {
-    wlmaker_layer_panel_t *layer_panel_ptr = logged_calloc(
-        1, sizeof(wlmaker_layer_panel_t));
+    neowmaker_layer_panel_t *layer_panel_ptr = logged_calloc(
+        1, sizeof(neowmaker_layer_panel_t));
     if (NULL == layer_panel_ptr) return NULL;
     layer_panel_ptr->wlr_layer_surface_v1_ptr = wlr_layer_surface_v1_ptr;
     layer_panel_ptr->server_ptr = server_ptr;
@@ -171,15 +171,15 @@ wlmaker_layer_panel_t *_wlmaker_layer_panel_create_from_surface(
 
     wlmtk_panel_positioning_t pos = {};
     if (!wlmtk_panel_init(&layer_panel_ptr->super_panel, &pos)) {
-        _wlmaker_layer_panel_destroy(layer_panel_ptr);
+        _neowmaker_layer_panel_destroy(layer_panel_ptr);
         return NULL;
     }
     wlmtk_panel_extend(
         &layer_panel_ptr->super_panel,
-        &_wlmaker_layer_panel_vmt);
+        &_neowmaker_layer_panel_vmt);
     wlmtk_element_extend(
         wlmtk_panel_element(&layer_panel_ptr->super_panel),
-        &_wlmaker_layer_panel_element_vmt);
+        &_neowmaker_layer_panel_element_vmt);
 
     wlmtk_container_add_element_atop(
         &layer_panel_ptr->super_panel.super_container,
@@ -191,25 +191,25 @@ wlmaker_layer_panel_t *_wlmaker_layer_panel_create_from_surface(
     wlmtk_surface_connect_map_listener_signal(
         layer_panel_ptr->wlmtk_surface_ptr,
         &layer_panel_ptr->surface_map_listener,
-        _wlmaker_layer_panel_handle_surface_map);
+        _neowmaker_layer_panel_handle_surface_map);
     wlmtk_surface_connect_unmap_listener_signal(
         layer_panel_ptr->wlmtk_surface_ptr,
         &layer_panel_ptr->surface_unmap_listener,
-        _wlmaker_layer_panel_handle_surface_unmap);
+        _neowmaker_layer_panel_handle_surface_unmap);
 
     wlmtk_util_connect_listener_signal(
         &wlr_layer_surface_v1_ptr->surface->events.commit,
         &layer_panel_ptr->surface_commit_listener,
-        _wlmaker_layer_panel_handle_surface_commit);
+        _neowmaker_layer_panel_handle_surface_commit);
 
     wlmtk_util_connect_listener_signal(
         &wlr_layer_surface_v1_ptr->events.destroy,
         &layer_panel_ptr->destroy_listener,
-        _wlmaker_layer_panel_handle_destroy);
+        _neowmaker_layer_panel_handle_destroy);
     wlmtk_util_connect_listener_signal(
         &wlr_layer_surface_v1_ptr->events.new_popup,
         &layer_panel_ptr->new_popup_listener,
-        _wlmaker_layer_panel_handle_new_popup);
+        _neowmaker_layer_panel_handle_new_popup);
 
     bs_log(BS_INFO, "Created layer panel %p with wlmtk surface %p",
            layer_panel_ptr, layer_panel_ptr->wlmtk_surface_ptr);
@@ -222,7 +222,7 @@ wlmaker_layer_panel_t *_wlmaker_layer_panel_create_from_surface(
  *
  * @param layer_panel_ptr
  */
-void _wlmaker_layer_panel_destroy(wlmaker_layer_panel_t *layer_panel_ptr)
+void _neowmaker_layer_panel_destroy(neowmaker_layer_panel_t *layer_panel_ptr)
 {
     bs_log(BS_INFO, "Destroying layer panel %p with wlmtk surface %p",
            layer_panel_ptr, layer_panel_ptr->wlmtk_surface_ptr);
@@ -260,21 +260,21 @@ void _wlmaker_layer_panel_destroy(wlmaker_layer_panel_t *layer_panel_ptr)
 /* ------------------------------------------------------------------------- */
 /**
  * Implements @ref wlmtk_element_vmt_t::destroy, forwards to
- * @ref _wlmaker_layer_panel_destroy.
+ * @ref _neowmaker_layer_panel_destroy.
  *
  * @param element_ptr
  */
-void _wlmaker_layer_panel_element_destroy(
+void _neowmaker_layer_panel_element_destroy(
     wlmtk_element_t *element_ptr)
 {
-    wlmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
-        element_ptr, wlmaker_layer_panel_t, super_panel.super_container.super_element);
-    _wlmaker_layer_panel_destroy(layer_panel_ptr);
+    neowmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
+        element_ptr, neowmaker_layer_panel_t, super_panel.super_container.super_element);
+    _neowmaker_layer_panel_destroy(layer_panel_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** @return Layer number, translated from protocol value. -1 on error. */
-wlmtk_workspace_layer_t _wlmaker_layer_from_zwlr_layer(
+wlmtk_workspace_layer_t _neowmaker_layer_from_zwlr_layer(
     enum zwlr_layer_shell_v1_layer zwlr_layer)
 {
     wlmtk_workspace_layer_t layer;
@@ -315,8 +315,8 @@ wlmtk_workspace_layer_t _wlmaker_layer_from_zwlr_layer(
  *
  * @return true on success.
  */
-bool _wlmaker_layer_panel_apply_keyboard(
-    wlmaker_layer_panel_t *layer_panel_ptr,
+bool _neowmaker_layer_panel_apply_keyboard(
+    neowmaker_layer_panel_t *layer_panel_ptr,
     enum zwlr_layer_surface_v1_keyboard_interactivity interactivity,
     enum zwlr_layer_shell_v1_layer zwlr_layer)
 {
@@ -352,8 +352,8 @@ bool _wlmaker_layer_panel_apply_keyboard(
 
 /* ------------------------------------------------------------------------- */
 /** Updates the layer this panel is part of. Posts an error if invalid. */
-bool _wlmaker_layer_panel_apply_layer(
-    wlmaker_layer_panel_t *layer_panel_ptr,
+bool _neowmaker_layer_panel_apply_layer(
+    neowmaker_layer_panel_t *layer_panel_ptr,
     enum zwlr_layer_shell_v1_layer zwlr_layer)
 {
     wlmtk_workspace_layer_t layer;
@@ -404,13 +404,13 @@ bool _wlmaker_layer_panel_apply_layer(
 
 /* ------------------------------------------------------------------------- */
 /** Implements wlmtk_panel_vmt_t::request_size. */
-uint32_t _wlmaker_layer_panel_request_size(
+uint32_t _neowmaker_layer_panel_request_size(
     wlmtk_panel_t *panel_ptr,
     int width,
     int height)
 {
-    wlmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
-        panel_ptr, wlmaker_layer_panel_t, super_panel);
+    neowmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
+        panel_ptr, neowmaker_layer_panel_t, super_panel);
 
     return wlr_layer_surface_v1_configure(
         layer_panel_ptr->wlr_layer_surface_v1_ptr, width, height);
@@ -425,12 +425,12 @@ uint32_t _wlmaker_layer_panel_request_size(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_layer_panel_handle_surface_commit(
+void _neowmaker_layer_panel_handle_surface_commit(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_layer_panel_t, surface_commit_listener);
+    neowmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_layer_panel_t, surface_commit_listener);
 
     struct wlr_layer_surface_v1_state *state_ptr =
         &layer_panel_ptr->wlr_layer_surface_v1_ptr->pending;
@@ -473,10 +473,10 @@ void _wlmaker_layer_panel_handle_surface_commit(
         &pos);
 
     // Updates keyboard and layer values. Ignore failures here.
-    _wlmaker_layer_panel_apply_layer(
+    _neowmaker_layer_panel_apply_layer(
         layer_panel_ptr,
         state_ptr->layer);
-    _wlmaker_layer_panel_apply_keyboard(
+    _neowmaker_layer_panel_apply_keyboard(
         layer_panel_ptr,
         state_ptr->keyboard_interactive,
         state_ptr->layer);
@@ -489,12 +489,12 @@ void _wlmaker_layer_panel_handle_surface_commit(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_layer_panel_handle_surface_map(
+void _neowmaker_layer_panel_handle_surface_map(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_layer_panel_t, surface_map_listener);
+    neowmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_layer_panel_t, surface_map_listener);
 
     wlmtk_element_set_visible(
         wlmtk_panel_element(&layer_panel_ptr->super_panel), true);
@@ -507,16 +507,16 @@ void _wlmaker_layer_panel_handle_surface_map(
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_layer_panel_handle_surface_unmap(
+void _neowmaker_layer_panel_handle_surface_unmap(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_layer_panel_t, surface_unmap_listener);
+    neowmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_layer_panel_t, surface_unmap_listener);
 
     wlmtk_element_set_visible(
         wlmtk_panel_element(&layer_panel_ptr->super_panel), false);
-    _wlmaker_layer_panel_return_focus(layer_panel_ptr);
+    _neowmaker_layer_panel_return_focus(layer_panel_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -524,7 +524,7 @@ void _wlmaker_layer_panel_handle_surface_unmap(
  * A panel that may have had the keyboard (eg. a launcher) goes away: The
  * active window of the current workspace gets the focus back.
  */
-void _wlmaker_layer_panel_return_focus(wlmaker_layer_panel_t *layer_panel_ptr)
+void _neowmaker_layer_panel_return_focus(neowmaker_layer_panel_t *layer_panel_ptr)
 {
     if (NULL == layer_panel_ptr->wlmtk_surface_ptr) return;
     // Clear our 'activated' state, so the next exclusive map re-enters.
@@ -545,16 +545,16 @@ void _wlmaker_layer_panel_return_focus(wlmaker_layer_panel_t *layer_panel_ptr)
  * @param listener_ptr
  * @param data_ptr
  */
-void _wlmaker_layer_panel_handle_destroy(
+void _neowmaker_layer_panel_handle_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_layer_panel_t, destroy_listener);
+    neowmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_layer_panel_t, destroy_listener);
 
     layer_panel_ptr->wlr_layer_surface_v1_ptr = NULL;
-    _wlmaker_layer_panel_return_focus(layer_panel_ptr);
-    _wlmaker_layer_panel_destroy(layer_panel_ptr);
+    _neowmaker_layer_panel_return_focus(layer_panel_ptr);
+    _neowmaker_layer_panel_destroy(layer_panel_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -565,15 +565,15 @@ void _wlmaker_layer_panel_handle_destroy(
  * @param listener_ptr
  * @param data_ptr            Points to the new `struct wlr_xdg_popup`.
  */
-void _wlmaker_layer_panel_handle_new_popup(
+void _neowmaker_layer_panel_handle_new_popup(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_layer_panel_t, new_popup_listener);
+    neowmaker_layer_panel_t *layer_panel_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_layer_panel_t, new_popup_listener);
     struct wlr_xdg_popup *wlr_xdg_popup_ptr = data_ptr;
 
-    wlmaker_xdg_popup_t *popup_ptr = wlmaker_xdg_popup_create(
+    neowmaker_xdg_popup_t *popup_ptr = neowmaker_xdg_popup_create(
         wlr_xdg_popup_ptr,
         layer_panel_ptr->server_ptr->wlr_seat_ptr,
         layer_panel_ptr->server_ptr->wlr_output_layout_ptr);
@@ -587,7 +587,7 @@ void _wlmaker_layer_panel_handle_new_popup(
 
     wlmtk_container_add_element(
         &layer_panel_ptr->super_panel.popup_container,
-        wlmaker_xdg_popup_element(popup_ptr));
+        neowmaker_xdg_popup_element(popup_ptr));
 }
 
 /* == Unit tests =========================================================== */
@@ -595,20 +595,20 @@ void _wlmaker_layer_panel_handle_new_popup(
 static void test_create_destroy(bs_test_t *test_ptr);
 
 /** Unit test cases. */
-static const bs_test_case_t wlmaker_layer_panel_test_cases[] = {
+static const bs_test_case_t neowmaker_layer_panel_test_cases[] = {
     { false, "create_destroy", test_create_destroy },
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_layer_panel_test_set = BS_TEST_SET(
-    true, "layer_panel", wlmaker_layer_panel_test_cases);
+const bs_test_set_t neowmaker_layer_panel_test_set = BS_TEST_SET(
+    true, "layer_panel", neowmaker_layer_panel_test_cases);
 
 /* ------------------------------------------------------------------------- */
 /** Exercises creation and teardown. */
 void test_create_destroy(bs_test_t *test_ptr)
 {
     struct wlr_layer_surface_v1 wlr_layer_surface_v1 = {};
-    wlmaker_server_t server = {};
+    neowmaker_server_t server = {};
 
     wlmtk_surface_t *surface_ptr = wlmtk_surface_create(NULL, NULL);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, surface_ptr);
@@ -616,8 +616,8 @@ void test_create_destroy(bs_test_t *test_ptr)
     wl_signal_init(&wlr_layer_surface_v1.events.destroy);
     wl_signal_init(&wlr_layer_surface_v1.events.new_popup);
 
-    wlmaker_layer_panel_t *layer_panel_ptr =
-        _wlmaker_layer_panel_create_from_surface(
+    neowmaker_layer_panel_t *layer_panel_ptr =
+        _neowmaker_layer_panel_create_from_surface(
             &wlr_layer_surface_v1,
             &server,
             surface_ptr);

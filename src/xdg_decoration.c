@@ -41,7 +41,7 @@
 /* == Declarations ========================================================= */
 
 /** State of the XDG decoration manager. */
-struct _wlmaker_xdg_decoration_manager_t {
+struct _neowmaker_xdg_decoration_manager_t {
     /** The wlroots XDG decoration manager. */
     struct wlr_xdg_decoration_manager_v1* wlr_xdg_decoration_manager_v1_ptr;
 
@@ -50,7 +50,7 @@ struct _wlmaker_xdg_decoration_manager_t {
         struct wlr_xdg_toplevel_decoration_v1 *decoration,
         enum wlr_xdg_toplevel_decoration_v1_mode mode);
     /** Operation mode for the decoration manager. */
-    wlmaker_config_decoration_t mode;
+    neowmaker_config_decoration_t mode;
 
     /** Listener for `new_toplevel_decoration`. */
     struct wl_listener        new_toplevel_decoration_listener;
@@ -64,7 +64,7 @@ typedef struct {
     /** Points to the wlroots `wlr_xdg_toplevel_decoration_v1`. */
     struct wlr_xdg_toplevel_decoration_v1 *wlr_xdg_toplevel_decoration_v1_ptr;
     /** Back-link to the decoration manager. */
-    wlmaker_xdg_decoration_manager_t *decoration_manager_ptr;
+    neowmaker_xdg_decoration_manager_t *decoration_manager_ptr;
 
     /** Listener for `request_mode` of `wlr_xdg_toplevel_decoration_v1`. */
     struct wl_listener        request_mode_listener;
@@ -74,7 +74,7 @@ typedef struct {
     struct wl_listener        surface_commit_listener;
     /** Listener for `destroy` of `wlr_surface::events`. */
     struct wl_listener        surface_destroy_listener;
-} wlmaker_xdg_decoration_t;
+} neowmaker_xdg_decoration_t;
 
 static void handle_new_toplevel_decoration(
     struct wl_listener *listener_ptr,
@@ -83,11 +83,11 @@ static void handle_destroy(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
-static wlmaker_xdg_decoration_t *wlmaker_xdg_decoration_create(
-    wlmaker_xdg_decoration_manager_t *decoration_manager_ptr,
+static neowmaker_xdg_decoration_t *neowmaker_xdg_decoration_create(
+    neowmaker_xdg_decoration_manager_t *decoration_manager_ptr,
     struct wlr_xdg_toplevel_decoration_v1 *wlr_xdg_toplevel_decoration_v1_ptr);
-static void wlmaker_xdg_decoration_destroy(
-    wlmaker_xdg_decoration_t *decoration_ptr);
+static void neowmaker_xdg_decoration_destroy(
+    neowmaker_xdg_decoration_t *decoration_ptr);
 
 static void handle_decoration_request_mode(
     struct wl_listener *listener_ptr,
@@ -104,62 +104,62 @@ static void _xdg_decoration_handle_surface_destroy(
 
 /* == Data ================================================================= */
 
-/** Plist descriptor of decoration mode. @see wlmaker_config_decoration_t. */
-static const bspl_enum_desc_t _wlmaker_config_decoration_desc[] = {
-    BSPL_ENUM("SuggestClient", WLMAKER_CONFIG_DECORATION_SUGGEST_CLIENT),
-    BSPL_ENUM("SuggestServer", WLMAKER_CONFIG_DECORATION_SUGGEST_SERVER),
-    BSPL_ENUM("EnforceClient", WLMAKER_CONFIG_DECORATION_ENFORCE_CLIENT),
-    BSPL_ENUM("EnforceServer", WLMAKER_CONFIG_DECORATION_ENFORCE_SERVER),
+/** Plist descriptor of decoration mode. @see neowmaker_config_decoration_t. */
+static const bspl_enum_desc_t _neowmaker_config_decoration_desc[] = {
+    BSPL_ENUM("SuggestClient", NEOWMAKER_CONFIG_DECORATION_SUGGEST_CLIENT),
+    BSPL_ENUM("SuggestServer", NEOWMAKER_CONFIG_DECORATION_SUGGEST_SERVER),
+    BSPL_ENUM("EnforceClient", NEOWMAKER_CONFIG_DECORATION_ENFORCE_CLIENT),
+    BSPL_ENUM("EnforceServer", NEOWMAKER_CONFIG_DECORATION_ENFORCE_SERVER),
     BSPL_ENUM_SENTINEL()
 };
 
 /** Plist descriptor of the 'Decoration' dict contents. */
-static const bspl_desc_t _wlmaker_xdg_decoration_config_desc[] = {
-    BSPL_DESC_ENUM("Mode", true, wlmaker_xdg_decoration_manager_t, mode, mode,
-                     WLMAKER_CONFIG_DECORATION_SUGGEST_SERVER,
-                     _wlmaker_config_decoration_desc),
+static const bspl_desc_t _neowmaker_xdg_decoration_config_desc[] = {
+    BSPL_DESC_ENUM("Mode", true, neowmaker_xdg_decoration_manager_t, mode, mode,
+                     NEOWMAKER_CONFIG_DECORATION_SUGGEST_SERVER,
+                     _neowmaker_config_decoration_desc),
     BSPL_DESC_SENTINEL()
 };
 
 /** Name of the top-level dict holding the decoration manager's config. */
-static const char *_wlmaker_xdg_decoration_dict_name = "Decoration";
+static const char *_neowmaker_xdg_decoration_dict_name = "Decoration";
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_xdg_decoration_manager_t *wlmaker_xdg_decoration_manager_create(
+neowmaker_xdg_decoration_manager_t *neowmaker_xdg_decoration_manager_create(
     struct wl_display *wl_display_ptr,
     bspl_dict_t *config_dict_ptr)
 {
-    wlmaker_xdg_decoration_manager_t *decoration_manager_ptr = logged_calloc(
-        1, sizeof(wlmaker_xdg_decoration_manager_t));
+    neowmaker_xdg_decoration_manager_t *decoration_manager_ptr = logged_calloc(
+        1, sizeof(neowmaker_xdg_decoration_manager_t));
     if (NULL == decoration_manager_ptr) return NULL;
     decoration_manager_ptr->set_mode = wlr_xdg_toplevel_decoration_v1_set_mode;
 
     decoration_manager_ptr->wlr_xdg_decoration_manager_v1_ptr =
         wlr_xdg_decoration_manager_v1_create(wl_display_ptr);
     if (NULL == decoration_manager_ptr->wlr_xdg_decoration_manager_v1_ptr) {
-        wlmaker_xdg_decoration_manager_destroy(decoration_manager_ptr);
+        neowmaker_xdg_decoration_manager_destroy(decoration_manager_ptr);
         return NULL;
     }
 
     bspl_dict_t *decoration_dict_ptr = bspl_dict_ref(
         bspl_dict_get_dict(config_dict_ptr,
-                           _wlmaker_xdg_decoration_dict_name));
+                           _neowmaker_xdg_decoration_dict_name));
     if (NULL == decoration_dict_ptr) {
-        bs_log(BS_ERROR, "No '%s' dict.", _wlmaker_xdg_decoration_dict_name);
-        wlmaker_xdg_decoration_manager_destroy(decoration_manager_ptr);
+        bs_log(BS_ERROR, "No '%s' dict.", _neowmaker_xdg_decoration_dict_name);
+        neowmaker_xdg_decoration_manager_destroy(decoration_manager_ptr);
         return NULL;
     }
     bool decoded = bspl_decode_dict(
         decoration_dict_ptr,
-        _wlmaker_xdg_decoration_config_desc,
+        _neowmaker_xdg_decoration_config_desc,
         decoration_manager_ptr);
     bspl_dict_unref(decoration_dict_ptr);
     if (!decoded) {
         bs_log(BS_ERROR, "Failed to decode '%s' dict",
-               _wlmaker_xdg_decoration_dict_name);
-        wlmaker_xdg_decoration_manager_destroy(decoration_manager_ptr);
+               _neowmaker_xdg_decoration_dict_name);
+        neowmaker_xdg_decoration_manager_destroy(decoration_manager_ptr);
         return NULL;
     }
 
@@ -178,8 +178,8 @@ wlmaker_xdg_decoration_manager_t *wlmaker_xdg_decoration_manager_create(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_xdg_decoration_manager_destroy(
-    wlmaker_xdg_decoration_manager_t *decoration_manager_ptr)
+void neowmaker_xdg_decoration_manager_destroy(
+    neowmaker_xdg_decoration_manager_t *decoration_manager_ptr)
 {
     wlmtk_util_disconnect_listener(&decoration_manager_ptr->new_toplevel_decoration_listener);
     wlmtk_util_disconnect_listener(&decoration_manager_ptr->destroy_listener);
@@ -201,13 +201,13 @@ void handle_new_toplevel_decoration(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_xdg_decoration_manager_t *decoration_manager_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xdg_decoration_manager_t,
+    neowmaker_xdg_decoration_manager_t *decoration_manager_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xdg_decoration_manager_t,
         new_toplevel_decoration_listener);
     struct wlr_xdg_toplevel_decoration_v1
         *wlr_xdg_toplevel_decoration_v1_ptr = data_ptr;
 
-    wlmaker_xdg_decoration_t *decoration_ptr = wlmaker_xdg_decoration_create(
+    neowmaker_xdg_decoration_t *decoration_ptr = neowmaker_xdg_decoration_create(
         decoration_manager_ptr,
         wlr_xdg_toplevel_decoration_v1_ptr);
     if (NULL == decoration_ptr) return;
@@ -227,8 +227,8 @@ static void handle_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xdg_decoration_manager_t *decoration_manager_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xdg_decoration_manager_t, destroy_listener);
+    neowmaker_xdg_decoration_manager_t *decoration_manager_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xdg_decoration_manager_t, destroy_listener);
 
     free(decoration_manager_ptr);
 }
@@ -242,12 +242,12 @@ static void handle_destroy(
  *
  * @returns The decoration handle or NULL on error.
  */
-wlmaker_xdg_decoration_t *wlmaker_xdg_decoration_create(
-    wlmaker_xdg_decoration_manager_t *decoration_manager_ptr,
+neowmaker_xdg_decoration_t *neowmaker_xdg_decoration_create(
+    neowmaker_xdg_decoration_manager_t *decoration_manager_ptr,
     struct wlr_xdg_toplevel_decoration_v1 *wlr_xdg_toplevel_decoration_v1_ptr)
 {
-    wlmaker_xdg_decoration_t *decoration_ptr = logged_calloc(
-        1, sizeof(wlmaker_xdg_decoration_t));
+    neowmaker_xdg_decoration_t *decoration_ptr = logged_calloc(
+        1, sizeof(neowmaker_xdg_decoration_t));
     if (NULL == decoration_ptr) return NULL;
     decoration_ptr->decoration_manager_ptr = decoration_manager_ptr;
     decoration_ptr->wlr_xdg_toplevel_decoration_v1_ptr =
@@ -282,7 +282,7 @@ wlmaker_xdg_decoration_t *wlmaker_xdg_decoration_create(
  *
  * @param decoration_ptr
  */
-void wlmaker_xdg_decoration_destroy(wlmaker_xdg_decoration_t *decoration_ptr)
+void neowmaker_xdg_decoration_destroy(neowmaker_xdg_decoration_t *decoration_ptr)
 {
     _xdg_decoration_handle_surface_destroy(
         &decoration_ptr->surface_destroy_listener, NULL);
@@ -303,7 +303,7 @@ void handle_decoration_request_mode(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xdg_decoration_t *decoration_ptr = wl_container_of(
+    neowmaker_xdg_decoration_t *decoration_ptr = wl_container_of(
         listener_ptr, decoration_ptr, request_mode_listener);
 
     struct wlr_xdg_toplevel *wlr_xdg_toplevel_ptr =
@@ -312,23 +312,23 @@ void handle_decoration_request_mode(
     enum wlr_xdg_toplevel_decoration_v1_mode mode =
         decoration_ptr->wlr_xdg_toplevel_decoration_v1_ptr->requested_mode;
     switch (decoration_ptr->decoration_manager_ptr->mode) {
-    case WLMAKER_CONFIG_DECORATION_SUGGEST_CLIENT:
+    case NEOWMAKER_CONFIG_DECORATION_SUGGEST_CLIENT:
         if (WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_NONE == mode) {
             mode = WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE;
         }
         break;
 
-    case WLMAKER_CONFIG_DECORATION_SUGGEST_SERVER:
+    case NEOWMAKER_CONFIG_DECORATION_SUGGEST_SERVER:
         if (WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_NONE == mode) {
             mode = WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE;
         }
         break;
 
-    case WLMAKER_CONFIG_DECORATION_ENFORCE_CLIENT:
+    case NEOWMAKER_CONFIG_DECORATION_ENFORCE_CLIENT:
         mode = WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE;
         break;
 
-    case WLMAKER_CONFIG_DECORATION_ENFORCE_SERVER:
+    case NEOWMAKER_CONFIG_DECORATION_ENFORCE_SERVER:
         mode = WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE;
         break;
 
@@ -343,9 +343,9 @@ void handle_decoration_request_mode(
             decoration_ptr->wlr_xdg_toplevel_decoration_v1_ptr, mode);
     }
 
-    struct wlmaker_xdg_toplevel *wlmaker_xdg_toplevel_ptr =
+    struct neowmaker_xdg_toplevel *neowmaker_xdg_toplevel_ptr =
         wlr_xdg_toplevel_ptr->base->data;
-    if (NULL == wlmaker_xdg_toplevel_ptr) {
+    if (NULL == neowmaker_xdg_toplevel_ptr) {
         bs_log(BS_WARNING,
                "Decoration request for XDG toplevel %p w/o handle?",
                wlr_xdg_toplevel_ptr);
@@ -356,15 +356,15 @@ void handle_decoration_request_mode(
            "XDG toplevel handle %p: Current %d, pending %d, scheduled %d, "
            "requested %d. Set: %d",
            wlr_xdg_toplevel_ptr->base->surface,
-           wlmaker_xdg_toplevel_ptr,
+           neowmaker_xdg_toplevel_ptr,
            decoration_ptr->wlr_xdg_toplevel_decoration_v1_ptr->current.mode,
            decoration_ptr->wlr_xdg_toplevel_decoration_v1_ptr->pending.mode,
            decoration_ptr->wlr_xdg_toplevel_decoration_v1_ptr->scheduled_mode,
            decoration_ptr->wlr_xdg_toplevel_decoration_v1_ptr->requested_mode,
            mode);
 
-    wlmaker_xdg_toplevel_set_server_side_decorated(
-        wlmaker_xdg_toplevel_ptr,
+    neowmaker_xdg_toplevel_set_server_side_decorated(
+        neowmaker_xdg_toplevel_ptr,
         mode != WLR_XDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
 }
 
@@ -379,9 +379,9 @@ void handle_decoration_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xdg_decoration_t *decoration_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xdg_decoration_t, destroy_listener);
-    wlmaker_xdg_decoration_destroy(decoration_ptr);
+    neowmaker_xdg_decoration_t *decoration_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xdg_decoration_t, destroy_listener);
+    neowmaker_xdg_decoration_destroy(decoration_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -395,8 +395,8 @@ void _xdg_decoration_handle_surface_commit(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xdg_decoration_t *decoration_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xdg_decoration_t, surface_commit_listener);
+    neowmaker_xdg_decoration_t *decoration_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xdg_decoration_t, surface_commit_listener);
 
     struct wlr_xdg_toplevel *wlr_xdg_toplevel_ptr =
         decoration_ptr->wlr_xdg_toplevel_decoration_v1_ptr->toplevel;
@@ -420,8 +420,8 @@ void _xdg_decoration_handle_surface_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_xdg_decoration_t *decoration_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_xdg_decoration_t, surface_destroy_listener);
+    neowmaker_xdg_decoration_t *decoration_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_xdg_decoration_t, surface_destroy_listener);
 
     wlmtk_util_disconnect_listener(&decoration_ptr->surface_commit_listener);
     wlmtk_util_disconnect_listener(&decoration_ptr->surface_destroy_listener);
@@ -434,23 +434,23 @@ static void test_decoration_initialized(bs_test_t *test_ptr);
 static void test_decoration_uninitialized(bs_test_t *test_ptr);
 
 /** Unit test cases. */
-static const bs_test_case_t wlmaker_xdg_decoration_test_cases[] = {
+static const bs_test_case_t neowmaker_xdg_decoration_test_cases[] = {
     { true, "manager", test_manager },
     { true, "decoration_initialized", test_decoration_initialized },
     { true, "decoration_uninitialized", test_decoration_uninitialized },
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_xdg_decoration_test_set = BS_TEST_SET(
-    true, "xdg_decoration", wlmaker_xdg_decoration_test_cases);
+const bs_test_set_t neowmaker_xdg_decoration_test_set = BS_TEST_SET(
+    true, "xdg_decoration", neowmaker_xdg_decoration_test_cases);
 
 /** Argument to injected set_mode. */
 struct _xdg_decoration_test_arg {
     /** The decoration handle. */
     struct wlr_xdg_toplevel_decoration_v1 decoration;
-    /** Counter for calls to wlmaker_xdg_decoration_manager_t::set_mode. */
+    /** Counter for calls to neowmaker_xdg_decoration_manager_t::set_mode. */
     int set_mode_calls;
-    /** Last `mode` arg to wlmaker_xdg_decoration_manager_t::set_mode. */
+    /** Last `mode` arg to neowmaker_xdg_decoration_manager_t::set_mode. */
     enum wlr_xdg_toplevel_decoration_v1_mode set_mode_arg;
 };
 
@@ -478,12 +478,12 @@ void test_manager(bs_test_t *test_ptr)
     bspl_object_t *o = bspl_create_object_from_plist_string(c);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, o);
 
-    wlmaker_xdg_decoration_manager_t *d =
-        wlmaker_xdg_decoration_manager_create(
+    neowmaker_xdg_decoration_manager_t *d =
+        neowmaker_xdg_decoration_manager_create(
             wl_display_ptr, bspl_dict_from_object(o));
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, d);
 
-    wlmaker_xdg_decoration_manager_destroy(d);
+    neowmaker_xdg_decoration_manager_destroy(d);
     bspl_object_unref(o);
     wl_display_destroy(wl_display_ptr);
 }
@@ -492,8 +492,8 @@ void test_manager(bs_test_t *test_ptr)
 /** Test decoration for an initialized surface. */
 void test_decoration_initialized(bs_test_t *test_ptr)
 {
-    wlmaker_xdg_decoration_manager_t m = {
-        .mode = WLMAKER_CONFIG_DECORATION_SUGGEST_CLIENT,
+    neowmaker_xdg_decoration_manager_t m = {
+        .mode = NEOWMAKER_CONFIG_DECORATION_SUGGEST_CLIENT,
         .set_mode = _xdg_decoration_fake_set_mode
     };
     struct wlr_surface ws = {};
@@ -548,8 +548,8 @@ void test_decoration_initialized(bs_test_t *test_ptr)
 /** Test decoration for an uninitialized surface. */
 void test_decoration_uninitialized(bs_test_t *test_ptr)
 {
-    wlmaker_xdg_decoration_manager_t m = {
-        .mode = WLMAKER_CONFIG_DECORATION_SUGGEST_CLIENT,
+    neowmaker_xdg_decoration_manager_t m = {
+        .mode = NEOWMAKER_CONFIG_DECORATION_SUGGEST_CLIENT,
         .set_mode = _xdg_decoration_fake_set_mode
     };
     struct wlr_surface ws = {};

@@ -291,7 +291,7 @@ bool redraw_buffers(wlmtk_resizebar_t *resizebar_ptr,
         bs_gfxbuf_destroy(gfxbuf_ptr);
         return false;
     }
-    wlmaker_primitives_cairo_fill(cairo_ptr, &style_ptr->fill);
+    neowmaker_primitives_cairo_fill(cairo_ptr, &style_ptr->fill);
     cairo_destroy(cairo_ptr);
 
     if (NULL != resizebar_ptr->gfxbuf_ptr) {

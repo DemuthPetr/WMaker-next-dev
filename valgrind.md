@@ -1,4 +1,4 @@
-# Using valgrind for wlmaker
+# Using valgrind for neowmaker
 
 By default, valgrind's leak detection reports many potential and definitive
 leaks from libdrm and from fontconfig (via cairo). Since these are outside
@@ -11,7 +11,7 @@ valgrind \
   --suppressions=./libdrm.supp \
   --suppressions=./libgallium.supp \
   --suppressions=./libcairo-fontconfig.supp \
-  build/src/wlmaker
+  build/src/neowmaker
 ```
 
 ## Generating suppressions files
@@ -28,7 +28,7 @@ valgrind \
   --suppressions=./libgallium.supp \
   --suppressions=./libcairo-fontconfig.supp \
   --log-file=new_suppressions.log \
-  build/src/wlmaker
+  build/src/neowmaker
 ```
 
 [^1]: https://wiki.wxwidgets.org/Valgrind_Suppression_File_Howto

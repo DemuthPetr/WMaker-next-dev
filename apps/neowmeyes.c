@@ -1,6 +1,6 @@
 /* ========================================================================= */
 /**
- * @file wlmeyes.c
+ * @file neowmeyes.c
  *
  * @copyright
  * Copyright (c) 2026 Philipp Kaeser (kaeser@gubbe.ch)
@@ -56,7 +56,7 @@ uint32_t                      toplevel_width;
 uint32_t                      toplevel_height;
 
 /** Commandline arguments. */
-static const bs_arg_t _wlmeyes_args[] = {
+static const bs_arg_t _neowmeyes_args[] = {
     BS_ARG_UINT32(
         "width",
         "Desired width of the XDG toplevel window, in pixels.",
@@ -254,12 +254,12 @@ int main(int argc, const char **argv)
 {
     bs_log_severity = BS_INFO;
 
-    if (!bs_arg_parse(_wlmeyes_args, BS_ARG_MODE_NO_EXTRA, &argc, argv)) {
-        bs_arg_print_usage(stderr, _wlmeyes_args);
+    if (!bs_arg_parse(_neowmeyes_args, BS_ARG_MODE_NO_EXTRA, &argc, argv)) {
+        bs_arg_print_usage(stderr, _neowmeyes_args);
         return EXIT_FAILURE;
     }
 
-    wlclient_ptr = wlclient_create("neowmaker.wlmeyes");
+    wlclient_ptr = wlclient_create("neowmaker.neowmeyes");
     if (NULL == wlclient_ptr) return EXIT_FAILURE;
 
     _key_listener.notify = _handle_key;
@@ -302,4 +302,4 @@ int main(int argc, const char **argv)
     return EXIT_SUCCESS;
 }
 
-/* == End of wlmeyes.c ===================================================== */
+/* == End of neowmeyes.c ===================================================== */

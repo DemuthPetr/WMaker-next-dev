@@ -27,18 +27,18 @@
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_primitives_cairo_fill(
+void neowmaker_primitives_cairo_fill(
     cairo_t *cairo_ptr,
     const wlmtk_style_fill_t *fill_ptr)
 {
     cairo_surface_t *surface_ptr = cairo_get_target(cairo_ptr);
     uint32_t width = cairo_image_surface_get_width(surface_ptr);
     uint32_t height = cairo_image_surface_get_height(surface_ptr);
-    wlmaker_primitives_cairo_fill_at(cairo_ptr, 0, 0, width, height, fill_ptr);
+    neowmaker_primitives_cairo_fill_at(cairo_ptr, 0, 0, width, height, fill_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_primitives_cairo_fill_at(
+void neowmaker_primitives_cairo_fill_at(
     cairo_t *cairo_ptr,
     int x,
     int y,
@@ -127,7 +127,7 @@ void wlmaker_primitives_cairo_fill_at(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_primitives_set_bezel_color(
+void neowmaker_primitives_set_bezel_color(
     cairo_t *cairo_ptr,
     bool illuminated)
 {
@@ -139,19 +139,19 @@ void wlmaker_primitives_set_bezel_color(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_primitives_draw_bezel(
+void neowmaker_primitives_draw_bezel(
     cairo_t *cairo_ptr,
     double bezel_width,
     bool raised)
 {
     int width = cairo_image_surface_get_width(cairo_get_target(cairo_ptr));
     int height = cairo_image_surface_get_height(cairo_get_target(cairo_ptr));
-    wlmaker_primitives_draw_bezel_at(
+    neowmaker_primitives_draw_bezel_at(
         cairo_ptr, 0, 0, width, height, bezel_width, raised);
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_primitives_draw_bezel_at(
+void neowmaker_primitives_draw_bezel_at(
     cairo_t *cairo_ptr,
     int x,
     int y,
@@ -164,7 +164,7 @@ void wlmaker_primitives_draw_bezel_at(
     cairo_set_line_width(cairo_ptr, 0);
 
     // Northwestern corner is illuminted when raised.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, raised);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, raised);
     cairo_move_to(cairo_ptr, x, y);
     cairo_line_to(cairo_ptr, x + width, y + 0);
     cairo_line_to(cairo_ptr, x + width - bezel_width, y + bezel_width);
@@ -175,7 +175,7 @@ void wlmaker_primitives_draw_bezel_at(
     cairo_fill(cairo_ptr);
 
     // Southeastern corner is illuminated when sunken.
-    wlmaker_primitives_set_bezel_color(cairo_ptr, !raised);
+    neowmaker_primitives_set_bezel_color(cairo_ptr, !raised);
     cairo_move_to(cairo_ptr, x + width, y + height);
     cairo_line_to(cairo_ptr, x + 0, y + height);
     cairo_line_to(cairo_ptr, x + bezel_width, y + height - bezel_width);
@@ -189,7 +189,7 @@ void wlmaker_primitives_draw_bezel_at(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_primitives_draw_minimize_icon(
+void neowmaker_primitives_draw_minimize_icon(
     cairo_t *cairo_ptr,
     int size,
     uint32_t color)
@@ -210,7 +210,7 @@ void wlmaker_primitives_draw_minimize_icon(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_primitives_draw_close_icon(
+void neowmaker_primitives_draw_close_icon(
     cairo_t *cairo_ptr,
     int size,
     uint32_t color)
@@ -233,13 +233,13 @@ void wlmaker_primitives_draw_close_icon(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_primitives_draw_window_title(
+void neowmaker_primitives_draw_window_title(
     cairo_t *cairo_ptr,
     const wlmtk_style_font_t *font_style_ptr,
     const char *title_ptr,
     uint32_t color)
 {
-    wlmaker_primitives_draw_text(
+    neowmaker_primitives_draw_text(
         cairo_ptr,
         6, 2 + font_style_ptr->size,
         font_style_ptr,
@@ -248,7 +248,7 @@ void wlmaker_primitives_draw_window_title(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_primitives_draw_text(
+void neowmaker_primitives_draw_text(
     cairo_t *cairo_ptr,
     int x,
     int y,
@@ -283,7 +283,7 @@ static void test_window_title(bs_test_t *test_ptr);
 
 /** Unit tests. */
 /** Test cases */
-static const bs_test_case_t _wlmaker_primitives_test_cases[] = {
+static const bs_test_case_t _neowmaker_primitives_test_cases[] = {
     { 1, "fill", test_fill },
     { 1, "close", test_close },
     { 1, "close_large", test_close_large },
@@ -296,8 +296,8 @@ static const bs_test_case_t _wlmaker_primitives_test_cases[] = {
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_primitives_test_set = BS_TEST_SET(
-    true, "primitives", _wlmaker_primitives_test_cases);
+const bs_test_set_t neowmaker_primitives_test_set = BS_TEST_SET(
+    true, "primitives", _neowmaker_primitives_test_cases);
 
 /** Verifies the fill styles */
 void test_fill(bs_test_t *test_ptr)
@@ -311,7 +311,7 @@ void test_fill(bs_test_t *test_ptr)
         .type = WLMTK_STYLE_COLOR_SOLID,
         .param = { .solid = { .color = 0xff4080c0} }
     };
-    wlmaker_primitives_cairo_fill(cairo_ptr, &fill_solid);
+    neowmaker_primitives_cairo_fill(cairo_ptr, &fill_solid);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "toolkit/primitive_fill_solid.png");
 
@@ -320,7 +320,7 @@ void test_fill(bs_test_t *test_ptr)
         .type = WLMTK_STYLE_COLOR_HGRADIENT,
         .param = { .hgradient = { .from = 0xff102040, .to = 0xff4080ff }}
     };
-    wlmaker_primitives_cairo_fill(cairo_ptr, &fill_hgradient);
+    neowmaker_primitives_cairo_fill(cairo_ptr, &fill_hgradient);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "toolkit/primitive_fill_hgradient.png");
 
@@ -329,7 +329,7 @@ void test_fill(bs_test_t *test_ptr)
         .type = WLMTK_STYLE_COLOR_VGRADIENT,
         .param = { .vgradient = { .from = 0xff102040, .to = 0xff4080ff }}
     };
-    wlmaker_primitives_cairo_fill(cairo_ptr, &fill_vgradient);
+    neowmaker_primitives_cairo_fill(cairo_ptr, &fill_vgradient);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "toolkit/primitive_fill_vgradient.png");
 
@@ -338,7 +338,7 @@ void test_fill(bs_test_t *test_ptr)
         .type = WLMTK_STYLE_COLOR_DGRADIENT,
         .param = { .dgradient = { .from = 0xff102040, .to = 0xff4080ff }}
     };
-    wlmaker_primitives_cairo_fill(cairo_ptr, &fill_dgradient);
+    neowmaker_primitives_cairo_fill(cairo_ptr, &fill_dgradient);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "toolkit/primitive_fill_dgradient.png");
 
@@ -347,7 +347,7 @@ void test_fill(bs_test_t *test_ptr)
         .type = WLMTK_STYLE_COLOR_ADGRADIENT,
         .param = { .dgradient = { .from = 0xff102040, .to = 0xff4080ff }}
     };
-    wlmaker_primitives_cairo_fill(cairo_ptr, &fill_adgradient);
+    neowmaker_primitives_cairo_fill(cairo_ptr, &fill_adgradient);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "toolkit/primitive_fill_adgradient.png");
 
@@ -362,7 +362,7 @@ void test_close(bs_test_t *test_ptr)
     cairo_t *cairo_ptr = cairo_create_from_bs_gfxbuf(gfxbuf_ptr);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, cairo_ptr);
 
-    wlmaker_primitives_draw_close_icon(cairo_ptr, 22, 0xffffffff);
+    neowmaker_primitives_draw_close_icon(cairo_ptr, 22, 0xffffffff);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "toolkit/primitive_close_icon.png");
 
@@ -377,7 +377,7 @@ void test_close_large(bs_test_t *test_ptr)
     cairo_t *cairo_ptr = cairo_create_from_bs_gfxbuf(gfxbuf_ptr);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, cairo_ptr);
 
-    wlmaker_primitives_draw_close_icon(cairo_ptr, 50, 0xffffffff);
+    neowmaker_primitives_draw_close_icon(cairo_ptr, 50, 0xffffffff);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "toolkit/primitive_close_icon_large.png");
 
@@ -392,7 +392,7 @@ void test_minimize(bs_test_t *test_ptr)
     cairo_t *cairo_ptr = cairo_create_from_bs_gfxbuf(gfxbuf_ptr);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, cairo_ptr);
 
-    wlmaker_primitives_draw_minimize_icon(cairo_ptr, 22, 0xffffffff);
+    neowmaker_primitives_draw_minimize_icon(cairo_ptr, 22, 0xffffffff);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "toolkit/primitive_minimize_icon.png");
 
@@ -407,7 +407,7 @@ void test_minimize_large(bs_test_t *test_ptr)
     cairo_t *cairo_ptr = cairo_create_from_bs_gfxbuf(gfxbuf_ptr);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, cairo_ptr);
 
-    wlmaker_primitives_draw_minimize_icon(cairo_ptr, 50, 0xffffffff);
+    neowmaker_primitives_draw_minimize_icon(cairo_ptr, 50, 0xffffffff);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "toolkit/primitive_minimize_icon_large.png");
 
@@ -428,7 +428,7 @@ void test_text(bs_test_t *test_ptr)
         .weight = WLMTK_FONT_WEIGHT_BOLD,
         .size = 14,
     };
-    wlmaker_primitives_draw_text(
+    neowmaker_primitives_draw_text(
         cairo_ptr, 8, 15, &font_style, 0xffc0d0e0, "Test Text");
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "toolkit/primitive_text.png");
@@ -450,7 +450,7 @@ void test_window_title(bs_test_t *test_ptr)
         .size = 15,
     };
 
-    wlmaker_primitives_draw_window_title(
+    neowmaker_primitives_draw_window_title(
         cairo_ptr, &font_style, "Title", 0xffffffff);
     BS_TEST_VERIFY_GFXBUF_EQUALS_PNG(
         test_ptr, gfxbuf_ptr, "toolkit/primitive_window_title.png");

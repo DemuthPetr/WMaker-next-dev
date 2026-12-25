@@ -25,16 +25,16 @@
 #include <libbase/plist.h>
 
 /** Forward definition: Task list handle. */
-typedef struct _wlmaker_task_list_t wlmaker_task_list_t;
-/** A handle for a wlmaker server. */
-typedef struct _wlmaker_server_t wlmaker_server_t;
+typedef struct _neowmaker_task_list_t neowmaker_task_list_t;
+/** A handle for a neowmaker server. */
+typedef struct _neowmaker_server_t neowmaker_server_t;
 
 #include "toolkit/toolkit.h"
 
 struct wlr_buffer;
 
 /** Style of the task list overlay. */
-struct wlmaker_task_list_style {
+struct neowmaker_task_list_style {
     /** Fill style. */
     wlmtk_style_fill_t        fill;
     /** Font to use. */
@@ -47,7 +47,7 @@ struct wlmaker_task_list_style {
 extern "C" {
 #endif  // __cplusplus
 
-// TODO(kaeser@gubbe.ch): Move this to wlmaker_keyboard.
+// TODO(kaeser@gubbe.ch): Move this to neowmaker_keyboard.
 // Taskswitch:
 // modifer = ALT, and PRESSED is TAB enables it, and will switch focus
 // to the next-open View.
@@ -77,25 +77,25 @@ extern "C" {
  *
  * Will allocate the task list handle, and register signal handlers so the task
  * list reacts to `task_list_enabled_event` and `task_list_disabled_event` of
- * the `wlmaker_server_t`.
+ * the `neowmaker_server_t`.
  *
  * @param server_ptr
  * @param style_ptr
  *
  * @return The task list handle or NULL on error. Must be released by calling
- *     @ref wlmaker_task_list_destroy.
+ *     @ref neowmaker_task_list_destroy.
  */
-wlmaker_task_list_t *wlmaker_task_list_create(
-    wlmaker_server_t *server_ptr,
-    const struct wlmaker_task_list_style *style_ptr);
+neowmaker_task_list_t *neowmaker_task_list_create(
+    neowmaker_server_t *server_ptr,
+    const struct neowmaker_task_list_style *style_ptr);
 
 /**
- * Destroys the task list, as created by @ref wlmaker_task_list_create.
+ * Destroys the task list, as created by @ref neowmaker_task_list_create.
  *
  * @param task_list_ptr
  */
-void wlmaker_task_list_destroy(
-    wlmaker_task_list_t *task_list_ptr);
+void neowmaker_task_list_destroy(
+    neowmaker_task_list_t *task_list_ptr);
 
 /**
  * Renders a scaled-down picture of the window -- its surfaces and
@@ -108,14 +108,14 @@ void wlmaker_task_list_destroy(
  *
  * @return A buffer, to drop after use, or NULL if not available.
  */
-struct wlr_buffer *wlmaker_task_list_render_thumbnail(
-    wlmaker_server_t *server_ptr,
+struct wlr_buffer *neowmaker_task_list_render_thumbnail(
+    neowmaker_server_t *server_ptr,
     wlmtk_window_t *window_ptr,
     int max_width,
     int max_height);
 
 /** Descriptor for decoding the "TaskList" dictionary. */
-extern const bspl_desc_t wlmaker_task_list_style_desc[];
+extern const bspl_desc_t neowmaker_task_list_style_desc[];
 
 #ifdef __cplusplus
 }  // extern "C"

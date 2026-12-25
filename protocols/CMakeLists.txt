@@ -22,29 +22,29 @@ pkg_get_variable(wayland_protocol_dir wayland-protocols pkgdatadir)
 
 include(WaylandProtocol)
 
-add_library(wlmaker_protocols INTERFACE)
+add_library(neowmaker_protocols INTERFACE)
 
 waylandprotocol_add(
-  wlmaker_protocols
-  BASE_NAME wlmaker-icon-unstable-v1
-  PROTOCOL_FILE "wlmaker-icon-unstable-v1.xml"
+  neowmaker_protocols
+  BASE_NAME neowmaker-icon-unstable-v1
+  PROTOCOL_FILE "neowmaker-icon-unstable-v1.xml"
   SIDE server)
 
 waylandprotocol_add(
-  wlmaker_protocols
+  neowmaker_protocols
   BASE_NAME ext-input-observation-v1
   PROTOCOL_FILE "ext-input-observation-v1.xml"
   SIDE server)
 
 # Needing XDG Shell, since the toplevel icon protocol refers to it.
 waylandprotocol_add(
-  wlmaker_protocols
+  neowmaker_protocols
   BASE_NAME xdg-shell
   PROTOCOL_FILE "${wayland_protocol_dir}/stable/xdg-shell/xdg-shell.xml"
   SIDE server)
 
 target_compile_options(
-  wlmaker_protocols INTERFACE
+  neowmaker_protocols INTERFACE
   "${WAYLAND_SERVER_CFLAGS}"
   "${WAYLAND_SERVER_CFLAGS_OTHER}"
   "${WAYLAND_PROTOCOLS_CFLAGS}"

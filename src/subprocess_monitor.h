@@ -25,9 +25,9 @@
 #include <stdbool.h>
 
 /** Forward definition for the subprocess monitor. */
-typedef struct _wlmaker_subprocess_monitor_t wlmaker_subprocess_monitor_t;
+typedef struct _neowmaker_subprocess_monitor_t neowmaker_subprocess_monitor_t;
 /** Forward definition for a subprocess handle. */
-typedef struct _wlmaker_subprocess_handle_t wlmaker_subprocess_handle_t;
+typedef struct _neowmaker_subprocess_handle_t neowmaker_subprocess_handle_t;
 
 #include "task_list.h"
 #include "toolkit/toolkit.h"
@@ -44,9 +44,9 @@ extern "C" {
  * @param state
  * @param code
  */
-typedef void (*wlmaker_subprocess_terminated_callback_t)(
+typedef void (*neowmaker_subprocess_terminated_callback_t)(
     void *userdata_ptr,
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr,
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr,
     int state,
     int code);
 
@@ -57,9 +57,9 @@ typedef void (*wlmaker_subprocess_terminated_callback_t)(
  * @param subprocess_handle_ptr
  * @param window_ptr
  */
-typedef void (*wlmaker_subprocess_window_callback_t)(
+typedef void (*neowmaker_subprocess_window_callback_t)(
     void *userdata_ptr,
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr,
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr,
     wlmtk_window_t *window_ptr);
 
 /**
@@ -69,16 +69,16 @@ typedef void (*wlmaker_subprocess_window_callback_t)(
  *
  * @return Pointer to the subprocess monitor or NULL on error.
  */
-wlmaker_subprocess_monitor_t* wlmaker_subprocess_monitor_create(
-    wlmaker_server_t *server_ptr);
+neowmaker_subprocess_monitor_t* neowmaker_subprocess_monitor_create(
+    neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the subprocess monitor.
  *
  * @param monitor_ptr
  */
-void wlmaker_subprocess_monitor_destroy(
-    wlmaker_subprocess_monitor_t *monitor_ptr);
+void neowmaker_subprocess_monitor_destroy(
+    neowmaker_subprocess_monitor_t *monitor_ptr);
 
 /**
  * Starts, entrust and cedes a subprocess to the monitor.
@@ -88,8 +88,8 @@ void wlmaker_subprocess_monitor_destroy(
  *
  * @return true on success.
  */
-bool wlmaker_subprocess_monitor_run(
-    wlmaker_subprocess_monitor_t *monitor_ptr,
+bool neowmaker_subprocess_monitor_run(
+    neowmaker_subprocess_monitor_t *monitor_ptr,
     bs_subprocess_t *subprocess_ptr);
 
 /**
@@ -111,15 +111,15 @@ bool wlmaker_subprocess_monitor_run(
  *
  * @return A pointer to the created subprocess handle or NULL on error.
  */
-wlmaker_subprocess_handle_t *wlmaker_subprocess_monitor_entrust(
-    wlmaker_subprocess_monitor_t *monitor_ptr,
+neowmaker_subprocess_handle_t *neowmaker_subprocess_monitor_entrust(
+    neowmaker_subprocess_monitor_t *monitor_ptr,
     bs_subprocess_t *subprocess_ptr,
-    wlmaker_subprocess_terminated_callback_t terminated_callback,
+    neowmaker_subprocess_terminated_callback_t terminated_callback,
     void *userdata_ptr,
-    wlmaker_subprocess_window_callback_t window_created_callback,
-    wlmaker_subprocess_window_callback_t window_mapped_callback,
-    wlmaker_subprocess_window_callback_t window_unmapped_callback,
-    wlmaker_subprocess_window_callback_t window_destroyed_callback,
+    neowmaker_subprocess_window_callback_t window_created_callback,
+    neowmaker_subprocess_window_callback_t window_mapped_callback,
+    neowmaker_subprocess_window_callback_t window_unmapped_callback,
+    neowmaker_subprocess_window_callback_t window_destroyed_callback,
     bs_dynbuf_t *stdout_dynbuf_ptr);
 
 /**
@@ -129,13 +129,13 @@ wlmaker_subprocess_handle_t *wlmaker_subprocess_monitor_entrust(
  * @param monitor_ptr
  * @param subprocess_handle_ptr
  */
-void wlmaker_subprocess_monitor_cede(
-    wlmaker_subprocess_monitor_t *monitor_ptr,
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr);
+void neowmaker_subprocess_monitor_cede(
+    neowmaker_subprocess_monitor_t *monitor_ptr,
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr);
 
-/** Returns the `bs_subprocess_t` from the @ref wlmaker_subprocess_handle_t. */
-bs_subprocess_t *wlmaker_subprocess_from_subprocess_handle(
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr);
+/** Returns the `bs_subprocess_t` from the @ref neowmaker_subprocess_handle_t. */
+bs_subprocess_t *neowmaker_subprocess_from_subprocess_handle(
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

@@ -99,7 +99,7 @@ const bspl_enum_desc_t wlmim_keyboard_modifiers[] = {
 /* ------------------------------------------------------------------------- */
 wlmim_keyboard_t *wlmim_keyboard_create(
     wlmim_t *input_manager_ptr,
-    bspl_dict_t *wlmaker_config_dict_ptr,
+    bspl_dict_t *neowmaker_config_dict_ptr,
     struct wlr_keyboard *wlr_keyboard_ptr,
     struct wlr_seat *wlr_seat_ptr,
     wlmtk_element_t *root_element_ptr)
@@ -112,7 +112,7 @@ wlmim_keyboard_t *wlmim_keyboard_create(
     keyboard_ptr->wlr_seat_ptr = wlr_seat_ptr;
     keyboard_ptr->root_element_ptr = root_element_ptr;
 
-    if (!wlmim_keyboard_reconfigure(keyboard_ptr, wlmaker_config_dict_ptr)) {
+    if (!wlmim_keyboard_reconfigure(keyboard_ptr, neowmaker_config_dict_ptr)) {
         wlmim_keyboard_destroy(keyboard_ptr);
         return NULL;
     }
@@ -166,11 +166,11 @@ wlmim_keyboard_t *wlmim_keyboard_create(
 /* ------------------------------------------------------------------------- */
 bool wlmim_keyboard_reconfigure(
     wlmim_keyboard_t *keyboard_ptr,
-    bspl_dict_t *wlmaker_config_dict_ptr)
+    bspl_dict_t *neowmaker_config_dict_ptr)
 {
     // Retrieve configuration.
     bspl_dict_t *config_dict_ptr = bspl_dict_get_dict(
-        wlmaker_config_dict_ptr, "Keyboard");
+        neowmaker_config_dict_ptr, "Keyboard");
     if (NULL == config_dict_ptr) {
         bs_log(BS_ERROR, "Failed to retrieve \"Keyboard\" dict from config.");
         return false;

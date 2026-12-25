@@ -53,9 +53,9 @@
  * If the pointer stays in the corner until the timer fires, we do consider the
  * corner as 'activated'.
  */
-struct _wlmaker_corner_t {
+struct _neowmaker_corner_t {
     /** Back-link to server. Required to execute actions. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
 
     /** Listener for wlr_output_layout::events::change. */
     struct wl_listener        output_layout_changed_listener;
@@ -86,118 +86,118 @@ struct _wlmaker_corner_t {
     /** Configuration: Wait time before triggering 'Enter',. */
     uint64_t                  trigger_delay_msec;
     /** Action when entering the top-left corner. */
-    wlmaker_action_t          top_left_enter_action;
+    neowmaker_action_t          top_left_enter_action;
     /** Action when leaving the top-left corner. */
-    wlmaker_action_t          top_left_leave_action;
+    neowmaker_action_t          top_left_leave_action;
     /** Action when entering the top-right corner. */
-    wlmaker_action_t          top_right_enter_action;
+    neowmaker_action_t          top_right_enter_action;
     /** Action when leaving the top-right corner. */
-    wlmaker_action_t          top_right_leave_action;
+    neowmaker_action_t          top_right_leave_action;
     /** Action when entering the bottom-left corner. */
-    wlmaker_action_t          bottom_left_enter_action;
+    neowmaker_action_t          bottom_left_enter_action;
     /** Action when leaving the bottom-left corner. */
-    wlmaker_action_t          bottom_left_leave_action;
+    neowmaker_action_t          bottom_left_leave_action;
     /** Action when entering the bottom-right corner. */
-    wlmaker_action_t          bottom_right_enter_action;
+    neowmaker_action_t          bottom_right_enter_action;
     /** Action when leaving the bottom-right corner. */
-    wlmaker_action_t          bottom_right_leave_action;
+    neowmaker_action_t          bottom_right_leave_action;
 };
 
-static void _wlmaker_corner_clear(wlmaker_corner_t *corner_ptr);
-static void _wlmaker_corner_occupy(
-    wlmaker_corner_t *corner_ptr,
+static void _neowmaker_corner_clear(neowmaker_corner_t *corner_ptr);
+static void _neowmaker_corner_occupy(
+    neowmaker_corner_t *corner_ptr,
     unsigned position);
-static void _wlmaker_corner_update_layout(
-    wlmaker_corner_t *corner_ptr,
+static void _neowmaker_corner_update_layout(
+    neowmaker_corner_t *corner_ptr,
     struct wlr_box *extents_ptr);
-static void _wlmaker_corner_evaluate(
-    wlmaker_corner_t *corner_ptr);
+static void _neowmaker_corner_evaluate(
+    neowmaker_corner_t *corner_ptr);
 
-static int _wlmaker_corner_handle_timer(void *data_ptr);
+static int _neowmaker_corner_handle_timer(void *data_ptr);
 
-static void _wlmaker_corner_handle_output_layout_changed(
+static void _neowmaker_corner_handle_output_layout_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_corner_handle_position_updated(
+static void _neowmaker_corner_handle_position_updated(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
 /* == Data ================================================================= */
 
 /** Descriptor for the 'HotConfig' config dictionary. */
-static const bspl_desc_t _wlmaker_corner_config_desc[] = {
+static const bspl_desc_t _neowmaker_corner_config_desc[] = {
     BSPL_DESC_UINT64(
-        "TriggerDelay", true, wlmaker_corner_t,
+        "TriggerDelay", true, neowmaker_corner_t,
         trigger_delay_msec, trigger_delay_msec, 500),
     BSPL_DESC_ENUM(
-        "TopLeftEnter", false, wlmaker_corner_t,
+        "TopLeftEnter", false, neowmaker_corner_t,
         top_left_enter_action,top_left_enter_action,
-        WLMAKER_ACTION_NONE, wlmaker_action_desc),
+        NEOWMAKER_ACTION_NONE, neowmaker_action_desc),
     BSPL_DESC_ENUM(
-        "TopLeftLeave", false, wlmaker_corner_t,
+        "TopLeftLeave", false, neowmaker_corner_t,
         top_left_leave_action, top_left_leave_action,
-        WLMAKER_ACTION_NONE, wlmaker_action_desc),
+        NEOWMAKER_ACTION_NONE, neowmaker_action_desc),
     BSPL_DESC_ENUM(
-        "TopRightEnter", false, wlmaker_corner_t,
+        "TopRightEnter", false, neowmaker_corner_t,
         top_right_enter_action, top_right_enter_action,
-        WLMAKER_ACTION_NONE, wlmaker_action_desc),
+        NEOWMAKER_ACTION_NONE, neowmaker_action_desc),
     BSPL_DESC_ENUM(
-        "TopRightLeave", false, wlmaker_corner_t,
+        "TopRightLeave", false, neowmaker_corner_t,
         top_right_leave_action, top_right_leave_action,
-        WLMAKER_ACTION_NONE, wlmaker_action_desc),
+        NEOWMAKER_ACTION_NONE, neowmaker_action_desc),
     BSPL_DESC_ENUM(
-        "BottomLeftEnter", false, wlmaker_corner_t,
+        "BottomLeftEnter", false, neowmaker_corner_t,
         bottom_left_enter_action, bottom_left_enter_action,
-        WLMAKER_ACTION_NONE, wlmaker_action_desc),
+        NEOWMAKER_ACTION_NONE, neowmaker_action_desc),
     BSPL_DESC_ENUM(
-        "BottomLeftLeave", false, wlmaker_corner_t,
+        "BottomLeftLeave", false, neowmaker_corner_t,
         bottom_left_leave_action,  bottom_left_leave_action,
-        WLMAKER_ACTION_NONE, wlmaker_action_desc),
+        NEOWMAKER_ACTION_NONE, neowmaker_action_desc),
     BSPL_DESC_ENUM(
-        "BottomRightEnter", false, wlmaker_corner_t,
+        "BottomRightEnter", false, neowmaker_corner_t,
         bottom_right_enter_action, bottom_right_enter_action,
-        WLMAKER_ACTION_NONE, wlmaker_action_desc),
+        NEOWMAKER_ACTION_NONE, neowmaker_action_desc),
     BSPL_DESC_ENUM(
-        "BottomRightLeave", false, wlmaker_corner_t,
+        "BottomRightLeave", false, neowmaker_corner_t,
         bottom_right_leave_action, bottom_right_leave_action,
-        WLMAKER_ACTION_NONE, wlmaker_action_desc),
+        NEOWMAKER_ACTION_NONE, neowmaker_action_desc),
     BSPL_DESC_SENTINEL()
 };
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_corner_t *wlmaker_corner_create(
+neowmaker_corner_t *neowmaker_corner_create(
     bspl_dict_t *hot_corner_config_dict_ptr,
     struct wl_event_loop *wl_event_loop_ptr,
     struct wlr_output_layout *wlr_output_layout_ptr,
     struct wlr_cursor *wlr_cursor_ptr,
     struct wl_signal *cursor_position_updated_ptr,
-    wlmaker_server_t *server_ptr)
+    neowmaker_server_t *server_ptr)
 {
-    wlmaker_corner_t *corner_ptr = logged_calloc(1, sizeof(wlmaker_corner_t));
+    neowmaker_corner_t *corner_ptr = logged_calloc(1, sizeof(neowmaker_corner_t));
     if (NULL == corner_ptr) return NULL;
     corner_ptr->server_ptr = server_ptr;
 
     if (!bspl_decode_dict(
             hot_corner_config_dict_ptr,
-            _wlmaker_corner_config_desc,
+            _neowmaker_corner_config_desc,
             corner_ptr)) {
         bs_log(BS_ERROR, "Failed to parse 'HotConfig' dict.");
-        wlmaker_corner_destroy(corner_ptr);
+        neowmaker_corner_destroy(corner_ptr);
         return NULL;
     }
 
     corner_ptr->timer_event_source_ptr = wl_event_loop_add_timer(
         wl_event_loop_ptr,
-        _wlmaker_corner_handle_timer,
+        _neowmaker_corner_handle_timer,
         corner_ptr);
     if (NULL == corner_ptr->timer_event_source_ptr) {
         bs_log(BS_ERROR, "Failed wl_event_loop_add_timer(%p, %p, %p)",
                wl_event_loop_ptr,
-               _wlmaker_corner_handle_timer,
+               _neowmaker_corner_handle_timer,
                corner_ptr);
-        wlmaker_corner_destroy(corner_ptr);
+        neowmaker_corner_destroy(corner_ptr);
         return NULL;
     }
 
@@ -205,22 +205,22 @@ wlmaker_corner_t *wlmaker_corner_create(
     wlr_output_layout_get_box(wlr_output_layout_ptr, NULL, &extents);
     corner_ptr->pointer_x = wlr_cursor_ptr->x;
     corner_ptr->pointer_y = wlr_cursor_ptr->y;
-    _wlmaker_corner_update_layout(corner_ptr, &extents);
+    _neowmaker_corner_update_layout(corner_ptr, &extents);
 
     wlmtk_util_connect_listener_signal(
         &wlr_output_layout_ptr->events.change,
         &corner_ptr->output_layout_changed_listener,
-        _wlmaker_corner_handle_output_layout_changed);
+        _neowmaker_corner_handle_output_layout_changed);
     wlmtk_util_connect_listener_signal(
         cursor_position_updated_ptr,
         &corner_ptr->cursor_position_updated_listener,
-        _wlmaker_corner_handle_position_updated);
+        _neowmaker_corner_handle_position_updated);
 
     return corner_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_corner_destroy(wlmaker_corner_t *corner_ptr)
+void neowmaker_corner_destroy(neowmaker_corner_t *corner_ptr)
 {
     wlmtk_util_disconnect_listener(
         &corner_ptr->cursor_position_updated_listener);
@@ -239,7 +239,7 @@ void wlmaker_corner_destroy(wlmaker_corner_t *corner_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Clears the hot-corner tracking and activation. */
-void _wlmaker_corner_clear(wlmaker_corner_t *corner_ptr)
+void _neowmaker_corner_clear(neowmaker_corner_t *corner_ptr)
 {
     if (0 == corner_ptr->current_corner) return;
 
@@ -247,7 +247,7 @@ void _wlmaker_corner_clear(wlmaker_corner_t *corner_ptr)
     wl_event_source_timer_update(corner_ptr->timer_event_source_ptr, 0);
 
     if (corner_ptr->corner_triggered) {
-        wlmaker_action_t action = WLMAKER_ACTION_NONE;
+        neowmaker_action_t action = NEOWMAKER_ACTION_NONE;
         switch (corner_ptr->current_corner) {
         case WLR_EDGE_TOP | WLR_EDGE_LEFT:
             action = corner_ptr->top_left_leave_action;
@@ -263,7 +263,7 @@ void _wlmaker_corner_clear(wlmaker_corner_t *corner_ptr)
             break;
         default: break;
         }
-        wlmaker_action_execute(corner_ptr->server_ptr, action, NULL);
+        neowmaker_action_execute(corner_ptr->server_ptr, action, NULL);
         corner_ptr->corner_triggered = false;
     }
     corner_ptr->current_corner = 0;
@@ -277,8 +277,8 @@ void _wlmaker_corner_clear(wlmaker_corner_t *corner_ptr)
  * @param position
  *
  */
-void _wlmaker_corner_occupy(
-    wlmaker_corner_t *corner_ptr,
+void _neowmaker_corner_occupy(
+    neowmaker_corner_t *corner_ptr,
     unsigned position)
 {
     // guard clauses: Ignore non-positions and if re-occupying same corner.
@@ -288,7 +288,7 @@ void _wlmaker_corner_occupy(
     // A different corner? First clear an existing corner.
     if (position != corner_ptr->current_corner &&
         0 != corner_ptr->current_corner) {
-        _wlmaker_corner_clear(corner_ptr);
+        _neowmaker_corner_clear(corner_ptr);
     }
 
     // Occupy: Store the active corner and (re-arm) event timer.
@@ -299,22 +299,22 @@ void _wlmaker_corner_occupy(
 
 /* ------------------------------------------------------------------------- */
 /** Updates the output extents. Triggers a re-evaluation. */
-void _wlmaker_corner_update_layout(
-    wlmaker_corner_t *corner_ptr,
+void _neowmaker_corner_update_layout(
+    neowmaker_corner_t *corner_ptr,
     struct wlr_box *extents_ptr)
 {
     corner_ptr->extents = *extents_ptr;
-    _wlmaker_corner_evaluate(corner_ptr);
+    _neowmaker_corner_evaluate(corner_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** (Re)evaluates hot corner state from layout extents and pointer position. */
-void _wlmaker_corner_evaluate(
-    wlmaker_corner_t *corner_ptr)
+void _neowmaker_corner_evaluate(
+    neowmaker_corner_t *corner_ptr)
 {
     if (0 >= corner_ptr->extents.width || 0>= corner_ptr->extents.height) {
         bs_log(BS_INFO, "Zero extents found, clearing corner setup.");
-       _wlmaker_corner_clear(corner_ptr);
+       _neowmaker_corner_clear(corner_ptr);
         return;
     }
 
@@ -336,18 +336,18 @@ void _wlmaker_corner_evaluate(
     case WLR_EDGE_TOP | WLR_EDGE_RIGHT:
     case WLR_EDGE_BOTTOM | WLR_EDGE_LEFT:
     case WLR_EDGE_BOTTOM | WLR_EDGE_RIGHT:
-        _wlmaker_corner_occupy(corner_ptr, position);
+        _neowmaker_corner_occupy(corner_ptr, position);
         break;
     default:
-        _wlmaker_corner_clear(corner_ptr);
+        _neowmaker_corner_clear(corner_ptr);
     }
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles timer callbacks: Sends 'enter' event and registers triggering. */
-int _wlmaker_corner_handle_timer(void *data_ptr)
+int _neowmaker_corner_handle_timer(void *data_ptr)
 {
-    wlmaker_corner_t *corner_ptr = data_ptr;
+    neowmaker_corner_t *corner_ptr = data_ptr;
 
     // A button is held, eg. dragging a window to tile it to a quarter: Not
     // meant for the corner. (Nor its 'Leave', then.)
@@ -358,7 +358,7 @@ int _wlmaker_corner_handle_timer(void *data_ptr)
 
     corner_ptr->corner_triggered = true;
 
-    wlmaker_action_t action = WLMAKER_ACTION_NONE;
+    neowmaker_action_t action = NEOWMAKER_ACTION_NONE;
     switch (corner_ptr->current_corner) {
     case WLR_EDGE_TOP | WLR_EDGE_LEFT:
         action = corner_ptr->top_left_enter_action;
@@ -374,7 +374,7 @@ int _wlmaker_corner_handle_timer(void *data_ptr)
         break;
     default: break;
     }
-    wlmaker_action_execute(corner_ptr->server_ptr, action, NULL);
+    neowmaker_action_execute(corner_ptr->server_ptr, action, NULL);
     return 0;
 }
 
@@ -388,36 +388,36 @@ int _wlmaker_corner_handle_timer(void *data_ptr)
  * @param listener_ptr
  * @param data_ptr            Points to a struct wlr_output_layout.
  */
-void _wlmaker_corner_handle_output_layout_changed(
+void _neowmaker_corner_handle_output_layout_changed(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_corner_t *corner_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_corner_t, output_layout_changed_listener);
+    neowmaker_corner_t *corner_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_corner_t, output_layout_changed_listener);
     struct wlr_output_layout *wlr_output_layout_ptr = data_ptr;
 
     struct wlr_box extents;
     wlr_output_layout_get_box(wlr_output_layout_ptr, NULL, &extents);
-    _wlmaker_corner_update_layout(corner_ptr, &extents);
+    _neowmaker_corner_update_layout(corner_ptr, &extents);
 }
 
 /* ------------------------------------------------------------------------- */
 /**
  * Handles @ref wlmim_events::cursor_position_updated signal callbacks.
  *
- * Stores the pointer's position in @ref wlmaker_corner_t. If the position is
+ * Stores the pointer's position in @ref neowmaker_corner_t. If the position is
  * different than before, triggers a re-evaluation of whether a corner is
  * occupied.
  *
  * @param listener_ptr
  * @param data_ptr            Points to a `struct wlr_cursor`.
  */
-void _wlmaker_corner_handle_position_updated(
+void _neowmaker_corner_handle_position_updated(
     struct wl_listener *listener_ptr,
     void *data_ptr)
 {
-    wlmaker_corner_t *corner_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_corner_t, cursor_position_updated_listener);
+    neowmaker_corner_t *corner_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_corner_t, cursor_position_updated_listener);
     struct wlr_cursor *wlr_cursor_ptr = data_ptr;
 
     // Optimization: Ignore updates that are moves within the same pixel.
@@ -426,25 +426,25 @@ void _wlmaker_corner_handle_position_updated(
     corner_ptr->pointer_x = wlr_cursor_ptr->x;
     corner_ptr->pointer_y = wlr_cursor_ptr->y;
 
-    _wlmaker_corner_evaluate(corner_ptr);
+    _neowmaker_corner_evaluate(corner_ptr);
 }
 
 /* == Unit tests =========================================================== */
 
-static void _wlmaker_corner_test(bs_test_t *test_ptr);
+static void _neowmaker_corner_test(bs_test_t *test_ptr);
 
 /** Unit test cases. */
-static const bs_test_case_t wlmaker_corner_test_cases[] = {
-    { true, "test", _wlmaker_corner_test },
+static const bs_test_case_t neowmaker_corner_test_cases[] = {
+    { true, "test", _neowmaker_corner_test },
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_corner_test_set = BS_TEST_SET(
-    true, "corner", wlmaker_corner_test_cases);
+const bs_test_set_t neowmaker_corner_test_set = BS_TEST_SET(
+    true, "corner", neowmaker_corner_test_cases);
 
 /* ------------------------------------------------------------------------- */
 /** Exercises the hot corner module. */
-void _wlmaker_corner_test(bs_test_t *test_ptr)
+void _neowmaker_corner_test(bs_test_t *test_ptr)
 {
     bspl_object_t *obj_ptr = bspl_create_object_from_plist_string(
         "{"
@@ -462,8 +462,8 @@ void _wlmaker_corner_test(bs_test_t *test_ptr)
     struct wlr_cursor wlr_cursor = {};
     struct wl_signal position_updated;
     wl_signal_init(&position_updated);
-    wlmaker_server_t server = {};
-    wlmaker_corner_t *c_ptr = wlmaker_corner_create(
+    neowmaker_server_t server = {};
+    neowmaker_corner_t *c_ptr = neowmaker_corner_create(
         bspl_dict_from_object(obj_ptr),
         wl_event_loop_ptr,
         wlr_output_layout_ptr,
@@ -494,7 +494,7 @@ void _wlmaker_corner_test(bs_test_t *test_ptr)
     BS_TEST_VERIFY_FALSE(test_ptr, c_ptr->corner_triggered);
 
     // Pretend the timer expired.
-    _wlmaker_corner_handle_timer(c_ptr);
+    _neowmaker_corner_handle_timer(c_ptr);
     BS_TEST_VERIFY_TRUE(test_ptr, c_ptr->corner_triggered);
 
     // Move pointer: Clears triggers.
@@ -505,7 +505,7 @@ void _wlmaker_corner_test(bs_test_t *test_ptr)
         test_ptr, 0, c_ptr->current_corner);
     BS_TEST_VERIFY_FALSE(test_ptr, c_ptr->corner_triggered);
 
-    wlmaker_corner_destroy(c_ptr);
+    neowmaker_corner_destroy(c_ptr);
     wl_display_destroy(wl_display_ptr);
     wl_event_loop_destroy(wl_event_loop_ptr);
     bspl_object_unref(obj_ptr);

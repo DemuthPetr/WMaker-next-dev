@@ -51,45 +51,45 @@ typedef struct {
     char                      *text_ptr;
     /** Element the tooltip is for. */
     wlmtk_element_t           *element_ptr;
-} wlmaker_tooltip_t;
+} neowmaker_tooltip_t;
 
-static int _wlmaker_tooltip_handle_timer(void *data_ptr);
-static struct wlr_buffer *_wlmaker_tooltip_render(
+static int _neowmaker_tooltip_handle_timer(void *data_ptr);
+static struct wlr_buffer *_neowmaker_tooltip_render(
     const char *text_ptr, int *w_ptr, int *h_ptr);
 
 /* == Data ================================================================= */
 
 /** The tooltip. */
-static wlmaker_tooltip_t _wlmaker_tooltip;
+static neowmaker_tooltip_t _neowmaker_tooltip;
 /** Delay until the tooltip shows, milliseconds. As Window Maker's balloons. */
-static const int _wlmaker_tooltip_delay_ms = 600;
+static const int _neowmaker_tooltip_delay_ms = 600;
 /** Gap between the element and the tooltip. */
-static const int _wlmaker_tooltip_gap = 4;
+static const int _neowmaker_tooltip_gap = 4;
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-bool wlmaker_tooltip_init(
+bool neowmaker_tooltip_init(
     struct wl_event_loop *wl_event_loop_ptr,
     struct wlr_output_layout *wlr_output_layout_ptr,
     struct wlr_scene_tree *wlr_scene_tree_ptr)
 {
-    wlmaker_tooltip_t *t_ptr = &_wlmaker_tooltip;
-    *t_ptr = (wlmaker_tooltip_t){
+    neowmaker_tooltip_t *t_ptr = &_neowmaker_tooltip;
+    *t_ptr = (neowmaker_tooltip_t){
         .wl_event_loop_ptr = wl_event_loop_ptr,
         .wlr_output_layout_ptr = wlr_output_layout_ptr,
         .wlr_scene_tree_ptr = wlr_scene_tree_ptr,
     };
     t_ptr->timer_ptr = wl_event_loop_add_timer(
-        wl_event_loop_ptr, _wlmaker_tooltip_handle_timer, t_ptr);
+        wl_event_loop_ptr, _neowmaker_tooltip_handle_timer, t_ptr);
     return NULL != t_ptr->timer_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_tooltip_fini(void)
+void neowmaker_tooltip_fini(void)
 {
-    wlmaker_tooltip_t *t_ptr = &_wlmaker_tooltip;
-    wlmaker_tooltip_hide(t_ptr->owner_ptr);
+    neowmaker_tooltip_t *t_ptr = &_neowmaker_tooltip;
+    neowmaker_tooltip_hide(t_ptr->owner_ptr);
     if (NULL != t_ptr->timer_ptr) {
         wl_event_source_remove(t_ptr->timer_ptr);
         t_ptr->timer_ptr = NULL;
@@ -97,27 +97,27 @@ void wlmaker_tooltip_fini(void)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_tooltip_show(
+void neowmaker_tooltip_show(
     void *owner_ptr,
     const char *text_ptr,
     wlmtk_element_t *element_ptr)
 {
-    wlmaker_tooltip_t *t_ptr = &_wlmaker_tooltip;
+    neowmaker_tooltip_t *t_ptr = &_neowmaker_tooltip;
     if (NULL == t_ptr->timer_ptr || NULL == owner_ptr) return;
-    wlmaker_tooltip_hide(t_ptr->owner_ptr);
+    neowmaker_tooltip_hide(t_ptr->owner_ptr);
     if (NULL == text_ptr || 0 == strlen(text_ptr)) return;
 
     t_ptr->text_ptr = logged_strdup(text_ptr);
     if (NULL == t_ptr->text_ptr) return;
     t_ptr->owner_ptr = owner_ptr;
     t_ptr->element_ptr = element_ptr;
-    wl_event_source_timer_update(t_ptr->timer_ptr, _wlmaker_tooltip_delay_ms);
+    wl_event_source_timer_update(t_ptr->timer_ptr, _neowmaker_tooltip_delay_ms);
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_tooltip_hide(void *owner_ptr)
+void neowmaker_tooltip_hide(void *owner_ptr)
 {
-    wlmaker_tooltip_t *t_ptr = &_wlmaker_tooltip;
+    neowmaker_tooltip_t *t_ptr = &_neowmaker_tooltip;
     if (NULL == owner_ptr || owner_ptr != t_ptr->owner_ptr) return;
 
     if (NULL != t_ptr->timer_ptr) {
@@ -137,9 +137,9 @@ void wlmaker_tooltip_hide(void *owner_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Timer fired: Shows the tooltip beside the element, on its output. */
-int _wlmaker_tooltip_handle_timer(void *data_ptr)
+int _neowmaker_tooltip_handle_timer(void *data_ptr)
 {
-    wlmaker_tooltip_t *t_ptr = data_ptr;
+    neowmaker_tooltip_t *t_ptr = data_ptr;
     if (NULL == t_ptr->owner_ptr || NULL == t_ptr->element_ptr ||
         NULL == t_ptr->element_ptr->wlr_scene_node_ptr ||
         !t_ptr->element_ptr->visible) return 0;
@@ -152,7 +152,7 @@ int _wlmaker_tooltip_handle_timer(void *data_ptr)
     e.y += ey;
 
     int w, h;
-    struct wlr_buffer *wlr_buffer_ptr = _wlmaker_tooltip_render(
+    struct wlr_buffer *wlr_buffer_ptr = _neowmaker_tooltip_render(
         t_ptr->text_ptr, &w, &h);
     if (NULL == wlr_buffer_ptr) return 0;
 
@@ -167,14 +167,14 @@ int _wlmaker_tooltip_handle_timer(void *data_ptr)
             t_ptr->wlr_output_layout_ptr, wlr_output_ptr, &o);
     }
     int x, y;
-    if (0 == o.width || e.y + e.height + _wlmaker_tooltip_gap + h <=
+    if (0 == o.width || e.y + e.height + _neowmaker_tooltip_gap + h <=
         o.y + o.height) {
         // Below the element, unless at the bottom of the output.
         x = e.x + (e.width - w) / 2;
-        y = e.y + e.height + _wlmaker_tooltip_gap;
+        y = e.y + e.height + _neowmaker_tooltip_gap;
     } else {
         x = e.x + (e.width - w) / 2;
-        y = e.y - _wlmaker_tooltip_gap - h;
+        y = e.y - _neowmaker_tooltip_gap - h;
     }
     if (0 < o.width) {
         x = BS_MAX(o.x, BS_MIN(x, o.x + o.width - w));
@@ -192,7 +192,7 @@ int _wlmaker_tooltip_handle_timer(void *data_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Renders the tooltip: Text in a light-yellow box, as Window Maker's. */
-struct wlr_buffer *_wlmaker_tooltip_render(
+struct wlr_buffer *_neowmaker_tooltip_render(
     const char *text_ptr, int *w_ptr, int *h_ptr)
 {
     cairo_surface_t *s_ptr = cairo_image_surface_create(

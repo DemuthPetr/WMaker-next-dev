@@ -56,167 +56,167 @@
 /* == Declarations ========================================================= */
 
 /** State of the bound actions. */
-struct _wlmaker_action_handle_t {
-    /** Bindings, linked by @ref _wlmaker_action_binding_t::qnode. */
+struct _neowmaker_action_handle_t {
+    /** Bindings, linked by @ref _neowmaker_action_binding_t::qnode. */
     bs_dequeue_t              bindings;
     /** Back-link to server state. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
     /** Whether to add 'Logo' to the bindings. */
     bool                      add_logo;
 };
 
 /** Key binding for a standard action. */
 typedef struct {
-    /** Node of @ref wlmaker_action_handle_t::bindings. */
+    /** Node of @ref neowmaker_action_handle_t::bindings. */
     bs_dequeue_node_t         qnode;
     /** The key binding. */
     struct wlmim_keybinding_combo combo;
     /** The associated action. */
-    wlmaker_action_t          action;
+    neowmaker_action_t          action;
     /** Optional argument for the action (eg. command to execute, NULL when unset). */
     char                      *action_arg_ptr;
     /** The key binding it to this node. */
     wlmim_keybinding_t        *keybinding_ptr;
     /** State of the bound actions. */
-    wlmaker_action_handle_t   *handle_ptr;
-} _wlmaker_action_binding_t;
+    neowmaker_action_handle_t   *handle_ptr;
+} _neowmaker_action_binding_t;
 
-static bool _wlmaker_keybindings_parse(
+static bool _neowmaker_keybindings_parse(
     const char *string_ptr,
     uint32_t *modifiers_ptr,
     xkb_keysym_t *keysym_ptr);
 
-static bool _wlmaker_keybindings_bind_item(
+static bool _neowmaker_keybindings_bind_item(
     const char *key_ptr,
     bspl_object_t *object_ptr,
     void *userdata_ptr);
 
-static bool _wlmaker_action_bound_callback(
+static bool _neowmaker_action_bound_callback(
     const struct wlmim_keybinding_combo *binding_ptr);
 
-static bool _wlmaker_action_same_application(
+static bool _neowmaker_action_same_application(
     wlmtk_window_t *window1_ptr,
     wlmtk_window_t *window2_ptr);
-static void _wlmaker_action_hide(
-    wlmaker_server_t *server_ptr,
+static void _neowmaker_action_hide(
+    neowmaker_server_t *server_ptr,
     wlmtk_window_t *app_window_ptr,
     bool others);
-static void _wlmaker_action_show_desktop(wlmaker_server_t *server_ptr);
-static void _wlmaker_action_window(
+static void _neowmaker_action_show_desktop(neowmaker_server_t *server_ptr);
+static void _neowmaker_action_window(
     wlmtk_workspace_t *workspace_ptr,
     wlmtk_window_t *window_ptr,
-    wlmaker_action_t action);
+    neowmaker_action_t action);
 
 /* == Data ================================================================= */
 
 /** Key to lookup the dict from the config dictionary. */
-const char *wlmaker_action_config_dict_key = "KeyBindings";
+const char *neowmaker_action_config_dict_key = "KeyBindings";
 
 /** The actions that can be bound. */
-const bspl_enum_desc_t wlmaker_action_desc[] = {
-    BSPL_ENUM("None", WLMAKER_ACTION_NONE),
-    BSPL_ENUM("Quit", WLMAKER_ACTION_QUIT),
-    BSPL_ENUM("Suspend", WLMAKER_ACTION_SUSPEND),
-    BSPL_ENUM("Reboot", WLMAKER_ACTION_REBOOT),
-    BSPL_ENUM("PowerOff", WLMAKER_ACTION_POWER_OFF),
-    BSPL_ENUM("LockScreen", WLMAKER_ACTION_LOCK_SCREEN),
-    BSPL_ENUM("InhibitLockBegin", WLMAKER_ACTION_LOCK_INHIBIT_BEGIN),
-    BSPL_ENUM("InhibitLockEnd", WLMAKER_ACTION_LOCK_INHIBIT_END),
-    BSPL_ENUM("LaunchTerminal", WLMAKER_ACTION_LAUNCH_TERMINAL),
-    BSPL_ENUM("ShellExecute", WLMAKER_ACTION_SHELL_EXECUTE),
-    BSPL_ENUM("Execute", WLMAKER_ACTION_EXECUTE),
+const bspl_enum_desc_t neowmaker_action_desc[] = {
+    BSPL_ENUM("None", NEOWMAKER_ACTION_NONE),
+    BSPL_ENUM("Quit", NEOWMAKER_ACTION_QUIT),
+    BSPL_ENUM("Suspend", NEOWMAKER_ACTION_SUSPEND),
+    BSPL_ENUM("Reboot", NEOWMAKER_ACTION_REBOOT),
+    BSPL_ENUM("PowerOff", NEOWMAKER_ACTION_POWER_OFF),
+    BSPL_ENUM("LockScreen", NEOWMAKER_ACTION_LOCK_SCREEN),
+    BSPL_ENUM("InhibitLockBegin", NEOWMAKER_ACTION_LOCK_INHIBIT_BEGIN),
+    BSPL_ENUM("InhibitLockEnd", NEOWMAKER_ACTION_LOCK_INHIBIT_END),
+    BSPL_ENUM("LaunchTerminal", NEOWMAKER_ACTION_LAUNCH_TERMINAL),
+    BSPL_ENUM("ShellExecute", NEOWMAKER_ACTION_SHELL_EXECUTE),
+    BSPL_ENUM("Execute", NEOWMAKER_ACTION_EXECUTE),
 
-    BSPL_ENUM("WorkspacePrevious", WLMAKER_ACTION_WORKSPACE_TO_PREVIOUS),
-    BSPL_ENUM("WorkspaceNext", WLMAKER_ACTION_WORKSPACE_TO_NEXT),
-    BSPL_ENUM("WorkspaceAdd", WLMAKER_ACTION_WORKSPACE_ADD),
-    BSPL_ENUM("Workspace1", WLMAKER_ACTION_WORKSPACE_1),
-    BSPL_ENUM("Workspace2", WLMAKER_ACTION_WORKSPACE_2),
-    BSPL_ENUM("Workspace3", WLMAKER_ACTION_WORKSPACE_3),
-    BSPL_ENUM("Workspace4", WLMAKER_ACTION_WORKSPACE_4),
-    BSPL_ENUM("Workspace5", WLMAKER_ACTION_WORKSPACE_5),
-    BSPL_ENUM("Workspace6", WLMAKER_ACTION_WORKSPACE_6),
-    BSPL_ENUM("Workspace7", WLMAKER_ACTION_WORKSPACE_7),
-    BSPL_ENUM("Workspace8", WLMAKER_ACTION_WORKSPACE_8),
-    BSPL_ENUM("Workspace9", WLMAKER_ACTION_WORKSPACE_9),
-    BSPL_ENUM("Workspace10", WLMAKER_ACTION_WORKSPACE_10),
-    BSPL_ENUM("WindowToWorkspace1", WLMAKER_ACTION_WINDOW_TO_WORKSPACE_1),
-    BSPL_ENUM("WindowToWorkspace2", WLMAKER_ACTION_WINDOW_TO_WORKSPACE_2),
-    BSPL_ENUM("WindowToWorkspace3", WLMAKER_ACTION_WINDOW_TO_WORKSPACE_3),
-    BSPL_ENUM("WindowToWorkspace4", WLMAKER_ACTION_WINDOW_TO_WORKSPACE_4),
-    BSPL_ENUM("WindowToWorkspace5", WLMAKER_ACTION_WINDOW_TO_WORKSPACE_5),
-    BSPL_ENUM("WindowToWorkspace6", WLMAKER_ACTION_WINDOW_TO_WORKSPACE_6),
-    BSPL_ENUM("WindowToWorkspace7", WLMAKER_ACTION_WINDOW_TO_WORKSPACE_7),
-    BSPL_ENUM("WindowToWorkspace8", WLMAKER_ACTION_WINDOW_TO_WORKSPACE_8),
-    BSPL_ENUM("WindowToWorkspace9", WLMAKER_ACTION_WINDOW_TO_WORKSPACE_9),
-    BSPL_ENUM("WindowToWorkspace10", WLMAKER_ACTION_WINDOW_TO_WORKSPACE_10),
-    BSPL_ENUM("WorkspaceDestroyLast", WLMAKER_ACTION_WORKSPACE_DESTROY_LAST),
+    BSPL_ENUM("WorkspacePrevious", NEOWMAKER_ACTION_WORKSPACE_TO_PREVIOUS),
+    BSPL_ENUM("WorkspaceNext", NEOWMAKER_ACTION_WORKSPACE_TO_NEXT),
+    BSPL_ENUM("WorkspaceAdd", NEOWMAKER_ACTION_WORKSPACE_ADD),
+    BSPL_ENUM("Workspace1", NEOWMAKER_ACTION_WORKSPACE_1),
+    BSPL_ENUM("Workspace2", NEOWMAKER_ACTION_WORKSPACE_2),
+    BSPL_ENUM("Workspace3", NEOWMAKER_ACTION_WORKSPACE_3),
+    BSPL_ENUM("Workspace4", NEOWMAKER_ACTION_WORKSPACE_4),
+    BSPL_ENUM("Workspace5", NEOWMAKER_ACTION_WORKSPACE_5),
+    BSPL_ENUM("Workspace6", NEOWMAKER_ACTION_WORKSPACE_6),
+    BSPL_ENUM("Workspace7", NEOWMAKER_ACTION_WORKSPACE_7),
+    BSPL_ENUM("Workspace8", NEOWMAKER_ACTION_WORKSPACE_8),
+    BSPL_ENUM("Workspace9", NEOWMAKER_ACTION_WORKSPACE_9),
+    BSPL_ENUM("Workspace10", NEOWMAKER_ACTION_WORKSPACE_10),
+    BSPL_ENUM("WindowToWorkspace1", NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_1),
+    BSPL_ENUM("WindowToWorkspace2", NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_2),
+    BSPL_ENUM("WindowToWorkspace3", NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_3),
+    BSPL_ENUM("WindowToWorkspace4", NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_4),
+    BSPL_ENUM("WindowToWorkspace5", NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_5),
+    BSPL_ENUM("WindowToWorkspace6", NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_6),
+    BSPL_ENUM("WindowToWorkspace7", NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_7),
+    BSPL_ENUM("WindowToWorkspace8", NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_8),
+    BSPL_ENUM("WindowToWorkspace9", NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_9),
+    BSPL_ENUM("WindowToWorkspace10", NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_10),
+    BSPL_ENUM("WorkspaceDestroyLast", NEOWMAKER_ACTION_WORKSPACE_DESTROY_LAST),
 
-    BSPL_ENUM("TaskPrevious", WLMAKER_ACTION_TASK_TO_PREVIOUS),
-    BSPL_ENUM("TaskNext", WLMAKER_ACTION_TASK_TO_NEXT),
+    BSPL_ENUM("TaskPrevious", NEOWMAKER_ACTION_TASK_TO_PREVIOUS),
+    BSPL_ENUM("TaskNext", NEOWMAKER_ACTION_TASK_TO_NEXT),
 
-    BSPL_ENUM("WindowRaise", WLMAKER_ACTION_WINDOW_RAISE),
-    BSPL_ENUM("WindowLower", WLMAKER_ACTION_WINDOW_LOWER),
-    BSPL_ENUM("WindowToggleFullscreen", WLMAKER_ACTION_WINDOW_TOGGLE_FULLSCREEN),
-    BSPL_ENUM("WindowToggleMaximized", WLMAKER_ACTION_WINDOW_TOGGLE_MAXIMIZED),
+    BSPL_ENUM("WindowRaise", NEOWMAKER_ACTION_WINDOW_RAISE),
+    BSPL_ENUM("WindowLower", NEOWMAKER_ACTION_WINDOW_LOWER),
+    BSPL_ENUM("WindowToggleFullscreen", NEOWMAKER_ACTION_WINDOW_TOGGLE_FULLSCREEN),
+    BSPL_ENUM("WindowToggleMaximized", NEOWMAKER_ACTION_WINDOW_TOGGLE_MAXIMIZED),
 
-    BSPL_ENUM("WindowMaximize", WLMAKER_ACTION_WINDOW_MAXIMIZE),
-    BSPL_ENUM("WindowUnmaximize", WLMAKER_ACTION_WINDOW_UNMAXIMIZE),
-    BSPL_ENUM("WindowFullscreen", WLMAKER_ACTION_WINDOW_FULLSCREEN),
-    BSPL_ENUM("WindowMinimize", WLMAKER_ACTION_WINDOW_MINIMIZE),
-    BSPL_ENUM("HideApplication", WLMAKER_ACTION_HIDE_APPLICATION),
-    BSPL_ENUM("HideOthers", WLMAKER_ACTION_HIDE_OTHERS),
-    BSPL_ENUM("ShowDesktop", WLMAKER_ACTION_SHOW_DESKTOP),
-    BSPL_ENUM("Expose", WLMAKER_ACTION_EXPOSE),
-    BSPL_ENUM("WindowShade", WLMAKER_ACTION_WINDOW_SHADE),
-    BSPL_ENUM("WindowUnshade", WLMAKER_ACTION_WINDOW_UNSHADE),
-    BSPL_ENUM("WindowClose", WLMAKER_ACTION_WINDOW_CLOSE),
-    BSPL_ENUM("WindowKill", WLMAKER_ACTION_WINDOW_KILL),
-    BSPL_ENUM("WindowAttributes", WLMAKER_ACTION_WINDOW_ATTRIBUTES),
-    BSPL_ENUM("WindowAddToDock", WLMAKER_ACTION_WINDOW_ADD_TO_DOCK),
-    BSPL_ENUM("SessionSave", WLMAKER_ACTION_SESSION_SAVE),
-    BSPL_ENUM("SessionClear", WLMAKER_ACTION_SESSION_CLEAR),
-    BSPL_ENUM("WindowTileLeft", WLMAKER_ACTION_WINDOW_TILE_LEFT),
-    BSPL_ENUM("WindowTileRight", WLMAKER_ACTION_WINDOW_TILE_RIGHT),
-    BSPL_ENUM("WindowTileTop", WLMAKER_ACTION_WINDOW_TILE_TOP),
-    BSPL_ENUM("WindowTileBottom", WLMAKER_ACTION_WINDOW_TILE_BOTTOM),
-    BSPL_ENUM("WindowTileTopLeft", WLMAKER_ACTION_WINDOW_TILE_TOP_LEFT),
-    BSPL_ENUM("WindowTileTopRight", WLMAKER_ACTION_WINDOW_TILE_TOP_RIGHT),
-    BSPL_ENUM("WindowTileBottomLeft", WLMAKER_ACTION_WINDOW_TILE_BOTTOM_LEFT),
-    BSPL_ENUM("WindowTileBottomRight", WLMAKER_ACTION_WINDOW_TILE_BOTTOM_RIGHT),
-    BSPL_ENUM("WindowUntile", WLMAKER_ACTION_WINDOW_UNTILE),
-    BSPL_ENUM("WindowCenter", WLMAKER_ACTION_WINDOW_CENTER),
-    BSPL_ENUM("WindowToggleOnTop", WLMAKER_ACTION_WINDOW_TOGGLE_ON_TOP),
-    BSPL_ENUM("WindowToggleAtBottom", WLMAKER_ACTION_WINDOW_TOGGLE_AT_BOTTOM),
-    BSPL_ENUM("WindowToggleOmnipresent", WLMAKER_ACTION_WINDOW_TOGGLE_OMNIPRESENT),
-    BSPL_ENUM("WindowToNextWorkspace", WLMAKER_ACTION_WINDOW_TO_NEXT_WORKSPACE),
-    BSPL_ENUM("WindowToPreviousWorkspace", WLMAKER_ACTION_WINDOW_TO_PREVIOUS_WORKSPACE),
+    BSPL_ENUM("WindowMaximize", NEOWMAKER_ACTION_WINDOW_MAXIMIZE),
+    BSPL_ENUM("WindowUnmaximize", NEOWMAKER_ACTION_WINDOW_UNMAXIMIZE),
+    BSPL_ENUM("WindowFullscreen", NEOWMAKER_ACTION_WINDOW_FULLSCREEN),
+    BSPL_ENUM("WindowMinimize", NEOWMAKER_ACTION_WINDOW_MINIMIZE),
+    BSPL_ENUM("HideApplication", NEOWMAKER_ACTION_HIDE_APPLICATION),
+    BSPL_ENUM("HideOthers", NEOWMAKER_ACTION_HIDE_OTHERS),
+    BSPL_ENUM("ShowDesktop", NEOWMAKER_ACTION_SHOW_DESKTOP),
+    BSPL_ENUM("Expose", NEOWMAKER_ACTION_EXPOSE),
+    BSPL_ENUM("WindowShade", NEOWMAKER_ACTION_WINDOW_SHADE),
+    BSPL_ENUM("WindowUnshade", NEOWMAKER_ACTION_WINDOW_UNSHADE),
+    BSPL_ENUM("WindowClose", NEOWMAKER_ACTION_WINDOW_CLOSE),
+    BSPL_ENUM("WindowKill", NEOWMAKER_ACTION_WINDOW_KILL),
+    BSPL_ENUM("WindowAttributes", NEOWMAKER_ACTION_WINDOW_ATTRIBUTES),
+    BSPL_ENUM("WindowAddToDock", NEOWMAKER_ACTION_WINDOW_ADD_TO_DOCK),
+    BSPL_ENUM("SessionSave", NEOWMAKER_ACTION_SESSION_SAVE),
+    BSPL_ENUM("SessionClear", NEOWMAKER_ACTION_SESSION_CLEAR),
+    BSPL_ENUM("WindowTileLeft", NEOWMAKER_ACTION_WINDOW_TILE_LEFT),
+    BSPL_ENUM("WindowTileRight", NEOWMAKER_ACTION_WINDOW_TILE_RIGHT),
+    BSPL_ENUM("WindowTileTop", NEOWMAKER_ACTION_WINDOW_TILE_TOP),
+    BSPL_ENUM("WindowTileBottom", NEOWMAKER_ACTION_WINDOW_TILE_BOTTOM),
+    BSPL_ENUM("WindowTileTopLeft", NEOWMAKER_ACTION_WINDOW_TILE_TOP_LEFT),
+    BSPL_ENUM("WindowTileTopRight", NEOWMAKER_ACTION_WINDOW_TILE_TOP_RIGHT),
+    BSPL_ENUM("WindowTileBottomLeft", NEOWMAKER_ACTION_WINDOW_TILE_BOTTOM_LEFT),
+    BSPL_ENUM("WindowTileBottomRight", NEOWMAKER_ACTION_WINDOW_TILE_BOTTOM_RIGHT),
+    BSPL_ENUM("WindowUntile", NEOWMAKER_ACTION_WINDOW_UNTILE),
+    BSPL_ENUM("WindowCenter", NEOWMAKER_ACTION_WINDOW_CENTER),
+    BSPL_ENUM("WindowToggleOnTop", NEOWMAKER_ACTION_WINDOW_TOGGLE_ON_TOP),
+    BSPL_ENUM("WindowToggleAtBottom", NEOWMAKER_ACTION_WINDOW_TOGGLE_AT_BOTTOM),
+    BSPL_ENUM("WindowToggleOmnipresent", NEOWMAKER_ACTION_WINDOW_TOGGLE_OMNIPRESENT),
+    BSPL_ENUM("WindowToNextWorkspace", NEOWMAKER_ACTION_WINDOW_TO_NEXT_WORKSPACE),
+    BSPL_ENUM("WindowToPreviousWorkspace", NEOWMAKER_ACTION_WINDOW_TO_PREVIOUS_WORKSPACE),
 
-    BSPL_ENUM("RootMenu", WLMAKER_ACTION_ROOT_MENU),
-    BSPL_ENUM("WindowList", WLMAKER_ACTION_WINDOW_LIST),
+    BSPL_ENUM("RootMenu", NEOWMAKER_ACTION_ROOT_MENU),
+    BSPL_ENUM("WindowList", NEOWMAKER_ACTION_WINDOW_LIST),
 
-    BSPL_ENUM("ThemeLoadFromFile", WLMAKER_ACTION_THEME_LOAD_FROM_FILE),
+    BSPL_ENUM("ThemeLoadFromFile", NEOWMAKER_ACTION_THEME_LOAD_FROM_FILE),
 
-    BSPL_ENUM("OutputMagnify", WLMAKER_ACTION_OUTPUT_MAGNIFY),
-    BSPL_ENUM("OutputReduce", WLMAKER_ACTION_OUTPUT_REDUCE),
-    BSPL_ENUM("OutputSaveState", WLMAKER_ACTION_OUTPUT_SAVE_STATE),
+    BSPL_ENUM("OutputMagnify", NEOWMAKER_ACTION_OUTPUT_MAGNIFY),
+    BSPL_ENUM("OutputReduce", NEOWMAKER_ACTION_OUTPUT_REDUCE),
+    BSPL_ENUM("OutputSaveState", NEOWMAKER_ACTION_OUTPUT_SAVE_STATE),
 
-    BSPL_ENUM("SwitchToVT1", WLMAKER_ACTION_SWITCH_TO_VT1),
-    BSPL_ENUM("SwitchToVT2", WLMAKER_ACTION_SWITCH_TO_VT2),
-    BSPL_ENUM("SwitchToVT3", WLMAKER_ACTION_SWITCH_TO_VT3),
-    BSPL_ENUM("SwitchToVT4", WLMAKER_ACTION_SWITCH_TO_VT4),
-    BSPL_ENUM("SwitchToVT5", WLMAKER_ACTION_SWITCH_TO_VT5),
-    BSPL_ENUM("SwitchToVT6", WLMAKER_ACTION_SWITCH_TO_VT6),
-    BSPL_ENUM("SwitchToVT7", WLMAKER_ACTION_SWITCH_TO_VT7),
-    BSPL_ENUM("SwitchToVT8", WLMAKER_ACTION_SWITCH_TO_VT8),
-    BSPL_ENUM("SwitchToVT9", WLMAKER_ACTION_SWITCH_TO_VT9),
-    BSPL_ENUM("SwitchToVT10", WLMAKER_ACTION_SWITCH_TO_VT10),
-    BSPL_ENUM("SwitchToVT11", WLMAKER_ACTION_SWITCH_TO_VT11),
-    BSPL_ENUM("SwitchToVT12", WLMAKER_ACTION_SWITCH_TO_VT12),
+    BSPL_ENUM("SwitchToVT1", NEOWMAKER_ACTION_SWITCH_TO_VT1),
+    BSPL_ENUM("SwitchToVT2", NEOWMAKER_ACTION_SWITCH_TO_VT2),
+    BSPL_ENUM("SwitchToVT3", NEOWMAKER_ACTION_SWITCH_TO_VT3),
+    BSPL_ENUM("SwitchToVT4", NEOWMAKER_ACTION_SWITCH_TO_VT4),
+    BSPL_ENUM("SwitchToVT5", NEOWMAKER_ACTION_SWITCH_TO_VT5),
+    BSPL_ENUM("SwitchToVT6", NEOWMAKER_ACTION_SWITCH_TO_VT6),
+    BSPL_ENUM("SwitchToVT7", NEOWMAKER_ACTION_SWITCH_TO_VT7),
+    BSPL_ENUM("SwitchToVT8", NEOWMAKER_ACTION_SWITCH_TO_VT8),
+    BSPL_ENUM("SwitchToVT9", NEOWMAKER_ACTION_SWITCH_TO_VT9),
+    BSPL_ENUM("SwitchToVT10", NEOWMAKER_ACTION_SWITCH_TO_VT10),
+    BSPL_ENUM("SwitchToVT11", NEOWMAKER_ACTION_SWITCH_TO_VT11),
+    BSPL_ENUM("SwitchToVT12", NEOWMAKER_ACTION_SWITCH_TO_VT12),
 
     // A duplicate to ShellExecute, permits `wmmenugen` compatibility.
-    BSPL_ENUM("SHEXEC", WLMAKER_ACTION_SHELL_EXECUTE),
+    BSPL_ENUM("SHEXEC", NEOWMAKER_ACTION_SHELL_EXECUTE),
     // A duplicate to Execute, permits compatibility with Window Maker.
-    BSPL_ENUM("EXEC", WLMAKER_ACTION_EXECUTE),
+    BSPL_ENUM("EXEC", NEOWMAKER_ACTION_EXECUTE),
 
     BSPL_ENUM_SENTINEL(),
 };
@@ -224,35 +224,35 @@ const bspl_enum_desc_t wlmaker_action_desc[] = {
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_action_handle_t *wlmaker_action_bind_keys(
-    wlmaker_server_t *server_ptr,
+neowmaker_action_handle_t *neowmaker_action_bind_keys(
+    neowmaker_server_t *server_ptr,
     bspl_dict_t *keybindings_dict_ptr,
     bool add_logo)
 {
-    wlmaker_action_handle_t *handle_ptr = logged_calloc(
-        1, sizeof(wlmaker_action_handle_t));
+    neowmaker_action_handle_t *handle_ptr = logged_calloc(
+        1, sizeof(neowmaker_action_handle_t));
     if (NULL == handle_ptr) return NULL;
     handle_ptr->server_ptr = server_ptr;
     handle_ptr->add_logo = add_logo;
 
     if (bspl_dict_foreach(
             keybindings_dict_ptr,
-            _wlmaker_keybindings_bind_item,
+            _neowmaker_keybindings_bind_item,
             handle_ptr)) {
         return handle_ptr;
     }
 
-    wlmaker_action_unbind_keys(handle_ptr);
+    neowmaker_action_unbind_keys(handle_ptr);
     return NULL;
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_action_unbind_keys(wlmaker_action_handle_t *handle_ptr)
+void neowmaker_action_unbind_keys(neowmaker_action_handle_t *handle_ptr)
 {
     bs_dequeue_node_t *qnode_ptr = handle_ptr->bindings.head_ptr;
     while (NULL != qnode_ptr) {
-        _wlmaker_action_binding_t *binding_ptr = BS_CONTAINER_OF(
-            qnode_ptr, _wlmaker_action_binding_t, qnode);
+        _neowmaker_action_binding_t *binding_ptr = BS_CONTAINER_OF(
+            qnode_ptr, _neowmaker_action_binding_t, qnode);
         qnode_ptr = qnode_ptr->next_ptr;
         wlmim_unbind_key(
             handle_ptr->server_ptr->input_manager_ptr,
@@ -265,8 +265,8 @@ void wlmaker_action_unbind_keys(wlmaker_action_handle_t *handle_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_action_execute(wlmaker_server_t *server_ptr,
-                            wlmaker_action_t action,
+void neowmaker_action_execute(neowmaker_server_t *server_ptr,
+                            neowmaker_action_t action,
                             void *arg_ptr)
 {
     wlmtk_workspace_t *workspace_ptr, *next_workspace_ptr;
@@ -274,81 +274,81 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
     const char **argv;
 
     switch (action) {
-    case WLMAKER_ACTION_NONE:
+    case NEOWMAKER_ACTION_NONE:
         break;
 
-    case WLMAKER_ACTION_QUIT:
-        wlmaker_server_quit(server_ptr);
+    case NEOWMAKER_ACTION_QUIT:
+        neowmaker_server_quit(server_ptr);
         break;
 
-    case WLMAKER_ACTION_SUSPEND:
+    case NEOWMAKER_ACTION_SUSPEND:
         // Locked on waking up. (systemd-logind lets the session's user.)
         if (NULL != server_ptr->idle_monitor_ptr) {
-            wlmaker_idle_monitor_lock(server_ptr->idle_monitor_ptr);
+            neowmaker_idle_monitor_lock(server_ptr->idle_monitor_ptr);
         }
         argv = (const char*[]){ "/bin/sh", "-c", "systemctl suspend", NULL };
-        wlmaker_subprocess_monitor_run(
+        neowmaker_subprocess_monitor_run(
             server_ptr->monitor_ptr,
             bs_subprocess_create(argv[0], argv, NULL));
         break;
 
-    case WLMAKER_ACTION_REBOOT:
-    case WLMAKER_ACTION_POWER_OFF:
+    case NEOWMAKER_ACTION_REBOOT:
+    case NEOWMAKER_ACTION_POWER_OFF:
         // As Quit: The applications close first. Then neowmaker runs this,
         // as it exits.
         server_ptr->after_quit_command_ptr =
-            WLMAKER_ACTION_REBOOT == action ?
+            NEOWMAKER_ACTION_REBOOT == action ?
             "systemctl reboot" : "systemctl poweroff";
-        wlmaker_server_quit(server_ptr);
+        neowmaker_server_quit(server_ptr);
         break;
 
-    case WLMAKER_ACTION_LOCK_SCREEN:
+    case NEOWMAKER_ACTION_LOCK_SCREEN:
         if (NULL != server_ptr->idle_monitor_ptr) {
-            wlmaker_idle_monitor_lock(server_ptr->idle_monitor_ptr);
+            neowmaker_idle_monitor_lock(server_ptr->idle_monitor_ptr);
         }
         break;
 
-    case WLMAKER_ACTION_LOCK_INHIBIT_BEGIN:
-        wlmaker_idle_monitor_inhibit(server_ptr->idle_monitor_ptr);
+    case NEOWMAKER_ACTION_LOCK_INHIBIT_BEGIN:
+        neowmaker_idle_monitor_inhibit(server_ptr->idle_monitor_ptr);
         break;
 
-    case WLMAKER_ACTION_LOCK_INHIBIT_END:
-        wlmaker_idle_monitor_uninhibit(server_ptr->idle_monitor_ptr);
+    case NEOWMAKER_ACTION_LOCK_INHIBIT_END:
+        neowmaker_idle_monitor_uninhibit(server_ptr->idle_monitor_ptr);
         break;
 
-    case WLMAKER_ACTION_LAUNCH_TERMINAL:
+    case NEOWMAKER_ACTION_LAUNCH_TERMINAL:
         argv = (const char*[]){ "/bin/sh", "-c", "/usr/bin/foot", NULL };
-        wlmaker_subprocess_monitor_run(
+        neowmaker_subprocess_monitor_run(
             server_ptr->monitor_ptr,
             bs_subprocess_create(argv[0], argv, NULL));
         break;
 
-    case WLMAKER_ACTION_SHELL_EXECUTE:
+    case NEOWMAKER_ACTION_SHELL_EXECUTE:
         argv = (const char*[]){ "/bin/sh", "-c", arg_ptr, NULL };
-        wlmaker_subprocess_monitor_run(
+        neowmaker_subprocess_monitor_run(
             server_ptr->monitor_ptr,
             bs_subprocess_create(argv[0], argv, NULL));
         break;
 
-    case WLMAKER_ACTION_EXECUTE:
-        wlmaker_subprocess_monitor_run(
+    case NEOWMAKER_ACTION_EXECUTE:
+        neowmaker_subprocess_monitor_run(
             server_ptr->monitor_ptr,
             bs_subprocess_create_cmdline(arg_ptr));
         break;
 
-    case WLMAKER_ACTION_SESSION_SAVE:
+    case NEOWMAKER_ACTION_SESSION_SAVE:
         if (NULL != server_ptr->session_ptr) {
-            wlmaker_session_save(server_ptr->session_ptr);
+            neowmaker_session_save(server_ptr->session_ptr);
         }
         break;
 
-    case WLMAKER_ACTION_SESSION_CLEAR:
+    case NEOWMAKER_ACTION_SESSION_CLEAR:
         if (NULL != server_ptr->session_ptr) {
-            wlmaker_session_clear(server_ptr->session_ptr);
+            neowmaker_session_clear(server_ptr->session_ptr);
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_ADD_TO_DOCK: {
+    case NEOWMAKER_ACTION_WINDOW_ADD_TO_DOCK: {
         // The settings tool finds the application's desktop entry, adds a
         // launcher for it and reloads (Config.plist SettingsCommand).
         workspace_ptr = wlmtk_root_get_current_workspace(server_ptr->root_ptr);
@@ -362,13 +362,13 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
             "/bin/sh", "-c", "exec \"$0\" --dock-add \"$1\"",
             NULL != cmd_ptr ? cmd_ptr : "neowmaker-settings",
             app_id_ptr, NULL };
-        wlmaker_subprocess_monitor_run(
+        neowmaker_subprocess_monitor_run(
             server_ptr->monitor_ptr,
             bs_subprocess_create(argv[0], argv, NULL));
         break;
     }
 
-    case WLMAKER_ACTION_WINDOW_ATTRIBUTES: {
+    case NEOWMAKER_ACTION_WINDOW_ATTRIBUTES: {
         // Opens the attributes inspector (Config.plist AttributesCommand,
         // neowmaker-settings by default) for the window's application.
         workspace_ptr = wlmtk_root_get_current_workspace(server_ptr->root_ptr);
@@ -385,27 +385,27 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
             NULL != app_id_ptr ? app_id_ptr : "",
             NULL != title_ptr ? title_ptr : "",
             NULL };
-        wlmaker_subprocess_monitor_run(
+        neowmaker_subprocess_monitor_run(
             server_ptr->monitor_ptr,
             bs_subprocess_create(argv[0], argv, NULL));
         break;
     }
 
-    case WLMAKER_ACTION_WORKSPACE_TO_PREVIOUS:
+    case NEOWMAKER_ACTION_WORKSPACE_TO_PREVIOUS:
         wlmtk_root_switch_to_previous_workspace(server_ptr->root_ptr);
         break;
 
-    case WLMAKER_ACTION_WORKSPACE_TO_NEXT:
+    case NEOWMAKER_ACTION_WORKSPACE_TO_NEXT:
         wlmtk_root_switch_to_next_workspace(server_ptr->root_ptr);
         break;
 
-    case WLMAKER_ACTION_WORKSPACE_ADD:
+    case NEOWMAKER_ACTION_WORKSPACE_ADD:
         workspace_ptr = wlmtk_workspace_create(
             server_ptr->wlr_output_layout_ptr,
             "New",
             &server_ptr->style_ptr->tile);
         if (NULL != workspace_ptr) {
-            bs_dllist_node_t *bg_ptr = wlmaker_background_create(
+            bs_dllist_node_t *bg_ptr = neowmaker_background_create(
                 workspace_ptr,
                 server_ptr->wlr_output_layout_ptr,
                 server_ptr->style_ptr->background_color);
@@ -418,10 +418,10 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WORKSPACE_DESTROY_LAST:
+    case NEOWMAKER_ACTION_WORKSPACE_DESTROY_LAST:
         // TODO(kaeser@gubbe.ch): This leaks the corresponding background. The
         // workspace dtor will remove the associated element via the
-        // panel dtor, but it remains in @ref wlmaker_server_t::backgrounds.
+        // panel dtor, but it remains in @ref neowmaker_server_t::backgrounds.
         wlmtk_root_destroy_last_workspace(server_ptr->root_ptr);
         break;
 
@@ -431,13 +431,13 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
     // Minimized windows are in the order too: Stepping onto one selects it,
     // releasing restores it. The first press still skips them, unless no
     // shown window is left to go to.
-    case WLMAKER_ACTION_TASK_TO_PREVIOUS:
-    case WLMAKER_ACTION_TASK_TO_NEXT: {
-        bool forward = WLMAKER_ACTION_TASK_TO_NEXT == action;
+    case NEOWMAKER_ACTION_TASK_TO_PREVIOUS:
+    case NEOWMAKER_ACTION_TASK_TO_NEXT: {
+        bool forward = NEOWMAKER_ACTION_TASK_TO_NEXT == action;
         wlmtk_workspace_t *workspace_ptr =
             wlmtk_root_get_current_workspace(server_ptr->root_ptr);
         if (server_ptr->task_list_enabled) {
-            wlmaker_server_task_list_step(server_ptr, forward);
+            neowmaker_server_task_list_step(server_ptr, forward);
         } else {
             server_ptr->task_list_selected_ptr = NULL;
             wlmtk_window_t *before_ptr =
@@ -449,38 +449,38 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
             }
             if (before_ptr ==
                 wlmtk_workspace_get_activated_window(workspace_ptr)) {
-                wlmaker_server_task_list_step(server_ptr, forward);
+                neowmaker_server_task_list_step(server_ptr, forward);
             }
         }
-        wlmaker_server_activate_task_list(server_ptr);
+        neowmaker_server_activate_task_list(server_ptr);
         break;
     }
 
-    case WLMAKER_ACTION_WINDOW_RAISE:
-    case WLMAKER_ACTION_WINDOW_LOWER:
-    case WLMAKER_ACTION_WINDOW_KILL:
-    case WLMAKER_ACTION_WINDOW_TILE_LEFT:
-    case WLMAKER_ACTION_WINDOW_TILE_RIGHT:
-    case WLMAKER_ACTION_WINDOW_TILE_TOP:
-    case WLMAKER_ACTION_WINDOW_TILE_BOTTOM:
-    case WLMAKER_ACTION_WINDOW_TILE_TOP_LEFT:
-    case WLMAKER_ACTION_WINDOW_TILE_TOP_RIGHT:
-    case WLMAKER_ACTION_WINDOW_TILE_BOTTOM_LEFT:
-    case WLMAKER_ACTION_WINDOW_TILE_BOTTOM_RIGHT:
-    case WLMAKER_ACTION_WINDOW_UNTILE:
-    case WLMAKER_ACTION_WINDOW_CENTER:
-    case WLMAKER_ACTION_WINDOW_TOGGLE_ON_TOP:
-    case WLMAKER_ACTION_WINDOW_TOGGLE_AT_BOTTOM:
-    case WLMAKER_ACTION_WINDOW_TOGGLE_OMNIPRESENT:
+    case NEOWMAKER_ACTION_WINDOW_RAISE:
+    case NEOWMAKER_ACTION_WINDOW_LOWER:
+    case NEOWMAKER_ACTION_WINDOW_KILL:
+    case NEOWMAKER_ACTION_WINDOW_TILE_LEFT:
+    case NEOWMAKER_ACTION_WINDOW_TILE_RIGHT:
+    case NEOWMAKER_ACTION_WINDOW_TILE_TOP:
+    case NEOWMAKER_ACTION_WINDOW_TILE_BOTTOM:
+    case NEOWMAKER_ACTION_WINDOW_TILE_TOP_LEFT:
+    case NEOWMAKER_ACTION_WINDOW_TILE_TOP_RIGHT:
+    case NEOWMAKER_ACTION_WINDOW_TILE_BOTTOM_LEFT:
+    case NEOWMAKER_ACTION_WINDOW_TILE_BOTTOM_RIGHT:
+    case NEOWMAKER_ACTION_WINDOW_UNTILE:
+    case NEOWMAKER_ACTION_WINDOW_CENTER:
+    case NEOWMAKER_ACTION_WINDOW_TOGGLE_ON_TOP:
+    case NEOWMAKER_ACTION_WINDOW_TOGGLE_AT_BOTTOM:
+    case NEOWMAKER_ACTION_WINDOW_TOGGLE_OMNIPRESENT:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
         if (NULL != window_ptr) {
-            _wlmaker_action_window(workspace_ptr, window_ptr, action);
+            _neowmaker_action_window(workspace_ptr, window_ptr, action);
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_TOGGLE_FULLSCREEN:
+    case NEOWMAKER_ACTION_WINDOW_TOGGLE_FULLSCREEN:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
@@ -490,7 +490,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_TOGGLE_MAXIMIZED:
+    case NEOWMAKER_ACTION_WINDOW_TOGGLE_MAXIMIZED:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
@@ -500,7 +500,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_MAXIMIZE:
+    case NEOWMAKER_ACTION_WINDOW_MAXIMIZE:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
@@ -509,7 +509,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_UNMAXIMIZE:
+    case NEOWMAKER_ACTION_WINDOW_UNMAXIMIZE:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
@@ -518,7 +518,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_FULLSCREEN:
+    case NEOWMAKER_ACTION_WINDOW_FULLSCREEN:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
@@ -527,7 +527,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_MINIMIZE:
+    case NEOWMAKER_ACTION_WINDOW_MINIMIZE:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
@@ -536,28 +536,28 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_SHOW_DESKTOP:
-        _wlmaker_action_show_desktop(server_ptr);
+    case NEOWMAKER_ACTION_SHOW_DESKTOP:
+        _neowmaker_action_show_desktop(server_ptr);
         break;
 
-    case WLMAKER_ACTION_EXPOSE:
+    case NEOWMAKER_ACTION_EXPOSE:
         if (NULL != server_ptr->overview_ptr) {
-            wlmaker_overview_toggle(server_ptr->overview_ptr);
+            neowmaker_overview_toggle(server_ptr->overview_ptr);
         }
         break;
 
-    case WLMAKER_ACTION_HIDE_APPLICATION:
-    case WLMAKER_ACTION_HIDE_OTHERS:
+    case NEOWMAKER_ACTION_HIDE_APPLICATION:
+    case NEOWMAKER_ACTION_HIDE_OTHERS:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
         if (NULL != window_ptr) {
-            _wlmaker_action_hide(server_ptr, window_ptr,
-                                 WLMAKER_ACTION_HIDE_OTHERS == action);
+            _neowmaker_action_hide(server_ptr, window_ptr,
+                                 NEOWMAKER_ACTION_HIDE_OTHERS == action);
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_SHADE:
+    case NEOWMAKER_ACTION_WINDOW_SHADE:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
@@ -566,7 +566,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_UNSHADE:
+    case NEOWMAKER_ACTION_WINDOW_UNSHADE:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
@@ -575,39 +575,39 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WORKSPACE_1:
-    case WLMAKER_ACTION_WORKSPACE_2:
-    case WLMAKER_ACTION_WORKSPACE_3:
-    case WLMAKER_ACTION_WORKSPACE_4:
-    case WLMAKER_ACTION_WORKSPACE_5:
-    case WLMAKER_ACTION_WORKSPACE_6:
-    case WLMAKER_ACTION_WORKSPACE_7:
-    case WLMAKER_ACTION_WORKSPACE_8:
-    case WLMAKER_ACTION_WORKSPACE_9:
-    case WLMAKER_ACTION_WORKSPACE_10:
+    case NEOWMAKER_ACTION_WORKSPACE_1:
+    case NEOWMAKER_ACTION_WORKSPACE_2:
+    case NEOWMAKER_ACTION_WORKSPACE_3:
+    case NEOWMAKER_ACTION_WORKSPACE_4:
+    case NEOWMAKER_ACTION_WORKSPACE_5:
+    case NEOWMAKER_ACTION_WORKSPACE_6:
+    case NEOWMAKER_ACTION_WORKSPACE_7:
+    case NEOWMAKER_ACTION_WORKSPACE_8:
+    case NEOWMAKER_ACTION_WORKSPACE_9:
+    case NEOWMAKER_ACTION_WORKSPACE_10:
         wlmtk_root_switch_to_workspace(
             server_ptr->root_ptr,
             wlmtk_root_get_workspace(
                 server_ptr->root_ptr,
-                action - WLMAKER_ACTION_WORKSPACE_1));
+                action - NEOWMAKER_ACTION_WORKSPACE_1));
         break;
 
-    case WLMAKER_ACTION_WINDOW_TO_WORKSPACE_1:
-    case WLMAKER_ACTION_WINDOW_TO_WORKSPACE_2:
-    case WLMAKER_ACTION_WINDOW_TO_WORKSPACE_3:
-    case WLMAKER_ACTION_WINDOW_TO_WORKSPACE_4:
-    case WLMAKER_ACTION_WINDOW_TO_WORKSPACE_5:
-    case WLMAKER_ACTION_WINDOW_TO_WORKSPACE_6:
-    case WLMAKER_ACTION_WINDOW_TO_WORKSPACE_7:
-    case WLMAKER_ACTION_WINDOW_TO_WORKSPACE_8:
-    case WLMAKER_ACTION_WINDOW_TO_WORKSPACE_9:
-    case WLMAKER_ACTION_WINDOW_TO_WORKSPACE_10:
+    case NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_1:
+    case NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_2:
+    case NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_3:
+    case NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_4:
+    case NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_5:
+    case NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_6:
+    case NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_7:
+    case NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_8:
+    case NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_9:
+    case NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_10:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
         next_workspace_ptr = wlmtk_root_get_workspace(
             server_ptr->root_ptr,
-            action - WLMAKER_ACTION_WINDOW_TO_WORKSPACE_1);
+            action - NEOWMAKER_ACTION_WINDOW_TO_WORKSPACE_1);
         if (NULL != window_ptr &&
             NULL != next_workspace_ptr &&
             workspace_ptr != next_workspace_ptr) {
@@ -616,7 +616,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_TO_NEXT_WORKSPACE:
+    case NEOWMAKER_ACTION_WINDOW_TO_NEXT_WORKSPACE:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
@@ -629,7 +629,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_TO_PREVIOUS_WORKSPACE:
+    case NEOWMAKER_ACTION_WINDOW_TO_PREVIOUS_WORKSPACE:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
@@ -642,7 +642,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_CLOSE:
+    case NEOWMAKER_ACTION_WINDOW_CLOSE:
         workspace_ptr = wlmtk_root_get_current_workspace(
             server_ptr->root_ptr);
         window_ptr = wlmtk_workspace_get_activated_window(workspace_ptr);
@@ -651,69 +651,69 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
         }
         break;
 
-    case WLMAKER_ACTION_WINDOW_LIST:
+    case NEOWMAKER_ACTION_WINDOW_LIST:
         if (NULL != server_ptr->window_list_ptr) {
-            wlmaker_window_list_open(server_ptr->window_list_ptr);
+            neowmaker_window_list_open(server_ptr->window_list_ptr);
         }
         break;
 
-    case WLMAKER_ACTION_ROOT_MENU:
+    case NEOWMAKER_ACTION_ROOT_MENU:
         // TODO(kaeser@gubbe.ch): Clean up.
         if (NULL != server_ptr->root_menu_ptr &&
             NULL == wlmtk_window_get_workspace(
-                wlmaker_root_menu_window(server_ptr->root_menu_ptr))) {
+                neowmaker_root_menu_window(server_ptr->root_menu_ptr))) {
             wlmtk_workspace_map_window(
                 wlmtk_root_get_current_workspace(server_ptr->root_ptr),
-                wlmaker_root_menu_window(server_ptr->root_menu_ptr));
+                neowmaker_root_menu_window(server_ptr->root_menu_ptr));
             wlmtk_workspace_set_window_position(
                 wlmtk_root_get_current_workspace(server_ptr->root_ptr),
-                wlmaker_root_menu_window(server_ptr->root_menu_ptr),
+                neowmaker_root_menu_window(server_ptr->root_menu_ptr),
                 wlmim_wlr_cursor(server_ptr->input_manager_ptr)->x,
                 wlmim_wlr_cursor(server_ptr->input_manager_ptr)->y);
             wlmtk_workspace_confine_within(
                 wlmtk_root_get_current_workspace(server_ptr->root_ptr),
-                wlmaker_root_menu_window(server_ptr->root_menu_ptr));
+                neowmaker_root_menu_window(server_ptr->root_menu_ptr));
             wlmtk_menu_set_mode(
-                wlmaker_root_menu_menu(server_ptr->root_menu_ptr),
+                neowmaker_root_menu_menu(server_ptr->root_menu_ptr),
                 WLMTK_MENU_MODE_NORMAL);
             wlmtk_menu_set_open(
-                wlmaker_root_menu_menu(server_ptr->root_menu_ptr),
+                neowmaker_root_menu_menu(server_ptr->root_menu_ptr),
                 true);
         }
         break;
 
-    case WLMAKER_ACTION_THEME_LOAD_FROM_FILE:
-        wlmaker_action_theme_load(server_ptr, arg_ptr);
+    case NEOWMAKER_ACTION_THEME_LOAD_FROM_FILE:
+        neowmaker_action_theme_load(server_ptr, arg_ptr);
         break;
 
-    case WLMAKER_ACTION_OUTPUT_MAGNIFY:
+    case NEOWMAKER_ACTION_OUTPUT_MAGNIFY:
         wlmbe_backend_magnify(server_ptr->backend_ptr);
         break;
-    case WLMAKER_ACTION_OUTPUT_REDUCE:
+    case NEOWMAKER_ACTION_OUTPUT_REDUCE:
         wlmbe_backend_reduce(server_ptr->backend_ptr);
         break;
 
-    case WLMAKER_ACTION_OUTPUT_SAVE_STATE:
+    case NEOWMAKER_ACTION_OUTPUT_SAVE_STATE:
         wlmbe_backend_save_ephemeral_output_configs(server_ptr->backend_ptr);
         break;
 
-    case WLMAKER_ACTION_SWITCH_TO_VT1:
-    case WLMAKER_ACTION_SWITCH_TO_VT2:
-    case WLMAKER_ACTION_SWITCH_TO_VT3:
-    case WLMAKER_ACTION_SWITCH_TO_VT4:
-    case WLMAKER_ACTION_SWITCH_TO_VT5:
-    case WLMAKER_ACTION_SWITCH_TO_VT6:
-    case WLMAKER_ACTION_SWITCH_TO_VT7:
-    case WLMAKER_ACTION_SWITCH_TO_VT8:
-    case WLMAKER_ACTION_SWITCH_TO_VT9:
-    case WLMAKER_ACTION_SWITCH_TO_VT10:
-    case WLMAKER_ACTION_SWITCH_TO_VT11:
-    case WLMAKER_ACTION_SWITCH_TO_VT12:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT1:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT2:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT3:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT4:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT5:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT6:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT7:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT8:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT9:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT10:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT11:
+    case NEOWMAKER_ACTION_SWITCH_TO_VT12:
         // Enums are required to be defined consecutively, so we can compute
         // the VT number from the action code.
         wlmbe_backend_switch_to_vt(
             server_ptr->backend_ptr,
-            action - WLMAKER_ACTION_SWITCH_TO_VT1 + 1);
+            action - NEOWMAKER_ACTION_SWITCH_TO_VT1 + 1);
         break;
 
     default:
@@ -729,7 +729,7 @@ void wlmaker_action_execute(wlmaker_server_t *server_ptr,
  * @return whether both windows belong to the same application: Same app ID
  *     if both have one, else the same client process.
  */
-bool _wlmaker_action_same_application(
+bool _neowmaker_action_same_application(
     wlmtk_window_t *window1_ptr,
     wlmtk_window_t *window2_ptr)
 {
@@ -750,13 +750,13 @@ bool _wlmaker_action_same_application(
  *
  * @param server_ptr
  */
-void _wlmaker_action_show_desktop(wlmaker_server_t *server_ptr)
+void _neowmaker_action_show_desktop(neowmaker_server_t *server_ptr)
 {
     wlmtk_workspace_t *workspace_ptr = wlmtk_root_get_current_workspace(
         server_ptr->root_ptr);
     wlmtk_window_t *root_menu_window_ptr = NULL;
     if (NULL != server_ptr->root_menu_ptr) {
-        root_menu_window_ptr = wlmaker_root_menu_window(
+        root_menu_window_ptr = neowmaker_root_menu_window(
             server_ptr->root_menu_ptr);
     }
     bs_dllist_t *windows_ptr = wlmtk_workspace_get_windows_dllist(
@@ -807,8 +807,8 @@ void _wlmaker_action_show_desktop(wlmaker_server_t *server_ptr)
  * @param app_window_ptr
  * @param others
  */
-void _wlmaker_action_hide(
-    wlmaker_server_t *server_ptr,
+void _neowmaker_action_hide(
+    neowmaker_server_t *server_ptr,
     wlmtk_window_t *app_window_ptr,
     bool others)
 {
@@ -816,7 +816,7 @@ void _wlmaker_action_hide(
         server_ptr->root_ptr);
     wlmtk_window_t *root_menu_window_ptr = NULL;
     if (NULL != server_ptr->root_menu_ptr) {
-        root_menu_window_ptr = wlmaker_root_menu_window(
+        root_menu_window_ptr = neowmaker_root_menu_window(
             server_ptr->root_menu_ptr);
     }
 
@@ -833,7 +833,7 @@ void _wlmaker_action_hide(
              dlnode_ptr = dlnode_ptr->next_ptr) {
             wlmtk_window_t *window_ptr = wlmtk_window_from_dlnode(dlnode_ptr);
             if (window_ptr == root_menu_window_ptr) continue;
-            if (others == _wlmaker_action_same_application(
+            if (others == _neowmaker_action_same_application(
                     window_ptr, app_window_ptr)) continue;
             wlmtk_window_request_minimize(window_ptr);
         }
@@ -851,16 +851,16 @@ void _wlmaker_action_hide(
  * @param key_ptr             The key binding string (eg. "Logo+Return").
  * @param object_ptr          Configuration value: a string with the action
  *                            name, or an array with action and argument.
- * @param userdata_ptr        Points to @ref wlmaker_action_handle_t.
+ * @param userdata_ptr        Points to @ref neowmaker_action_handle_t.
  *
  * @return true on success.
  */
-bool _wlmaker_keybindings_bind_item(
+bool _neowmaker_keybindings_bind_item(
     const char *key_ptr,
     bspl_object_t *object_ptr,
     void *userdata_ptr)
 {
-    wlmaker_action_handle_t *handle_ptr = userdata_ptr;
+    neowmaker_action_handle_t *handle_ptr = userdata_ptr;
     const char *action_name_ptr = NULL;
     char *action_arg_ptr = NULL;
 
@@ -896,7 +896,7 @@ bool _wlmaker_keybindings_bind_item(
     // Parse the key binding string into modifiers and keysym.
     uint32_t modifiers;
     xkb_keysym_t keysym;
-    if (!_wlmaker_keybindings_parse(key_ptr, &modifiers, &keysym)) {
+    if (!_neowmaker_keybindings_parse(key_ptr, &modifiers, &keysym)) {
         bs_log(BS_WARNING,
                "Failed to parse binding '%s' for keybinding action '%s'",
                key_ptr, action_name_ptr);
@@ -908,7 +908,7 @@ bool _wlmaker_keybindings_bind_item(
     // Lookup the action enum value from the action name.
     int action;
     if (!bspl_enum_name_to_value(
-            wlmaker_action_desc, action_name_ptr, &action)) {
+            neowmaker_action_desc, action_name_ptr, &action)) {
         bs_log(BS_WARNING, "Not a valid keybinding action: '%s'",
                action_name_ptr);
         free(action_arg_ptr);
@@ -916,8 +916,8 @@ bool _wlmaker_keybindings_bind_item(
     }
 
     // Create and populate the binding structure.
-    _wlmaker_action_binding_t *action_binding_ptr = logged_calloc(
-        1, sizeof(_wlmaker_action_binding_t));
+    _neowmaker_action_binding_t *action_binding_ptr = logged_calloc(
+        1, sizeof(_neowmaker_action_binding_t));
     if (NULL == action_binding_ptr) {
         free(action_arg_ptr);
         return false;
@@ -934,7 +934,7 @@ bool _wlmaker_keybindings_bind_item(
     action_binding_ptr->keybinding_ptr = wlmim_bind_key(
         handle_ptr->server_ptr->input_manager_ptr,
         &action_binding_ptr->combo,
-        _wlmaker_action_bound_callback);
+        _neowmaker_action_bound_callback);
     if (NULL == action_binding_ptr->keybinding_ptr) {
         free(action_binding_ptr->action_arg_ptr);
         free(action_binding_ptr);
@@ -955,7 +955,7 @@ bool _wlmaker_keybindings_bind_item(
  *
  * @return true on success.
  */
-bool _wlmaker_keybindings_parse(
+bool _neowmaker_keybindings_parse(
     const char *string_ptr,
     uint32_t *modifiers_ptr,
     xkb_keysym_t *keysym_ptr)
@@ -1004,13 +1004,13 @@ bool _wlmaker_keybindings_parse(
  *
  * @return true always.
  */
-bool _wlmaker_action_bound_callback(
+bool _neowmaker_action_bound_callback(
     const struct wlmim_keybinding_combo *combo_ptr)
 {
-    _wlmaker_action_binding_t *action_binding_ptr = BS_CONTAINER_OF(
-        combo_ptr, _wlmaker_action_binding_t, combo);
+    _neowmaker_action_binding_t *action_binding_ptr = BS_CONTAINER_OF(
+        combo_ptr, _neowmaker_action_binding_t, combo);
 
-    wlmaker_action_execute(
+    neowmaker_action_execute(
         action_binding_ptr->handle_ptr->server_ptr,
         action_binding_ptr->action,
         action_binding_ptr->action_arg_ptr);
@@ -1019,23 +1019,23 @@ bool _wlmaker_action_bound_callback(
 
 /* ------------------------------------------------------------------------- */
 /** Window actions: Stacking, tiling, states, kill -- on `window_ptr`. */
-void _wlmaker_action_window(
+void _neowmaker_action_window(
     wlmtk_workspace_t *workspace_ptr,
     wlmtk_window_t *window_ptr,
-    wlmaker_action_t action)
+    neowmaker_action_t action)
 {
-    static const struct { wlmaker_action_t action; uint32_t edges; } tiles[] = {
-        { WLMAKER_ACTION_WINDOW_TILE_LEFT, WLR_EDGE_LEFT },
-        { WLMAKER_ACTION_WINDOW_TILE_RIGHT, WLR_EDGE_RIGHT },
-        { WLMAKER_ACTION_WINDOW_TILE_TOP, WLR_EDGE_TOP },
-        { WLMAKER_ACTION_WINDOW_TILE_BOTTOM, WLR_EDGE_BOTTOM },
-        { WLMAKER_ACTION_WINDOW_TILE_TOP_LEFT, WLR_EDGE_TOP | WLR_EDGE_LEFT },
-        { WLMAKER_ACTION_WINDOW_TILE_TOP_RIGHT, WLR_EDGE_TOP | WLR_EDGE_RIGHT },
-        { WLMAKER_ACTION_WINDOW_TILE_BOTTOM_LEFT,
+    static const struct { neowmaker_action_t action; uint32_t edges; } tiles[] = {
+        { NEOWMAKER_ACTION_WINDOW_TILE_LEFT, WLR_EDGE_LEFT },
+        { NEOWMAKER_ACTION_WINDOW_TILE_RIGHT, WLR_EDGE_RIGHT },
+        { NEOWMAKER_ACTION_WINDOW_TILE_TOP, WLR_EDGE_TOP },
+        { NEOWMAKER_ACTION_WINDOW_TILE_BOTTOM, WLR_EDGE_BOTTOM },
+        { NEOWMAKER_ACTION_WINDOW_TILE_TOP_LEFT, WLR_EDGE_TOP | WLR_EDGE_LEFT },
+        { NEOWMAKER_ACTION_WINDOW_TILE_TOP_RIGHT, WLR_EDGE_TOP | WLR_EDGE_RIGHT },
+        { NEOWMAKER_ACTION_WINDOW_TILE_BOTTOM_LEFT,
           WLR_EDGE_BOTTOM | WLR_EDGE_LEFT },
-        { WLMAKER_ACTION_WINDOW_TILE_BOTTOM_RIGHT,
+        { NEOWMAKER_ACTION_WINDOW_TILE_BOTTOM_RIGHT,
           WLR_EDGE_BOTTOM | WLR_EDGE_RIGHT },
-        { WLMAKER_ACTION_WINDOW_UNTILE, 0 },
+        { NEOWMAKER_ACTION_WINDOW_UNTILE, 0 },
     };
     for (size_t i = 0; i < sizeof(tiles) / sizeof(tiles[0]); ++i) {
         if (tiles[i].action != action) continue;
@@ -1048,28 +1048,28 @@ void _wlmaker_action_window(
     }
 
     switch (action) {
-    case WLMAKER_ACTION_WINDOW_RAISE:
+    case NEOWMAKER_ACTION_WINDOW_RAISE:
         wlmtk_workspace_raise_window(workspace_ptr, window_ptr);
         break;
-    case WLMAKER_ACTION_WINDOW_LOWER:
+    case NEOWMAKER_ACTION_WINDOW_LOWER:
         wlmtk_workspace_lower_window(workspace_ptr, window_ptr);
         break;
-    case WLMAKER_ACTION_WINDOW_CENTER:
+    case NEOWMAKER_ACTION_WINDOW_CENTER:
         wlmtk_workspace_center_window(workspace_ptr, window_ptr);
         break;
-    case WLMAKER_ACTION_WINDOW_TOGGLE_ON_TOP:
+    case NEOWMAKER_ACTION_WINDOW_TOGGLE_ON_TOP:
         wlmtk_window_set_keep_on_top(
             window_ptr, !wlmtk_window_is_keep_on_top(window_ptr));
         break;
-    case WLMAKER_ACTION_WINDOW_TOGGLE_AT_BOTTOM:
+    case NEOWMAKER_ACTION_WINDOW_TOGGLE_AT_BOTTOM:
         wlmtk_window_set_keep_at_bottom(
             window_ptr, !wlmtk_window_is_keep_at_bottom(window_ptr));
         break;
-    case WLMAKER_ACTION_WINDOW_TOGGLE_OMNIPRESENT:
+    case NEOWMAKER_ACTION_WINDOW_TOGGLE_OMNIPRESENT:
         wlmtk_window_set_omnipresent(
             window_ptr, !wlmtk_window_is_omnipresent(window_ptr));
         break;
-    case WLMAKER_ACTION_WINDOW_KILL: {
+    case NEOWMAKER_ACTION_WINDOW_KILL: {
         // Unlike Close, doesn't ask the application: Ends its process.
         const wlmtk_util_client_t *client_ptr =
             wlmtk_window_get_client_ptr(window_ptr);
@@ -1090,11 +1090,11 @@ void _wlmaker_action_window(
 }
 
 /* ------------------------------------------------------------------------- */
-bool wlmaker_action_theme_load(
-    wlmaker_server_t *server_ptr,
+bool neowmaker_action_theme_load(
+    neowmaker_server_t *server_ptr,
     const char *fname_ptr)
 {
-    if (!wlmaker_theme_load(
+    if (!neowmaker_theme_load(
             server_ptr->files_ptr,
             fname_ptr,
             server_ptr->style_ptr)) return false;
@@ -1114,17 +1114,17 @@ bool wlmaker_action_theme_load(
 
     if (NULL != server_ptr->root_menu_ptr) {
         wlmtk_menu_set_style(
-            wlmaker_root_menu_menu(server_ptr->root_menu_ptr),
+            neowmaker_root_menu_menu(server_ptr->root_menu_ptr),
             wlmtk_menu_style_to_ref(server_ptr->style_ptr->menu_style_ptr));
         wlmtk_window_set_style(
-            wlmaker_root_menu_window(server_ptr->root_menu_ptr),
+            neowmaker_root_menu_window(server_ptr->root_menu_ptr),
             wlmtk_window_style_to_ref(server_ptr->style_ptr->window_style_ptr),
             wlmtk_menu_style_to_ref(server_ptr->style_ptr->menu_style_ptr));
     }
 
     bs_dllist_for_each(
         &server_ptr->backgrounds,
-        wlmaker_background_dlnode_set_color,
+        neowmaker_background_dlnode_set_color,
         &server_ptr->style_ptr->background_color);
 
     rv &= wlmim_set_style(
@@ -1143,52 +1143,52 @@ static void test_default_keybindings(bs_test_t *test_ptr);
 static void test_keybindings_formats(bs_test_t *test_ptr);
 
 /** Test cases for key bindings. */
-static const bs_test_case_t   wlmaker_action_test_cases[] = {
+static const bs_test_case_t   neowmaker_action_test_cases[] = {
     { true, "parse", test_keybindings_parse },
     { true, "default_keybindings", test_default_keybindings },
     { true, "formats", test_keybindings_formats },
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_action_test_set = BS_TEST_SET(
-    true, "action", wlmaker_action_test_cases);
+const bs_test_set_t neowmaker_action_test_set = BS_TEST_SET(
+    true, "action", neowmaker_action_test_cases);
 
 /* ------------------------------------------------------------------------- */
-/** Tests @ref _wlmaker_keybindings_parse. */
+/** Tests @ref _neowmaker_keybindings_parse. */
 void test_keybindings_parse(bs_test_t *test_ptr)
 {
     uint32_t m;
     xkb_keysym_t ks;
 
     // Lower- and upper case.
-    BS_TEST_VERIFY_TRUE(test_ptr, _wlmaker_keybindings_parse("A", &m, &ks));
+    BS_TEST_VERIFY_TRUE(test_ptr, _neowmaker_keybindings_parse("A", &m, &ks));
     BS_TEST_VERIFY_EQ(test_ptr, 0, m);
     BS_TEST_VERIFY_EQ(test_ptr, XKB_KEY_A, ks);
-    BS_TEST_VERIFY_TRUE(test_ptr, _wlmaker_keybindings_parse("a", &m, &ks));
+    BS_TEST_VERIFY_TRUE(test_ptr, _neowmaker_keybindings_parse("a", &m, &ks));
     BS_TEST_VERIFY_EQ(test_ptr, 0, m);
     BS_TEST_VERIFY_EQ(test_ptr, XKB_KEY_A, ks);
 
     // Modifier.
     BS_TEST_VERIFY_TRUE(
-        test_ptr, _wlmaker_keybindings_parse("Ctrl+Logo+Q", &m, &ks));
+        test_ptr, _neowmaker_keybindings_parse("Ctrl+Logo+Q", &m, &ks));
     BS_TEST_VERIFY_EQ(test_ptr, WLR_MODIFIER_CTRL | WLR_MODIFIER_LOGO, m);
     BS_TEST_VERIFY_EQ(test_ptr, XKB_KEY_Q, ks);
 
     // Test some fancier keys.
     BS_TEST_VERIFY_TRUE(
-        test_ptr, _wlmaker_keybindings_parse("Escape", &m, &ks));
+        test_ptr, _neowmaker_keybindings_parse("Escape", &m, &ks));
     BS_TEST_VERIFY_EQ(test_ptr, XKB_KEY_Escape, ks);
     BS_TEST_VERIFY_TRUE(
-        test_ptr, _wlmaker_keybindings_parse("XF86AudioLowerVolume", &m, &ks));
+        test_ptr, _neowmaker_keybindings_parse("XF86AudioLowerVolume", &m, &ks));
     BS_TEST_VERIFY_EQ(test_ptr, XKB_KEY_XF86AudioLowerVolume, ks);
 
     // Not peritted: Empty, just modifiers, more than one keysym.
     BS_TEST_VERIFY_FALSE(
-        test_ptr, _wlmaker_keybindings_parse("", &m, &ks));
+        test_ptr, _neowmaker_keybindings_parse("", &m, &ks));
     BS_TEST_VERIFY_FALSE(
-        test_ptr, _wlmaker_keybindings_parse("A+B", &m, &ks));
+        test_ptr, _neowmaker_keybindings_parse("A+B", &m, &ks));
     BS_TEST_VERIFY_FALSE(
-        test_ptr, _wlmaker_keybindings_parse("Shift+Ctrl", &m, &ks));
+        test_ptr, _neowmaker_keybindings_parse("Shift+Ctrl", &m, &ks));
 }
 
 /* ------------------------------------------------------------------------- */
@@ -1196,7 +1196,7 @@ void test_keybindings_parse(bs_test_t *test_ptr)
 void test_default_keybindings(bs_test_t *test_ptr)
 {
     bspl_dict_t *d = bspl_dict_create();
-    wlmaker_server_t server = {
+    neowmaker_server_t server = {
         .input_manager_ptr = wlmim_input_manager_create(
             NULL, NULL, NULL, d, NULL, NULL)
     };
@@ -1206,14 +1206,14 @@ void test_default_keybindings(bs_test_t *test_ptr)
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, bspl_dict_from_object(obj_ptr));
 
     bspl_dict_t *dict_ptr = bspl_dict_get_dict(
-        bspl_dict_from_object(obj_ptr), wlmaker_action_config_dict_key);
+        bspl_dict_from_object(obj_ptr), neowmaker_action_config_dict_key);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, dict_ptr);
 
-    wlmaker_action_handle_t *handle_ptr = wlmaker_action_bind_keys(
+    neowmaker_action_handle_t *handle_ptr = neowmaker_action_bind_keys(
         &server, dict_ptr, false);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, handle_ptr);
     bspl_object_unref(obj_ptr);
-    wlmaker_action_unbind_keys(handle_ptr);
+    neowmaker_action_unbind_keys(handle_ptr);
 
     bspl_dict_unref(d);
     wlmim_input_manager_destroy(server.input_manager_ptr);
@@ -1224,13 +1224,13 @@ void test_default_keybindings(bs_test_t *test_ptr)
 void test_keybindings_formats(bs_test_t *test_ptr)
 {
     bspl_dict_t *d = bspl_dict_create();
-    wlmaker_server_t server = {
+    neowmaker_server_t server = {
         .input_manager_ptr = wlmim_input_manager_create(
             NULL, NULL, NULL, d, NULL, NULL)
     };
     bspl_object_t *obj_ptr;
     bspl_dict_t *dict_ptr;
-    wlmaker_action_handle_t *handle_ptr;
+    neowmaker_action_handle_t *handle_ptr;
 
     // Test: String format (original format).
     const char *string_format =
@@ -1240,9 +1240,9 @@ void test_keybindings_formats(bs_test_t *test_ptr)
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, obj_ptr);
     dict_ptr = bspl_dict_from_object(obj_ptr);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, dict_ptr);
-    handle_ptr = wlmaker_action_bind_keys(&server, dict_ptr, false);
+    handle_ptr = neowmaker_action_bind_keys(&server, dict_ptr, false);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, handle_ptr);
-    wlmaker_action_unbind_keys(handle_ptr);
+    neowmaker_action_unbind_keys(handle_ptr);
     bspl_object_unref(obj_ptr);
 
     // Test: Array format with command argument.
@@ -1253,9 +1253,9 @@ void test_keybindings_formats(bs_test_t *test_ptr)
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, obj_ptr);
     dict_ptr = bspl_dict_from_object(obj_ptr);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, dict_ptr);
-    handle_ptr = wlmaker_action_bind_keys(&server, dict_ptr, false);
+    handle_ptr = neowmaker_action_bind_keys(&server, dict_ptr, false);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, handle_ptr);
-    wlmaker_action_unbind_keys(handle_ptr);
+    neowmaker_action_unbind_keys(handle_ptr);
     bspl_object_unref(obj_ptr);
 
     // Test: Array format without command argument.
@@ -1265,9 +1265,9 @@ void test_keybindings_formats(bs_test_t *test_ptr)
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, obj_ptr);
     dict_ptr = bspl_dict_from_object(obj_ptr);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, dict_ptr);
-    handle_ptr = wlmaker_action_bind_keys(&server, dict_ptr, false);
+    handle_ptr = neowmaker_action_bind_keys(&server, dict_ptr, false);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, handle_ptr);
-    wlmaker_action_unbind_keys(handle_ptr);
+    neowmaker_action_unbind_keys(handle_ptr);
     bspl_object_unref(obj_ptr);
 
     // Test: Mixed formats in one dict.
@@ -1278,9 +1278,9 @@ void test_keybindings_formats(bs_test_t *test_ptr)
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, obj_ptr);
     dict_ptr = bspl_dict_from_object(obj_ptr);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, dict_ptr);
-    handle_ptr = wlmaker_action_bind_keys(&server, dict_ptr, false);
+    handle_ptr = neowmaker_action_bind_keys(&server, dict_ptr, false);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, handle_ptr);
-    wlmaker_action_unbind_keys(handle_ptr);
+    neowmaker_action_unbind_keys(handle_ptr);
     bspl_object_unref(obj_ptr);
 
     // Test: Empty array should fail.
@@ -1290,7 +1290,7 @@ void test_keybindings_formats(bs_test_t *test_ptr)
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, obj_ptr);
     dict_ptr = bspl_dict_from_object(obj_ptr);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, dict_ptr);
-    handle_ptr = wlmaker_action_bind_keys(&server, dict_ptr, false);
+    handle_ptr = neowmaker_action_bind_keys(&server, dict_ptr, false);
     BS_TEST_VERIFY_EQ(test_ptr, NULL, handle_ptr);
     bspl_object_unref(obj_ptr);
 
@@ -1301,7 +1301,7 @@ void test_keybindings_formats(bs_test_t *test_ptr)
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, obj_ptr);
     dict_ptr = bspl_dict_from_object(obj_ptr);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, dict_ptr);
-    handle_ptr = wlmaker_action_bind_keys(&server, dict_ptr, false);
+    handle_ptr = neowmaker_action_bind_keys(&server, dict_ptr, false);
     BS_TEST_VERIFY_EQ(test_ptr, NULL, handle_ptr);
     bspl_object_unref(obj_ptr);
 

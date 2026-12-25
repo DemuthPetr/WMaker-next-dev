@@ -24,7 +24,7 @@
 #include <libbase/libbase.h>
 
 /** Forward declaration: State of the session lock manager. */
-typedef struct _wlmaker_lock_mgr_t wlmaker_lock_mgr_t;
+typedef struct _neowmaker_lock_mgr_t neowmaker_lock_mgr_t;
 
 #include "task_list.h"
 
@@ -39,18 +39,18 @@ extern "C" {
  *
  * @return The session lock manager handler or NULL on error.
  */
-wlmaker_lock_mgr_t *wlmaker_lock_mgr_create(
-    wlmaker_server_t *server_ptr);
+neowmaker_lock_mgr_t *neowmaker_lock_mgr_create(
+    neowmaker_server_t *server_ptr);
 
 /**
  * Destroys the session lock manager.
  *
  * @param lock_mgr_ptr
  */
-void wlmaker_lock_mgr_destroy(wlmaker_lock_mgr_t *lock_mgr_ptr);
+void neowmaker_lock_mgr_destroy(neowmaker_lock_mgr_t *lock_mgr_ptr);
 
-/** Unit test set for @ref wlmaker_lock_mgr_t. */
-extern const bs_test_set_t wlmaker_lock_mgr_test_set;
+/** Unit test set for @ref neowmaker_lock_mgr_t. */
+extern const bs_test_set_t neowmaker_lock_mgr_test_set;
 
 
 #ifdef __cplusplus

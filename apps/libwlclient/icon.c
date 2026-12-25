@@ -28,11 +28,11 @@
 
 #include "dblbuf.h"
 #include "ext-input-observation-v1-client-protocol.h"
-#include "wlmaker-icon-unstable-v1-client-protocol.h"
+#include "neowmaker-icon-unstable-v1-client-protocol.h"
 
 struct ext_input_position_observer_v1;
 struct wl_surface;
-struct zwlmaker_toplevel_icon_v1;
+struct zneowmaker_toplevel_icon_v1;
 
 /* == Declarations ========================================================= */
 
@@ -44,7 +44,7 @@ typedef struct _wlclient_icon_t {
     /** Surface. */
     struct wl_surface         *wl_surface_ptr;
     /** The icon interface. */
-    struct zwlmaker_toplevel_icon_v1 *toplevel_icon_ptr;
+    struct zneowmaker_toplevel_icon_v1 *toplevel_icon_ptr;
 
     /** Width of the icon, once suggested by the server. */
     unsigned                  width;
@@ -75,7 +75,7 @@ typedef struct _wlclient_icon_t {
 
 static void handle_toplevel_icon_configure(
     void *data_ptr,
-    struct zwlmaker_toplevel_icon_v1 *zwlmaker_toplevel_icon_v1_ptr,
+    struct zneowmaker_toplevel_icon_v1 *zneowmaker_toplevel_icon_v1_ptr,
     int32_t width,
     int32_t height,
     uint32_t serial);
@@ -91,7 +91,7 @@ static void _wlclient_icon_input_position_observer_position(
 /* == Data ================================================================= */
 
 /** Listener implementation for toplevel icon. */
-static const struct zwlmaker_toplevel_icon_v1_listener toplevel_icon_listener={
+static const struct zneowmaker_toplevel_icon_v1_listener toplevel_icon_listener={
     .configure = handle_toplevel_icon_configure,
 };
 
@@ -124,12 +124,12 @@ wlclient_icon_t *wlclient_icon_create(wlclient_t *wlclient_ptr)
         return NULL;
     }
 
-    icon_ptr->toplevel_icon_ptr = zwlmaker_icon_manager_v1_get_toplevel_icon(
+    icon_ptr->toplevel_icon_ptr = zneowmaker_icon_manager_v1_get_toplevel_icon(
         wlclient_attributes(wlclient_ptr)->icon_manager_ptr,
         NULL,
         icon_ptr->wl_surface_ptr);
     if (NULL == icon_ptr->toplevel_icon_ptr) {
-        bs_log(BS_ERROR, "Failed  zwlmaker_icon_manager_v1_get_toplevel_icon"
+        bs_log(BS_ERROR, "Failed  zneowmaker_icon_manager_v1_get_toplevel_icon"
                "(%p, NULL, %p).",
                wlclient_attributes(wlclient_ptr)->icon_manager_ptr,
                icon_ptr->wl_surface_ptr);
@@ -137,7 +137,7 @@ wlclient_icon_t *wlclient_icon_create(wlclient_t *wlclient_ptr)
         return NULL;
     }
 
-    zwlmaker_toplevel_icon_v1_add_listener(
+    zneowmaker_toplevel_icon_v1_add_listener(
         icon_ptr->toplevel_icon_ptr,
         &toplevel_icon_listener,
         icon_ptr);
@@ -241,14 +241,14 @@ void wlclient_icon_register_position_callback(
  * Handles the 'configure' event: Creates appropriately sized buffer.
  *
  * @param data_ptr
- * @param zwlmaker_toplevel_icon_v1_ptr
+ * @param zneowmaker_toplevel_icon_v1_ptr
  * @param width
  * @param height
  * @param serial
  */
 void handle_toplevel_icon_configure(
     void *data_ptr,
-    struct zwlmaker_toplevel_icon_v1 *zwlmaker_toplevel_icon_v1_ptr,
+    struct zneowmaker_toplevel_icon_v1 *zneowmaker_toplevel_icon_v1_ptr,
     int32_t width,
     int32_t height,
     uint32_t serial)
@@ -257,8 +257,8 @@ void handle_toplevel_icon_configure(
     icon_ptr->width = width;
     icon_ptr->height = height;
     bs_log(BS_DEBUG, "Configured icon to %"PRId32" x %"PRId32, width, height);
-    zwlmaker_toplevel_icon_v1_ack_configure(
-        zwlmaker_toplevel_icon_v1_ptr, serial);
+    zneowmaker_toplevel_icon_v1_ack_configure(
+        zneowmaker_toplevel_icon_v1_ptr, serial);
 
     wlclient_t *wlclient_ptr = icon_ptr->wlclient_ptr;
 

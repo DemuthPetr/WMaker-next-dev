@@ -31,7 +31,7 @@ struct wlr_seat;
 struct wlr_xdg_popup;
 
 /** Forward declaration: State of the toolkit's XDG popup. */
-typedef struct _wlmaker_xdg_popup_t wlmaker_xdg_popup_t;
+typedef struct _neowmaker_xdg_popup_t neowmaker_xdg_popup_t;
 
 struct wlr_output_layout;
 
@@ -49,7 +49,7 @@ extern "C" {
  *
  * @return Popup handle or NULL on error.
  */
-wlmaker_xdg_popup_t *wlmaker_xdg_popup_create(
+neowmaker_xdg_popup_t *neowmaker_xdg_popup_create(
     struct wlr_xdg_popup *wlr_xdg_popup_ptr,
     struct wlr_seat *wlr_seat_ptr,
     struct wlr_output_layout *wlr_output_layout_ptr);
@@ -57,14 +57,14 @@ wlmaker_xdg_popup_t *wlmaker_xdg_popup_create(
 /**
  * Destroys the popup.
  *
- * @param wlmaker_xdg_popup_ptr
+ * @param neowmaker_xdg_popup_ptr
  */
-void wlmaker_xdg_popup_destroy(
-    wlmaker_xdg_popup_t *wlmaker_xdg_popup_ptr);
+void neowmaker_xdg_popup_destroy(
+    neowmaker_xdg_popup_t *neowmaker_xdg_popup_ptr);
 
 /** Returns the superclass element. */
-wlmtk_element_t *wlmaker_xdg_popup_element(
-    wlmaker_xdg_popup_t *wlmaker_xdg_popup_ptr);
+wlmtk_element_t *neowmaker_xdg_popup_element(
+    neowmaker_xdg_popup_t *neowmaker_xdg_popup_ptr);
 
 #ifdef __cplusplus
 }  // extern "C"

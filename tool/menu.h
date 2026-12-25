@@ -18,8 +18,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#ifndef __WLMAKER_MENU_H__
-#define __WLMAKER_MENU_H__
+#ifndef __NEOWMAKER_MENU_H__
+#define __NEOWMAKER_MENU_H__
 
 #include <libbase/libbase.h>
 #include <libbase/plist.h>
@@ -36,7 +36,7 @@ extern "C" {
  *
  * @return A Plist array, or NULL on error.
  */
-bspl_array_t *wlmtool_menu_generate_appearance(const char *path_ptr);
+bspl_array_t *neowmtool_menu_generate_appearance(const char *path_ptr);
 
 /**
  * Generates an Applications menu from parsed `.desktop` files.
@@ -47,16 +47,16 @@ bspl_array_t *wlmtool_menu_generate_appearance(const char *path_ptr);
  *
  * @return a Plist array, or NULL on error.
  */
-bspl_array_t *wlmtool_menu_generate_applications(
+bspl_array_t *neowmtool_menu_generate_applications(
     const char *path_ptr,
     const char *locale_ptr);
 
 /** Unit tests for the menu generator. */
-extern const bs_test_set_t wlmtool_menu_test_set;
+extern const bs_test_set_t neowmtool_menu_test_set;
 
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus
 
-#endif  // __WLMAKER_MENU_H__
+#endif  // __NEOWMAKER_MENU_H__
 /* == End of menu.h ======================================================== */

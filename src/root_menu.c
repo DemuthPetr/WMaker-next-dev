@@ -49,7 +49,7 @@
 /* == Declarations ========================================================= */
 
 /** State of the root menu. */
-struct _wlmaker_root_menu_t {
+struct _neowmaker_root_menu_t {
     /** Window. */
     wlmtk_window_t           *window_ptr;
 
@@ -66,15 +66,15 @@ struct _wlmaker_root_menu_t {
     struct wl_listener        window_set_activated_listener;
 
     /** Back-link to the server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
 };
 
 /** State of a menu generator, while waiting for subprocess to complete. */
 typedef struct {
     /** Subprocess handle. */
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr;
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr;
     /** Back-link to the server. */
-    wlmaker_server_t          *server_ptr;
+    neowmaker_server_t          *server_ptr;
     /** The menu this generator is going to populate. */
     wlmtk_menu_t              *menu_ptr;
     /** Menu style reference. */
@@ -83,59 +83,59 @@ typedef struct {
     bs_dynbuf_t               *stdout_dynbuf_ptr;
     /** Listener for @ref wlmtk_menu_events_t::destroy. */
     struct wl_listener        menu_destroy_listener;
-} wlmaker_root_menu_generator_t;
+} neowmaker_root_menu_generator_t;
 
-static void _wlmaker_root_menu_handle_window_request_close(
+static void _neowmaker_root_menu_handle_window_request_close(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_root_menu_handle_window_set_activated(
-    struct wl_listener *listener_ptr,
-    void *data_ptr);
-
-static void _wlmaker_root_menu_handle_menu_open_changed(
-    struct wl_listener *listener_ptr,
-    void *data_ptr);
-static void _wlmaker_root_menu_handle_request_close(
+static void _neowmaker_root_menu_handle_window_set_activated(
     struct wl_listener *listener_ptr,
     void *data_ptr);
 
-static bool _wlmaker_root_menu_init_menu_from_array(
+static void _neowmaker_root_menu_handle_menu_open_changed(
+    struct wl_listener *listener_ptr,
+    void *data_ptr);
+static void _neowmaker_root_menu_handle_request_close(
+    struct wl_listener *listener_ptr,
+    void *data_ptr);
+
+static bool _neowmaker_root_menu_init_menu_from_array(
     wlmtk_menu_t *menu_ptr,
     bspl_array_t *array_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr,
-    wlmaker_server_t *server_ptr);
-static bool _wlmaker_root_menu_populate_menu_items_from_array(
+    neowmaker_server_t *server_ptr);
+static bool _neowmaker_root_menu_populate_menu_items_from_array(
     wlmtk_menu_t *menu_ptr,
     bspl_array_t *array_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr,
-    wlmaker_server_t *server_ptr);
-static bool _wlmaker_root_menu_populate_menu_items_from_file(
+    neowmaker_server_t *server_ptr);
+static bool _neowmaker_root_menu_populate_menu_items_from_file(
     wlmtk_menu_t *menu_ptr,
     const char *filename_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr,
-    wlmaker_server_t *server_ptr);
-static bool _wlmaker_root_menu_populate_menu_items_from_generator(
+    neowmaker_server_t *server_ptr);
+static bool _neowmaker_root_menu_populate_menu_items_from_generator(
     wlmtk_menu_t *menu_ptr,
     const char *command_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr,
-    wlmaker_server_t *server_ptr);
+    neowmaker_server_t *server_ptr);
 
-static void _wlmaker_root_menu_generator_destroy(
-    wlmaker_root_menu_generator_t *gen_menu_ptr);
-static void _wlmaker_root_menu_generator_handle_menu_destroy(
+static void _neowmaker_root_menu_generator_destroy(
+    neowmaker_root_menu_generator_t *gen_menu_ptr);
+static void _neowmaker_root_menu_generator_handle_menu_destroy(
     struct wl_listener *listener_ptr,
     void *data_ptr);
-static void _wlmaker_root_menu_generator_handle_terminated(
+static void _neowmaker_root_menu_generator_handle_terminated(
     void *userdata_ptr,
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr,
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr,
     int state,
     int code);
 
-static wlmtk_menu_item_t *_wlmaker_root_menu_create_item_from_array(
+static wlmtk_menu_item_t *_neowmaker_root_menu_create_item_from_array(
     bspl_array_t *item_array_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr,
-    wlmaker_server_t *server_ptr);
-static wlmtk_menu_item_t *_wlmaker_root_menu_create_disabled_item(
+    neowmaker_server_t *server_ptr);
+static wlmtk_menu_item_t *_neowmaker_root_menu_create_disabled_item(
     wlmtk_menu_style_ref_t *style_ref_ptr,
     const char *fmt_ptr,
     ...) __ARG_PRINTF__(2, 3);
@@ -143,33 +143,33 @@ static wlmtk_menu_item_t *_wlmaker_root_menu_create_disabled_item(
 /* == Data ================================================================= */
 
 /** Indicates to load the file specified in following argument. */
-static const char *_wlmaker_root_menu_statement_include = "IncludePlistMenu";
+static const char *_neowmaker_root_menu_statement_include = "IncludePlistMenu";
 
 /**
  * Indicates to generate the menu using a shell command specified in the
  * following argument.
  */
-static const char *_wlmaker_root_menu_statement_generate = "GeneratePlistMenu";
+static const char *_neowmaker_root_menu_statement_generate = "GeneratePlistMenu";
 
 /**
  * Unit test injector: struct wl_display that will be terminated when
  * subprocess terminates. Must be NULL when not for in unit tests.
  */
-static struct wl_display      *_wlmaker_root_menu_test_wl_display_ptr = NULL;
+static struct wl_display      *_neowmaker_root_menu_test_wl_display_ptr = NULL;
 /** Number of generators, used to terminate display in unit tests. */
-static size_t                 _wlmaker_root_menu_generators = 0;
+static size_t                 _neowmaker_root_menu_generators = 0;
 
 /* == Exported methods ===================================================== */
 
 /* ------------------------------------------------------------------------- */
-wlmaker_root_menu_t *wlmaker_root_menu_create(
-    wlmaker_server_t *server_ptr,
+neowmaker_root_menu_t *neowmaker_root_menu_create(
+    neowmaker_server_t *server_ptr,
     const char *arg_root_menu_file_ptr,
     wlmtk_window_style_ref_t *window_style_ref_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr)
 {
     bspl_array_t *root_menu_array_ptr = bspl_array_from_object(
-        wlmaker_config_object_load(
+        neowmaker_config_object_load(
             server_ptr->files_ptr,
             "root_menu",
             arg_root_menu_file_ptr,
@@ -188,19 +188,19 @@ wlmaker_root_menu_t *wlmaker_root_menu_create(
         return NULL;
     }
 
-    wlmaker_root_menu_t *root_menu_ptr = logged_calloc(
-        1, sizeof(wlmaker_root_menu_t));
+    neowmaker_root_menu_t *root_menu_ptr = logged_calloc(
+        1, sizeof(neowmaker_root_menu_t));
     if (NULL == root_menu_ptr) return NULL;
     root_menu_ptr->server_ptr = server_ptr;
     root_menu_ptr->server_ptr->root_menu_ptr = root_menu_ptr;
 
     root_menu_ptr->menu_ptr = wlmtk_menu_create(menu_style_ref_ptr);
     if (NULL == root_menu_ptr->menu_ptr) {
-        wlmaker_root_menu_destroy(root_menu_ptr);
+        neowmaker_root_menu_destroy(root_menu_ptr);
         bspl_array_unref(root_menu_array_ptr);
         return NULL;
     }
-    if (!_wlmaker_root_menu_init_menu_from_array(
+    if (!_neowmaker_root_menu_init_menu_from_array(
             root_menu_ptr->menu_ptr,
             root_menu_array_ptr,
             menu_style_ref_ptr,
@@ -212,29 +212,29 @@ wlmaker_root_menu_t *wlmaker_root_menu_create(
     wlmtk_util_connect_listener_signal(
         &wlmtk_menu_events(root_menu_ptr->menu_ptr)->open_changed,
         &root_menu_ptr->menu_open_changed_listener,
-        _wlmaker_root_menu_handle_menu_open_changed);
+        _neowmaker_root_menu_handle_menu_open_changed);
     wlmtk_util_connect_listener_signal(
         &wlmtk_menu_events(root_menu_ptr->menu_ptr)->request_close,
         &root_menu_ptr->menu_request_close_listener,
-        _wlmaker_root_menu_handle_request_close);
+        _neowmaker_root_menu_handle_request_close);
 
     root_menu_ptr->window_ptr = wlmtk_window_create(
         wlmtk_menu_element(root_menu_ptr->menu_ptr),
         window_style_ref_ptr,
         menu_style_ref_ptr);
     if (NULL == root_menu_ptr->window_ptr) {
-        wlmaker_root_menu_destroy(root_menu_ptr);
+        neowmaker_root_menu_destroy(root_menu_ptr);
         bspl_array_unref(root_menu_array_ptr);
         return NULL;
     }
     wlmtk_util_connect_listener_signal(
         &wlmtk_window_events(root_menu_ptr->window_ptr)->request_close,
         &root_menu_ptr->window_request_close_listener,
-        _wlmaker_root_menu_handle_window_request_close);
+        _neowmaker_root_menu_handle_window_request_close);
     wlmtk_util_connect_listener_signal(
         &wlmtk_window_events(root_menu_ptr->window_ptr)->set_activated,
         &root_menu_ptr->window_set_activated_listener,
-        _wlmaker_root_menu_handle_window_set_activated);
+        _neowmaker_root_menu_handle_window_set_activated);
 
     wlmtk_window_set_title(
         root_menu_ptr->window_ptr,
@@ -246,7 +246,7 @@ wlmaker_root_menu_t *wlmaker_root_menu_create(
 }
 
 /* ------------------------------------------------------------------------- */
-void wlmaker_root_menu_destroy(wlmaker_root_menu_t *root_menu_ptr)
+void neowmaker_root_menu_destroy(neowmaker_root_menu_t *root_menu_ptr)
 {
     if (NULL != root_menu_ptr->server_ptr) {
         BS_ASSERT(root_menu_ptr->server_ptr->root_menu_ptr == root_menu_ptr);
@@ -284,13 +284,13 @@ void wlmaker_root_menu_destroy(wlmaker_root_menu_t *root_menu_ptr)
 }
 
 /* ------------------------------------------------------------------------- */
-wlmtk_window_t *wlmaker_root_menu_window(wlmaker_root_menu_t *root_menu_ptr)
+wlmtk_window_t *neowmaker_root_menu_window(neowmaker_root_menu_t *root_menu_ptr)
 {
     return root_menu_ptr->window_ptr;
 }
 
 /* ------------------------------------------------------------------------- */
-wlmtk_menu_t *wlmaker_root_menu_menu(wlmaker_root_menu_t *root_menu_ptr)
+wlmtk_menu_t *neowmaker_root_menu_menu(neowmaker_root_menu_t *root_menu_ptr)
 {
     return root_menu_ptr->menu_ptr;
 }
@@ -299,24 +299,24 @@ wlmtk_menu_t *wlmaker_root_menu_menu(wlmaker_root_menu_t *root_menu_ptr)
 
 /* ------------------------------------------------------------------------- */
 /** Handles when window close button is pressed: Hides the menu. */
-void _wlmaker_root_menu_handle_window_request_close(
+void _neowmaker_root_menu_handle_window_request_close(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_root_menu_t *root_menu_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_root_menu_t, window_request_close_listener);
+    neowmaker_root_menu_t *root_menu_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_root_menu_t, window_request_close_listener);
     wlmtk_menu_set_open(root_menu_ptr->menu_ptr, false);
 
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handles when the menu is activated: Get keyboard focus. */
-void _wlmaker_root_menu_handle_window_set_activated(
+void _neowmaker_root_menu_handle_window_set_activated(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_root_menu_t *root_menu_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_root_menu_t, window_set_activated_listener);
+    neowmaker_root_menu_t *root_menu_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_root_menu_t, window_set_activated_listener);
 
     wlmtk_element_t *e = wlmtk_menu_element(root_menu_ptr->menu_ptr);
     if (NULL != e->parent_container_ptr) {
@@ -330,12 +330,12 @@ void _wlmaker_root_menu_handle_window_set_activated(
 
 /* ------------------------------------------------------------------------- */
 /** Handles @ref wlmtk_menu_events_t::open_changed. Unmaps window on close. */
-void _wlmaker_root_menu_handle_menu_open_changed(
+void _neowmaker_root_menu_handle_menu_open_changed(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_root_menu_t *root_menu_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_root_menu_t, menu_open_changed_listener);
+    neowmaker_root_menu_t *root_menu_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_root_menu_t, menu_open_changed_listener);
     if (!wlmtk_menu_is_open(root_menu_ptr->menu_ptr) &&
         NULL != wlmtk_window_get_workspace(root_menu_ptr->window_ptr)) {
         wlmtk_workspace_unmap_window(
@@ -361,12 +361,12 @@ void _wlmaker_root_menu_handle_menu_open_changed(
 
 /* ------------------------------------------------------------------------- */
 /** Listens to @ref wlmtk_menu_events_t::request_close. Closes the menu. */
-void _wlmaker_root_menu_handle_request_close(
+void _neowmaker_root_menu_handle_request_close(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_root_menu_t *root_menu_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_root_menu_t, menu_request_close_listener);
+    neowmaker_root_menu_t *root_menu_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_root_menu_t, menu_request_close_listener);
 
     wlmtk_menu_set_open(root_menu_ptr->menu_ptr, false);
 }
@@ -394,11 +394,11 @@ void _wlmaker_root_menu_handle_request_close(
  *
  * @return true on success.
  */
-bool _wlmaker_root_menu_init_menu_from_array(
+bool _neowmaker_root_menu_init_menu_from_array(
     wlmtk_menu_t *menu_ptr,
     bspl_array_t *array_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr,
-    wlmaker_server_t *server_ptr)
+    neowmaker_server_t *server_ptr)
 {
     // (1) object must be array, and have >= 2 elements: title and content.
     if (2 > bspl_array_size(array_ptr)) {
@@ -413,7 +413,7 @@ bool _wlmaker_root_menu_init_menu_from_array(
         // Indicates the first element is an item with a submenu, and there
         // are optionally further elements. Populate the parent menu from
         // that.
-        return _wlmaker_root_menu_populate_menu_items_from_array(
+        return _neowmaker_root_menu_populate_menu_items_from_array(
             menu_ptr,
             array_ptr,
             menu_style_ref_ptr,
@@ -429,18 +429,18 @@ bool _wlmaker_root_menu_init_menu_from_array(
 
         if (0 == strcmp(
                 bspl_string_value_from_object(content_object_ptr),
-                _wlmaker_root_menu_statement_include)) {
+                _neowmaker_root_menu_statement_include)) {
 
-            return _wlmaker_root_menu_populate_menu_items_from_file(
+            return _neowmaker_root_menu_populate_menu_items_from_file(
                 menu_ptr,
                 bspl_array_string_value_at(array_ptr, 2),
                 menu_style_ref_ptr,
                 server_ptr);
 
         } else if (0 == strcmp(
-                       bspl_string_value_from_object(content_object_ptr),                               _wlmaker_root_menu_statement_generate)) {
+                       bspl_string_value_from_object(content_object_ptr),                               _neowmaker_root_menu_statement_generate)) {
 
-            return _wlmaker_root_menu_populate_menu_items_from_generator(
+            return _neowmaker_root_menu_populate_menu_items_from_generator(
                 menu_ptr,
                 bspl_array_string_value_at(array_ptr, 2),
                 menu_style_ref_ptr,
@@ -474,11 +474,11 @@ bool _wlmaker_root_menu_init_menu_from_array(
  *
  * @return true on success
  */
-bool _wlmaker_root_menu_populate_menu_items_from_array(
+bool _neowmaker_root_menu_populate_menu_items_from_array(
     wlmtk_menu_t *menu_ptr,
     bspl_array_t *array_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr,
-    wlmaker_server_t *server_ptr)
+    neowmaker_server_t *server_ptr)
 {
     if (bspl_array_size(array_ptr) <= 1) {
         bs_log(BS_ERROR, "Needs > 1 array element for menu definition.");
@@ -507,7 +507,7 @@ bool _wlmaker_root_menu_populate_menu_items_from_array(
         }
 
         wlmtk_menu_item_t *menu_item_ptr =
-            _wlmaker_root_menu_create_item_from_array(
+            _neowmaker_root_menu_create_item_from_array(
                 item_array_ptr,
                 menu_style_ref_ptr,
                 server_ptr);
@@ -529,11 +529,11 @@ bool _wlmaker_root_menu_populate_menu_items_from_array(
  *
  * @return true on success
  */
-bool _wlmaker_root_menu_populate_menu_items_from_file(
+bool _neowmaker_root_menu_populate_menu_items_from_file(
     wlmtk_menu_t *menu_ptr,
     const char *filename_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr,
-    wlmaker_server_t *server_ptr)
+    neowmaker_server_t *server_ptr)
 {
     char *path_ptr = bs_file_resolve_path(filename_ptr, NULL);
     if (NULL == path_ptr) {
@@ -551,7 +551,7 @@ bool _wlmaker_root_menu_populate_menu_items_from_file(
         return false;
     }
 
-    bool rv = _wlmaker_root_menu_populate_menu_items_from_array(
+    bool rv = _neowmaker_root_menu_populate_menu_items_from_array(
             menu_ptr,
             bspl_array_from_object(object_ptr),
             menu_style_ref_ptr,
@@ -568,7 +568,7 @@ bool _wlmaker_root_menu_populate_menu_items_from_file(
 /**
  * Launches a subprocess, to populate the menu's items.
  *
- * Uses a @ref wlmaker_root_menu_generator_t to track state of the subprocess
+ * Uses a @ref neowmaker_root_menu_generator_t to track state of the subprocess
  * and to tie it with the menu's lifecycle.
  *
  * @param menu_ptr
@@ -578,15 +578,15 @@ bool _wlmaker_root_menu_populate_menu_items_from_file(
  *
  * @return true on success
  */
-bool _wlmaker_root_menu_populate_menu_items_from_generator(
+bool _neowmaker_root_menu_populate_menu_items_from_generator(
     wlmtk_menu_t *menu_ptr,
     const char *command_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr,
-    wlmaker_server_t *server_ptr)
+    neowmaker_server_t *server_ptr)
 {
     bs_subprocess_t *subprocess_ptr = NULL;
-    wlmaker_root_menu_generator_t *generator_ptr = logged_calloc(
-        1, sizeof(wlmaker_root_menu_generator_t));
+    neowmaker_root_menu_generator_t *generator_ptr = logged_calloc(
+        1, sizeof(neowmaker_root_menu_generator_t));
     if (NULL == generator_ptr) return false;
     generator_ptr->server_ptr = server_ptr;
     generator_ptr->menu_ptr = menu_ptr;
@@ -598,7 +598,7 @@ bool _wlmaker_root_menu_populate_menu_items_from_generator(
     wlmtk_util_connect_listener_signal(
         &wlmtk_menu_events(menu_ptr)->destroy,
         &generator_ptr->menu_destroy_listener,
-        _wlmaker_root_menu_generator_handle_menu_destroy);
+        _neowmaker_root_menu_generator_handle_menu_destroy);
 
     const char *args[] = { "/bin/sh", "-c", command_ptr, NULL };
     subprocess_ptr =  bs_subprocess_create(args[0], args, NULL);
@@ -611,11 +611,11 @@ bool _wlmaker_root_menu_populate_menu_items_from_generator(
            (intmax_t)bs_subprocess_pid(subprocess_ptr),
            command_ptr);
 
-    _wlmaker_root_menu_generators++;
-    generator_ptr->subprocess_handle_ptr = wlmaker_subprocess_monitor_entrust(
+    _neowmaker_root_menu_generators++;
+    generator_ptr->subprocess_handle_ptr = neowmaker_subprocess_monitor_entrust(
         server_ptr->monitor_ptr,
         subprocess_ptr,
-        _wlmaker_root_menu_generator_handle_terminated,
+        _neowmaker_root_menu_generator_handle_terminated,
         generator_ptr,
         NULL,
         NULL,
@@ -630,17 +630,17 @@ error:
     if (NULL != subprocess_ptr) {
         bs_subprocess_destroy(subprocess_ptr);
     }
-    _wlmaker_root_menu_generator_destroy(generator_ptr);
+    _neowmaker_root_menu_generator_destroy(generator_ptr);
     return false;
 }
 
 /* ------------------------------------------------------------------------- */
 /** Dtor for the menu generator. */
-void _wlmaker_root_menu_generator_destroy(
-    wlmaker_root_menu_generator_t *generator_ptr)
+void _neowmaker_root_menu_generator_destroy(
+    neowmaker_root_menu_generator_t *generator_ptr)
 {
     if (NULL != generator_ptr->subprocess_handle_ptr) {
-        wlmaker_subprocess_monitor_cede(
+        neowmaker_subprocess_monitor_cede(
             generator_ptr->server_ptr->monitor_ptr,
             generator_ptr->subprocess_handle_ptr);
         generator_ptr->subprocess_handle_ptr = NULL;
@@ -657,37 +657,37 @@ void _wlmaker_root_menu_generator_destroy(
 
 /* ------------------------------------------------------------------------- */
 /** Handles @ref wlmtk_menu_events_t::destroy. Calls dtor. */
-void _wlmaker_root_menu_generator_handle_menu_destroy(
+void _neowmaker_root_menu_generator_handle_menu_destroy(
     struct wl_listener *listener_ptr,
     __UNUSED__ void *data_ptr)
 {
-    wlmaker_root_menu_generator_t *generator_ptr = BS_CONTAINER_OF(
-        listener_ptr, wlmaker_root_menu_generator_t, menu_destroy_listener);
+    neowmaker_root_menu_generator_t *generator_ptr = BS_CONTAINER_OF(
+        listener_ptr, neowmaker_root_menu_generator_t, menu_destroy_listener);
 
     generator_ptr->menu_ptr = NULL;
-    _wlmaker_root_menu_generator_destroy(generator_ptr);
+    _neowmaker_root_menu_generator_destroy(generator_ptr);
 }
 
 /* ------------------------------------------------------------------------- */
 /** Handler for when the subprocess is terminated. */
-void _wlmaker_root_menu_generator_handle_terminated(
+void _neowmaker_root_menu_generator_handle_terminated(
     void *userdata_ptr,
-    wlmaker_subprocess_handle_t *subprocess_handle_ptr,
+    neowmaker_subprocess_handle_t *subprocess_handle_ptr,
     int state,
     int code)
 {
-    wlmaker_root_menu_generator_t *generator_ptr = userdata_ptr;
+    neowmaker_root_menu_generator_t *generator_ptr = userdata_ptr;
     wlmtk_menu_item_t *menu_item_ptr = NULL;
 
     if (0 != state) {
         if (INT_MIN != state) {
-            menu_item_ptr = _wlmaker_root_menu_create_disabled_item(
+            menu_item_ptr = _neowmaker_root_menu_create_disabled_item(
                 generator_ptr->style_ref_ptr,
                 "Failed, exit code %d", state);
             bs_log(BS_ERROR, "Subprocess %p failed, exit code %d",
                    subprocess_handle_ptr, state);
         } else {
-            menu_item_ptr = _wlmaker_root_menu_create_disabled_item(
+            menu_item_ptr = _neowmaker_root_menu_create_disabled_item(
                 generator_ptr->style_ref_ptr,
                 "Failed, signal %d", code);
             bs_log(BS_ERROR, "Subprocess %p failed, signal %d",
@@ -701,7 +701,7 @@ void _wlmaker_root_menu_generator_handle_terminated(
             generator_ptr->stdout_dynbuf_ptr);
         if (NULL == object_ptr ||
             BSPL_ARRAY != bspl_object_type(object_ptr)) {
-            menu_item_ptr = _wlmaker_root_menu_create_disabled_item(
+            menu_item_ptr = _neowmaker_root_menu_create_disabled_item(
                 generator_ptr->style_ref_ptr,
                 "Failed to parse Plist ARRAY from \"%.*s\"",
                 (int)(generator_ptr->stdout_dynbuf_ptr->length),
@@ -712,12 +712,12 @@ void _wlmaker_root_menu_generator_handle_terminated(
                    (char*)(generator_ptr->stdout_dynbuf_ptr->data_ptr));
         } else {
 
-            if (!_wlmaker_root_menu_populate_menu_items_from_array(
+            if (!_neowmaker_root_menu_populate_menu_items_from_array(
                     generator_ptr->menu_ptr,
                     bspl_array_from_object(object_ptr),
                     generator_ptr->style_ref_ptr,
                     generator_ptr->server_ptr)) {
-                menu_item_ptr = _wlmaker_root_menu_create_disabled_item(
+                menu_item_ptr = _neowmaker_root_menu_create_disabled_item(
                     generator_ptr->style_ref_ptr,
                     "Failed to populate menu from Plist ARRAY \"%.*s\"",
                     (int)(generator_ptr->stdout_dynbuf_ptr->length),
@@ -739,12 +739,12 @@ void _wlmaker_root_menu_generator_handle_terminated(
     }
 
     generator_ptr->subprocess_handle_ptr = NULL;
-    _wlmaker_root_menu_generators--;
+    _neowmaker_root_menu_generators--;
 
-    if (NULL != _wlmaker_root_menu_test_wl_display_ptr &&
-        0 >= _wlmaker_root_menu_generators) {
-        wl_display_terminate(_wlmaker_root_menu_test_wl_display_ptr);
-        _wlmaker_root_menu_test_wl_display_ptr = NULL;
+    if (NULL != _neowmaker_root_menu_test_wl_display_ptr &&
+        0 >= _neowmaker_root_menu_generators) {
+        wl_display_terminate(_neowmaker_root_menu_test_wl_display_ptr);
+        _neowmaker_root_menu_test_wl_display_ptr = NULL;
     }
 }
 
@@ -754,10 +754,10 @@ void _wlmaker_root_menu_generator_handle_terminated(
  *
  * The Plist array either defines a menu action item, where the array elements
  * are `(Title, ActionName, OptionalActionArg)`. Or, it defines a submenu, as
- * specified in @ref _wlmaker_root_menu_init_menu_from_array.
+ * specified in @ref _neowmaker_root_menu_init_menu_from_array.
  * Or, it has only a title, then it will be shown as disabled menu item.
  *
- * For the list of permitted `ActionName` values, see @ref wlmaker_action_desc.
+ * For the list of permitted `ActionName` values, see @ref neowmaker_action_desc.
 
  * @param item_array_ptr
  * @param menu_style_ref_ptr
@@ -765,10 +765,10 @@ void _wlmaker_root_menu_generator_handle_terminated(
  *
  * @return The menu item, or NULL on error.
  */
-wlmtk_menu_item_t *_wlmaker_root_menu_create_item_from_array(
+wlmtk_menu_item_t *_neowmaker_root_menu_create_item_from_array(
     bspl_array_t *item_array_ptr,
     wlmtk_menu_style_ref_t *menu_style_ref_ptr,
-    wlmaker_server_t *server_ptr)
+    neowmaker_server_t *server_ptr)
 {
     wlmtk_menu_item_t *menu_item_ptr = wlmtk_menu_item_create(
         menu_style_ref_ptr);
@@ -784,10 +784,10 @@ wlmtk_menu_item_t *_wlmaker_root_menu_create_item_from_array(
         // If second element is a string that translates to an action: Bind it.
         int action;
         if (bspl_enum_name_to_value(
-                wlmaker_action_desc,
+                neowmaker_action_desc,
                 bspl_array_string_value_at(item_array_ptr, 1),
                 &action)) {
-            wlmaker_menu_item_bind_action(
+            neowmaker_menu_item_bind_action(
                 menu_item_ptr,
                 action,
                 bspl_array_string_value_at(item_array_ptr, 2),
@@ -799,7 +799,7 @@ wlmtk_menu_item_t *_wlmaker_root_menu_create_item_from_array(
         if (NULL == submenu_ptr) goto error;
         wlmtk_menu_item_set_submenu(menu_item_ptr, submenu_ptr);
 
-        if (!_wlmaker_root_menu_init_menu_from_array(
+        if (!_neowmaker_root_menu_init_menu_from_array(
                 submenu_ptr,
                 item_array_ptr,
                 menu_style_ref_ptr,
@@ -823,7 +823,7 @@ error:
  *
  * @return the disabled menu item, or NULL on error.
  */
-wlmtk_menu_item_t *_wlmaker_root_menu_create_disabled_item(
+wlmtk_menu_item_t *_neowmaker_root_menu_create_disabled_item(
     wlmtk_menu_style_ref_t *style_ref_ptr,
     const char *fmt_ptr,
     ...)
@@ -853,29 +853,29 @@ static void test_default_menu(bs_test_t *test_ptr);
 static void test_generated_menu(bs_test_t *test_ptr);
 
 /** Unit test cases. */
-static const bs_test_case_t wlmaker_root_menu_test_cases[] = {
+static const bs_test_case_t neowmaker_root_menu_test_cases[] = {
     { true, "default_menu", test_default_menu },
     { true, "generated_menu", test_generated_menu },
     BS_TEST_CASE_SENTINEL()
 };
 
-const bs_test_set_t wlmaker_root_menu_test_set = BS_TEST_SET(
-    true, "root_menu", wlmaker_root_menu_test_cases);
+const bs_test_set_t neowmaker_root_menu_test_set = BS_TEST_SET(
+    true, "root_menu", neowmaker_root_menu_test_cases);
 
 /* ------------------------------------------------------------------------- */
 /** Verifies that the compiled-in configuration translates into a menu. */
 void test_default_menu(bs_test_t *test_ptr)
 {
-    wlmaker_server_t server = {};
+    neowmaker_server_t server = {};
 
     wlmtk_window_style_ref_t *wsr = wlmtk_window_style_to_ref(wlmtk_window_style_create());
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, wsr);
     wlmtk_menu_style_ref_t *msr = wlmtk_menu_style_to_ref(wlmtk_menu_style_create());
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, msr);
-    wlmaker_root_menu_t *root_menu_ptr = wlmaker_root_menu_create(
+    neowmaker_root_menu_t *root_menu_ptr = neowmaker_root_menu_create(
         &server, NULL, wsr, msr);
     BS_TEST_VERIFY_NEQ(test_ptr, NULL, root_menu_ptr);
-    wlmaker_root_menu_destroy(root_menu_ptr);
+    neowmaker_root_menu_destroy(root_menu_ptr);
     wlmtk_window_style_ref_release(wsr);
     wlmtk_menu_style_ref_release(msr);
 }
@@ -889,7 +889,7 @@ void test_generated_menu(bs_test_t *test_ptr)
     wlmtk_menu_style_ref_t *msr = wlmtk_menu_style_to_ref(wlmtk_menu_style_create());
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, msr);
 
-    wlmaker_server_t server = {
+    neowmaker_server_t server = {
         .wl_display_ptr = wl_display_create(),
         .wlr_scene_ptr = wlr_scene_create()
     };
@@ -904,54 +904,54 @@ void test_generated_menu(bs_test_t *test_ptr)
         server.wlr_scene_ptr,
         server.wlr_output_layout_ptr);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, server.root_ptr);
-    server.monitor_ptr = wlmaker_subprocess_monitor_create(
+    server.monitor_ptr = neowmaker_subprocess_monitor_create(
         &server);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, server.monitor_ptr);
 
-#ifndef WLMAKER_SOURCE_DIR
-#error "Missing definition of WLMAKER_SOURCE_DIR!"
+#ifndef NEOWMAKER_SOURCE_DIR
+#error "Missing definition of NEOWMAKER_SOURCE_DIR!"
 #endif
-    BS_TEST_VERIFY_EQ_OR_RETURN(test_ptr, 0, chdir(WLMAKER_SOURCE_DIR));
-    wlmaker_root_menu_t *root_menu_ptr;
+    BS_TEST_VERIFY_EQ_OR_RETURN(test_ptr, 0, chdir(NEOWMAKER_SOURCE_DIR));
+    neowmaker_root_menu_t *root_menu_ptr;
 
     // Exercise & verify including a submenu from a file.
-    root_menu_ptr = wlmaker_root_menu_create(
+    root_menu_ptr = neowmaker_root_menu_create(
         &server,
         bs_test_data_path(test_ptr, "menu-include.plist"),
         wsr,
         msr);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, root_menu_ptr);
-    wlmtk_menu_t *menu_ptr = wlmaker_root_menu_menu(root_menu_ptr);
+    wlmtk_menu_t *menu_ptr = neowmaker_root_menu_menu(root_menu_ptr);
     BS_TEST_VERIFY_NEQ(test_ptr, 0, wlmtk_menu_items_size(menu_ptr));
-    wlmaker_root_menu_destroy(root_menu_ptr);
+    neowmaker_root_menu_destroy(root_menu_ptr);
 
     // Exercise & verify generating a submenu from a shell command.
-    root_menu_ptr = wlmaker_root_menu_create(
+    root_menu_ptr = neowmaker_root_menu_create(
         &server,
         bs_test_data_path(test_ptr, "menu-generate.plist"),
         wsr,
         msr);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, root_menu_ptr);
-    menu_ptr = wlmaker_root_menu_menu(root_menu_ptr);
-    _wlmaker_root_menu_test_wl_display_ptr = server.wl_display_ptr;
+    menu_ptr = neowmaker_root_menu_menu(root_menu_ptr);
+    _neowmaker_root_menu_test_wl_display_ptr = server.wl_display_ptr;
     wl_display_run(server.wl_display_ptr);
     BS_TEST_VERIFY_NEQ(test_ptr, 0, wlmtk_menu_items_size(menu_ptr));
-    wlmaker_root_menu_destroy(root_menu_ptr);
+    neowmaker_root_menu_destroy(root_menu_ptr);
 
     // Exercise & verify that a menu can be generated from output of the
-    // `wlmtool` command.
-    // Note: RootMenuDebian.plist is generated, it in WLMAKER_BINARY_DIR.
-#ifndef WLMAKER_BINARY_DIR
-#error "Missing definition of WLMAKER_BINARY_DIR!"
+    // `neowmtool` command.
+    // Note: RootMenuDebian.plist is generated, it in NEOWMAKER_BINARY_DIR.
+#ifndef NEOWMAKER_BINARY_DIR
+#error "Missing definition of NEOWMAKER_BINARY_DIR!"
 #endif
-    root_menu_ptr = wlmaker_root_menu_create(
+    root_menu_ptr = neowmaker_root_menu_create(
         &server,
-        WLMAKER_BINARY_DIR "/etc/RootMenuDebian.plist",
+        NEOWMAKER_BINARY_DIR "/etc/RootMenuDebian.plist",
         wsr,
         msr);
     BS_TEST_VERIFY_NEQ_OR_RETURN(test_ptr, NULL, root_menu_ptr);
-    menu_ptr = wlmaker_root_menu_menu(root_menu_ptr);
-    _wlmaker_root_menu_test_wl_display_ptr = server.wl_display_ptr;
+    menu_ptr = neowmaker_root_menu_menu(root_menu_ptr);
+    _neowmaker_root_menu_test_wl_display_ptr = server.wl_display_ptr;
     wl_display_run(server.wl_display_ptr);
     BS_TEST_VERIFY_NEQ(test_ptr, 0, wlmtk_menu_items_size(menu_ptr));
 
@@ -967,9 +967,9 @@ void test_generated_menu(bs_test_t *test_ptr)
         WLMTK_MENU_ITEM_ENABLED,
         wlmtk_menu_item_get_state(item_ptr));
 
-    wlmaker_root_menu_destroy(root_menu_ptr);
+    neowmaker_root_menu_destroy(root_menu_ptr);
 
-    wlmaker_subprocess_monitor_destroy(server.monitor_ptr);
+    neowmaker_subprocess_monitor_destroy(server.monitor_ptr);
     wlmtk_root_destroy(server.root_ptr);
     wl_display_destroy(server.wl_display_ptr);
     wlr_scene_node_destroy(&server.wlr_scene_ptr->tree.node);

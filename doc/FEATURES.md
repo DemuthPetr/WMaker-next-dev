@@ -1,6 +1,6 @@
-# wlmaker - Detailed Feature List
+# neowmaker - Detailed Feature List
 
-This document lists features implemented, planned or proposed for wlmaker,
+This document lists features implemented, planned or proposed for neowmaker,
 and sets them in reference to documented [Window Maker](https://www.windowmaker.org/)
 features, where available.
 
@@ -28,7 +28,7 @@ that map to above states.
 > [XDG decoration protocol](https://wayland.app/protocols/xdg-decoration-unstable-v1)
 > to permit server-side decorations.
 >
-> wlmaker implements that protocol for window decorations.
+> neowmaker implements that protocol for window decorations.
 
 #### Elements of the window decoration
 
@@ -280,7 +280,7 @@ TBD: Raise/Lower.
 * [x] :white_check_mark: The entries in the dock are loaded from the *state* file.
 * [x] :white_check_mark: Edge and anchor are configured in *state* config file.
 * [x] :white_check_mark: Entries have configurable icon image, for when app isn't running.
-* [ ] Entries can be configured to autostart upon wlmaker startup.
+* [ ] Entries can be configured to autostart upon neowmaker startup.
 * [ ] Entries can be configured to be "locked", preventing accidental removal.
 * [ ] Entries can have a drawer, to nest a second layer of entries.
 * [ ] When saving state, dock entries are saved into *state* config file.
@@ -299,7 +299,7 @@ TBD.
 
 ### Dock Apps
 
-* [x] :white_check_mark: Have a demo app using the icon protocol (`wlmclock`)
+* [x] :white_check_mark: Have a demo app using the icon protocol (`neowmclock`)
 * [ ] Configurable to show in Dock or Clip.
 * [ ] When starting from anywhere, dock apps show in icon area.
 * [ ] When starting from a docked or clipped position, show there.
@@ -357,5 +357,5 @@ TBD.
 * [x] :white_check_mark: Have github workflows to build with GCC and Clang, x86_64
   and arm64, and Linux + *BSD.
 * [ ] Generate the screenshots (extend wlroots for a PNG backend?)
-* [ ] Provide a binary package of wlmaker, from HEAD.
+* [ ] Provide a binary package of neowmaker, from HEAD.
 * [ ] Run static checks and enforce them on pull requests (eg. https://www.kitware.com/static-checks-with-cmake-cdash-iwyu-clang-tidy-lwyu-cpplint-and-cppcheck/).

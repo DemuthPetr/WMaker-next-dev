@@ -33,14 +33,14 @@ target_compile_definitions(
   toolkit_test PUBLIC "TEST_DATA_DIR=\"${PROJECT_SOURCE_DIR}/tests/data\"")
 add_test(NAME toolkit_test COMMAND toolkit_test)
 
-add_executable(wlmaker_test wlmaker_test.c)
-add_dependencies(wlmaker_test wlmaker_lib)
+add_executable(neowmaker_test neowmaker_test.c)
+add_dependencies(neowmaker_test neowmaker_lib)
 target_include_directories(
-  wlmaker_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_link_libraries(wlmaker_test PRIVATE wlmaker_lib)
+  neowmaker_test PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(neowmaker_test PRIVATE neowmaker_lib)
 target_compile_definitions(
-  wlmaker_test PUBLIC "TEST_DATA_DIR=\"${PROJECT_SOURCE_DIR}/tests/data\"")
-add_test(NAME wlmaker_test COMMAND wlmaker_test)
+  neowmaker_test PUBLIC "TEST_DATA_DIR=\"${PROJECT_SOURCE_DIR}/tests/data\"")
+add_test(NAME neowmaker_test COMMAND neowmaker_test)
 
 add_executable(desktop_parser_test desktop_parser_test.c)
 add_dependencies(desktop_parser_test libbase desktop-parser)
@@ -51,11 +51,11 @@ target_link_libraries(
 target_compile_definitions(
   desktop_parser_test PUBLIC "TEST_DATA_DIR=\"${PROJECT_SOURCE_DIR}/tests/data\"")
 
-add_executable(wlmtool_test wlmtool_test.c)
-add_dependencies(wlmtool_test libbase libwlmtool)
-target_link_libraries(wlmtool_test libbase libwlmtool)
+add_executable(neowmtool_test neowmtool_test.c)
+add_dependencies(neowmtool_test libbase libwlmtool)
+target_link_libraries(neowmtool_test libbase libwlmtool)
 target_compile_definitions(
-  wlmtool_test PUBLIC "TEST_DATA_DIR=\"${PROJECT_SOURCE_DIR}/tests/data\"")
+  neowmtool_test PUBLIC "TEST_DATA_DIR=\"${PROJECT_SOURCE_DIR}/tests/data\"")
 
 if(iwyu_path_and_options)
   set_target_properties(
@@ -68,12 +68,12 @@ if(iwyu_path_and_options)
     toolkit_test PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
   set_target_properties(
-    wlmaker_test PROPERTIES
+    neowmaker_test PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
   set_target_properties(
     desktop_parser_test PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
   set_target_properties(
-    wlmtool_test PROPERTIES
+    neowmtool_test PROPERTIES
     C_INCLUDE_WHAT_YOU_USE "${iwyu_path_and_options}")
 endif()

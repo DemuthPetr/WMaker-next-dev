@@ -1,9 +1,9 @@
 [Desktop Entry]
-Name=WLMEyes
+Name=NeoWMEyes
 GenericName="NeoWMaker Eyes dockapp"
 Comment="Watches your mouse moves"
-Exec=@CMAKE_INSTALL_PREFIX@/bin/wlmeyes
+Exec=@CMAKE_INSTALL_PREFIX@/bin/neowmeyes
 Type=Application
 Categories=Utility;
 Keywords=eyes;dockapp;neowmaker
-Icon=wlmeyes
+Icon=neowmeyes
